@@ -13,6 +13,9 @@ SOURCES += main.cpp\
     flexible_audio.cpp \
     embeddedserver.cpp \
     lyricsEditor.cpp \
+    lyricsEditor_files.cpp \
+    lyricsEditor_html.cpp \
+    lyricsEditor_view.cpp \
     cuesheetconverter.cpp \
     mainwindow.cpp \
     mainwindow_keyboard.cpp \
@@ -35,6 +38,8 @@ SOURCES += main.cpp\
     mainwindow_files.cpp \
     mainwindow_audio.cpp \
     mainwindow_init.cpp \
+    mainwindow_init_music.cpp \
+    mainwindow_init_tabs.cpp \
     mainwindow_nowplaying.cpp \
     mainwindow_JUCE.cpp \
     mainwindow_bulk.cpp \
@@ -59,6 +64,9 @@ SOURCES += main.cpp\
     mytextedit.cpp \
     newdancedialog.cpp \
     playlists.cpp \
+    playlists_load.cpp \
+    playlists_save.cpp \
+    playlists_applemusic.cpp \
     applemusicfilter.cpp \
     labelparser.cpp \
     preferencesdialog.cpp \

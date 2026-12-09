@@ -110,6 +110,13 @@ SOURCES += main.cpp\
     sdinterface.cpp \
     sdformationutils.cpp \
     mainwindow_sd.cpp \
+    mainwindow_sd_scene.cpp \
+    mainwindow_sd_output.cpp \
+    mainwindow_sd_input.cpp \
+    mainwindow_sd_calls.cpp \
+    mainwindow_sd_sequence.cpp \
+    mainwindow_sd_frames.cpp \
+    mainwindow_sd_dances.cpp \
     songtitlelabel.cpp \
     sdsequencecalllabel.cpp \
     perftimer.cpp \

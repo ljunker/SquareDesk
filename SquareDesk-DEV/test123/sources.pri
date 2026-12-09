@@ -15,6 +15,24 @@ SOURCES += main.cpp\
     lyricsEditor.cpp \
     cuesheetconverter.cpp \
     mainwindow.cpp \
+    mainwindow_keyboard.cpp \
+    mainwindow_playback.cpp \
+    mainwindow_looppoints.cpp \
+    mainwindow_songtable.cpp \
+    mainwindow_tags.cpp \
+    mainwindow_songload.cpp \
+    mainwindow_sessions.cpp \
+    mainwindow_calllist.cpp \
+    mainwindow_treewidget.cpp \
+    mainwindow_palette.cpp \
+    mainwindow_preferences.cpp \
+    mainwindow_soundfx.cpp \
+    mainwindow_audition.cpp \
+    mainwindow_importexport.cpp \
+    mainwindow_statusbar.cpp \
+    mainwindow_sdmenus.cpp \
+    mainwindow_lyricsmenu.cpp \
+    mainwindow_files.cpp \
     mainwindow_audio.cpp \
     mainwindow_init.cpp \
     mainwindow_nowplaying.cpp \

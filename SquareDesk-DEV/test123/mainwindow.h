@@ -1633,6 +1633,10 @@ private:
     int selectedSongRow();
 
 private: // SD Engine Implementation
+    // the parts of submit_lineEditSDInput_contents_to_sd(), in mainwindow_sd_input.cpp
+    void submitCallAndRememberForRedo(const QString &cmd);
+    void startSequenceForFirstCall(QString &cmd, int firstCall);
+
     // ============================================================================
     // SD ENGINE CORE
     // ============================================================================

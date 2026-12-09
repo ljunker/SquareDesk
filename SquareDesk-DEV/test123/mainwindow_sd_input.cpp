@@ -366,131 +366,10 @@ void MainWindow::on_lineEditSDInput_returnPressed()
     sd_redo_stack->clear_doing_user_input();
 }
 
-// ================================================================================================
-void MainWindow::submit_lineEditSDInput_contents_to_sd(QString s, int firstCall) // s defaults to "", firstCall default to 0
+// submit_lineEditSDInput_contents_to_sd(): the wording sd understands -- numbers, fractions,
+//   "boys"/"girls", and many alternative spellings and phrasings of calls
+static QString normalizeCallWording(QString cmd)
 {
-    // SDCOMMENTS: INPUT SIDE OF COMMENT HANDLING ========================================
-
-//    qDebug() << "submit_lineEditSDInput_contents_to_sd: " << s;
-    QString cmd;
-    if (s.isEmpty()) {
-        // if s was empty, it means "get the input from the SDInput field
-        cmd = ui->lineEditSDInput->text().simplified(); // both trims whitespace and consolidates whitespace
-    } else {
-        // if s was NOT empty, it means "send this comment to SD"
-        cmd = s;
-    }
-
-    cmd.replace(",","");  // DELETE COMMENTS (TODO: Is this too aggressive?  Are some comments actually required?)
-
-//    qDebug() << "original cmd: " << cmd << ", firstCall = " << firstCall;
-
-    // A trailing '?' or '!' asks SD to list the possible calls; it does not consume the
-    // call itself.  Since we clear the input field just below, remember what the user
-    // typed so we can put the partial call back afterwards (#1554).  sdtty redisplays
-    // the prefix the same way after printing the list.
-    QString textTypedByUser = cmd;
-    auto restoreInputIfCallListRequest = [this, textTypedByUser](const QString &submitted) {
-        if (!submitted.endsWith('?') && !submitted.endsWith('!'))
-            return;   // not a call-list request, the call was consumed normally
-        QString prefix = textTypedByUser.trimmed();
-        if (prefix.endsWith('?') || prefix.endsWith('!'))
-            prefix.chop(1);
-        ui->lineEditSDInput->setText(prefix.trimmed());
-        ui->lineEditSDInput->setFocus();
-    };
-
-    ui->lineEditSDInput->clear();
-
-//    // SUFFIX COMMENTS --------------------------
-//    // Example:
-//    // Square Thru ( this is a suffix comment )
-
-//    static QRegularExpression suffixComment("([/a-zA-Z0-9\\s]+)\\s*[\\(\\{](.*)[\\)\\}]$"); // with capture of the comment (not including the parens/curly braces)
-//    // must not match single line comments
-//    QRegularExpressionMatch matchSC = suffixComment.match(cmd);
-//    if (matchSC.hasMatch()) {
-//        QString theSC    = matchSC.captured(2).simplified(); // and trim whitespace
-//        QString theCall1 = matchSC.captured(1).simplified(); // and trim whitespace
-////        qDebug() << "SUFFIX COMMENT DETECTED: " << cmd << theSC << theCall1;
-
-//        // modify cmd to reverse, and use vertical bars to delimit, that is: suffix-as-prefix comment (with vertical bars)
-//        cmd = QString("(|") + theSC + "|) " + theCall1; // reverse to "(|suffix comment|) call" == a type of prefix comment
-
-////        qDebug() << "submit_lineEditSDInput_contents_to_sd SUFFIX COMMENT: " << theSC << theCall1 << cmd;
-//    }
-
-//    // PREFIX COMMENTS --------------------------
-//    // Example:
-//    // ( this is a prefix comment ) Square Thru
-
-//    // BUG: cannot put a comment on the very first line, because it's waiting for HEADS/SIDES START
-//    static QRegularExpression prefixComment("^[\\(\\{](.*)[\\)\\}][ ]+(.*)$"); // with capture of the comment (not including the parens/curly braces)
-//    QRegularExpressionMatch matchPC = prefixComment.match(cmd);
-//    if (matchPC.hasMatch()) {
-//        QString thePC   = matchPC.captured(1).simplified(); // and trim whitespace
-//        QString theCall = matchPC.captured(2).simplified(); // and trim whitespace
-////        qDebug() << "submit_lineEditSDInput_contents_to_sd PREFIX COMMENT: " << thePC << theCall;
-
-//        sdthread->do_user_input("insert a comment"); // insert the comment into the SD stream
-//        sdthread->do_user_input(thePC);
-
-//        cmd = theCall;  // and then send the call itself
-//    }
-
-//    // TODO:
-//    // IDEA: Perhaps SINGLE LINE comments should be encoded as ( SINGLE LINE COMMENT ) nullcall
-
-
-    QStringList todo = UserInputToSDCommand(cmd); // returns either 1 (call) or 2 items (entire user input, call)
-//    qDebug() << "TODO: " << todo;
-
-    if (todo.count() == 2) {
-//        sdthread->do_user_input("insert a comment"); // insert the comment into the SD stream
-//        sdthread->do_user_input(todo[0]); // first item was the entire thing the user typed, including comments
-
-        cmd = todo[1];  // and then send the call itself
-    } else {
-        cmd = todo[0];  // possibly cleaned up user input line
-    }
-
-    cmd = cmd.toLower();  // JUST THE CALL portion is lower-cased
-
-    if (cmd.startsWith('"') && cmd.endsWith('"')) { // if starts and ends with double quotes, do not do ANY processing, including abbreviations
-        cmd.removeFirst().removeLast(); // remove double quotes
-
-        // NOTE: This code is duplicated down below.  This is up here for easier debugging.  I know it's duplicated code.
-
-        // qDebug() << "SUBMIT SPECIAL: " << cmd;
-        // NO PROCESSING, BUT ALLOW "Undo"
-        if (sdthread->do_user_input(cmd))
-        {
-            int row = ui->tableWidgetCurrentSequence->rowCount() - 1;
-            if (row < 0) row = 0;
-            if (!cmd.compare(str_undo_last_call, Qt::CaseInsensitive))
-            {
-                sdthread->do_user_input("refresh");
-                sd_redo_stack->did_an_undo();
-            }
-            else
-            {
-                sd_redo_stack->add_command(row, cmd);
-            }
-        }
-        restoreInputIfCallListRequest(cmd);
-        return;
-    }
-
-    // Protect "X" from abbreviation expansion, just for the "circle by" case
-    cmd = cmd.replace("circle by ", "CBY ").replace("touch by ", "TBY ").replace("x 1/4", "by 1/4").replace("x 1/2", "by 1/2").replace("x 2/4", "by 2/4").replace("x 3/4", "by 3/4").replace("x [", "by [");
-
-    // ***** EXPAND ABBREVIATIONS *****
-    cmd = expandAbbreviations(cmd); // TODO: maybe not when read from file, but yes when user input?
-
-    cmd = cmd.replace("by 1/4", "x 1/4").replace("by 1/2", "x 1/2").replace("by 2/4", "x 2/4").replace("by 3/4", "x 3/4").replace("by [", "x [").replace("CBY ", "circle by ").replace("TBY ", "touch by ");
-
-    // ==========================================================================================
-
     if (!cmd.compare("quit", Qt::CaseInsensitive))
     {
         cmd = str_abort_this_sequence;
@@ -592,6 +471,13 @@ void MainWindow::submit_lineEditSDInput_contents_to_sd(QString s, int firstCall)
     // handle "dixie style [to a wave|to an ocean wave]" --> "dixie style to a wave"
     cmd = cmd.replace(QRegularExpression("dixie style.*"), "dixie style to a wave");
 
+    return cmd;
+}
+
+// submit_lineEditSDInput_contents_to_sd(): brackets around the call that "and roll", "and spread",
+//   "explode and", etc. apply to, unless the user already added brackets
+static QString bracketCompoundCalls(QString cmd)
+{
     // handle the <anything> and roll case
     //   NOTE: don't do anything, if we added manual brackets.  The user is in control in that case.
     if (!cmd.contains("[")) {
@@ -650,6 +536,13 @@ void MainWindow::submit_lineEditSDInput_contents_to_sd(QString s, int firstCall)
         cmd.replace(andSpreadCall, "[\\1] and spread");
     }
 
+    return cmd;
+}
+
+// submit_lineEditSDInput_contents_to_sd(): undo, "and sweep", "square thru" without a count, and other
+//   endings and phrasings
+static QString normalizeCallEndings(QString cmd)
+{
     // handle "undo [that]" --> "undo last call"
     cmd = cmd.replace("undo that", str_undo_last_call);
     if (cmd == "undo") {
@@ -693,6 +586,165 @@ void MainWindow::submit_lineEditSDInput_contents_to_sd(QString s, int firstCall)
     cmd.replace("1/2 breed thru", "brace thru");
     cmd.replace(" 1 times", ""); // 1 times can always be deleted, as in "Circulate 1 TIMES"
 
+    return cmd;
+}
+
+// submit_lineEditSDInput_contents_to_sd(): send a call to sd, and remember it for redo
+void MainWindow::submitCallAndRememberForRedo(const QString &cmd)
+{
+    if (sdthread->do_user_input(cmd))
+    {
+        int row = ui->tableWidgetCurrentSequence->rowCount() - 1;
+        if (row < 0) row = 0;
+        if (!cmd.compare(str_undo_last_call, Qt::CaseInsensitive))
+        {
+            sdthread->do_user_input("refresh");
+            sd_redo_stack->did_an_undo();
+        }
+        else
+        {
+            sd_redo_stack->add_command(row, cmd);
+        }
+    }
+}
+
+// submit_lineEditSDInput_contents_to_sd(): the first call of a sequence starts it ("heads start",
+//   "sides start").  Removes "heads "/"sides " from cmd.
+void MainWindow::startSequenceForFirstCall(QString &cmd, int firstCall)
+{
+    if ((
+         (firstCall == 0 && ui->tableWidgetCurrentSequence->rowCount() == 0) ||  // SD Input AND this is the first call being entered
+         firstCall == 1     // loading a frame, and this is the first call in the frame
+         ) &&
+            !cmd.contains("1p2p")) {
+        // TODO: something like "HEAD BOYS do X" as the first call will probably fail here...
+        if (cmd.startsWith("heads ")) {
+//                qDebug() << "ready to call do_user_input in submit_lineEditSDInput_contents_to_sd with: heads start";
+            sdthread->do_user_input("heads start");
+            cmd.replace("heads ", "");
+        } else if (cmd.startsWith("sides")) {
+//                qDebug() << "ready to call do_user_input in submit_lineEditSDInput_contents_to_sd with: sides start";
+            sdthread->do_user_input("sides start");
+            cmd.replace("sides ", "");
+        } else if (cmd.startsWith("create ")) {
+            sdthread->do_user_input("heads start");
+        }
+    }
+}
+
+void MainWindow::submit_lineEditSDInput_contents_to_sd(QString s, int firstCall) // s defaults to "", firstCall default to 0
+{
+    // SDCOMMENTS: INPUT SIDE OF COMMENT HANDLING ========================================
+
+//    qDebug() << "submit_lineEditSDInput_contents_to_sd: " << s;
+    QString cmd;
+    if (s.isEmpty()) {
+        // if s was empty, it means "get the input from the SDInput field
+        cmd = ui->lineEditSDInput->text().simplified(); // both trims whitespace and consolidates whitespace
+    } else {
+        // if s was NOT empty, it means "send this comment to SD"
+        cmd = s;
+    }
+
+    cmd.replace(",","");  // DELETE COMMENTS (TODO: Is this too aggressive?  Are some comments actually required?)
+
+//    qDebug() << "original cmd: " << cmd << ", firstCall = " << firstCall;
+
+    // A trailing '?' or '!' asks SD to list the possible calls; it does not consume the
+    // call itself.  Since we clear the input field just below, remember what the user
+    // typed so we can put the partial call back afterwards (#1554).  sdtty redisplays
+    // the prefix the same way after printing the list.
+    QString textTypedByUser = cmd;
+    auto restoreInputIfCallListRequest = [this, textTypedByUser](const QString &submitted) {
+        if (!submitted.endsWith('?') && !submitted.endsWith('!'))
+            return;   // not a call-list request, the call was consumed normally
+        QString prefix = textTypedByUser.trimmed();
+        if (prefix.endsWith('?') || prefix.endsWith('!'))
+            prefix.chop(1);
+        ui->lineEditSDInput->setText(prefix.trimmed());
+        ui->lineEditSDInput->setFocus();
+    };
+
+    ui->lineEditSDInput->clear();
+
+//    // SUFFIX COMMENTS --------------------------
+//    // Example:
+//    // Square Thru ( this is a suffix comment )
+
+//    static QRegularExpression suffixComment("([/a-zA-Z0-9\\s]+)\\s*[\\(\\{](.*)[\\)\\}]$"); // with capture of the comment (not including the parens/curly braces)
+//    // must not match single line comments
+//    QRegularExpressionMatch matchSC = suffixComment.match(cmd);
+//    if (matchSC.hasMatch()) {
+//        QString theSC    = matchSC.captured(2).simplified(); // and trim whitespace
+//        QString theCall1 = matchSC.captured(1).simplified(); // and trim whitespace
+////        qDebug() << "SUFFIX COMMENT DETECTED: " << cmd << theSC << theCall1;
+
+//        // modify cmd to reverse, and use vertical bars to delimit, that is: suffix-as-prefix comment (with vertical bars)
+//        cmd = QString("(|") + theSC + "|) " + theCall1; // reverse to "(|suffix comment|) call" == a type of prefix comment
+
+////        qDebug() << "submit_lineEditSDInput_contents_to_sd SUFFIX COMMENT: " << theSC << theCall1 << cmd;
+//    }
+
+//    // PREFIX COMMENTS --------------------------
+//    // Example:
+//    // ( this is a prefix comment ) Square Thru
+
+//    // BUG: cannot put a comment on the very first line, because it's waiting for HEADS/SIDES START
+//    static QRegularExpression prefixComment("^[\\(\\{](.*)[\\)\\}][ ]+(.*)$"); // with capture of the comment (not including the parens/curly braces)
+//    QRegularExpressionMatch matchPC = prefixComment.match(cmd);
+//    if (matchPC.hasMatch()) {
+//        QString thePC   = matchPC.captured(1).simplified(); // and trim whitespace
+//        QString theCall = matchPC.captured(2).simplified(); // and trim whitespace
+////        qDebug() << "submit_lineEditSDInput_contents_to_sd PREFIX COMMENT: " << thePC << theCall;
+
+//        sdthread->do_user_input("insert a comment"); // insert the comment into the SD stream
+//        sdthread->do_user_input(thePC);
+
+//        cmd = theCall;  // and then send the call itself
+//    }
+
+//    // TODO:
+//    // IDEA: Perhaps SINGLE LINE comments should be encoded as ( SINGLE LINE COMMENT ) nullcall
+
+
+    QStringList todo = UserInputToSDCommand(cmd); // returns either 1 (call) or 2 items (entire user input, call)
+//    qDebug() << "TODO: " << todo;
+
+    if (todo.count() == 2) {
+//        sdthread->do_user_input("insert a comment"); // insert the comment into the SD stream
+//        sdthread->do_user_input(todo[0]); // first item was the entire thing the user typed, including comments
+
+        cmd = todo[1];  // and then send the call itself
+    } else {
+        cmd = todo[0];  // possibly cleaned up user input line
+    }
+
+    cmd = cmd.toLower();  // JUST THE CALL portion is lower-cased
+
+    if (cmd.startsWith('"') && cmd.endsWith('"')) { // if starts and ends with double quotes, do not do ANY processing, including abbreviations
+        cmd.removeFirst().removeLast(); // remove double quotes
+
+        // NOTE: submitted just like a normal call below, but without any of the processing in between.
+
+        // qDebug() << "SUBMIT SPECIAL: " << cmd;
+        // NO PROCESSING, BUT ALLOW "Undo"
+        submitCallAndRememberForRedo(cmd);
+        restoreInputIfCallListRequest(cmd);
+        return;
+    }
+
+    // Protect "X" from abbreviation expansion, just for the "circle by" case
+    cmd = cmd.replace("circle by ", "CBY ").replace("touch by ", "TBY ").replace("x 1/4", "by 1/4").replace("x 1/2", "by 1/2").replace("x 2/4", "by 2/4").replace("x 3/4", "by 3/4").replace("x [", "by [");
+
+    // ***** EXPAND ABBREVIATIONS *****
+    cmd = expandAbbreviations(cmd); // TODO: maybe not when read from file, but yes when user input?
+
+    cmd = cmd.replace("by 1/4", "x 1/4").replace("by 1/2", "x 1/2").replace("by 2/4", "x 2/4").replace("by 3/4", "x 3/4").replace("by [", "x [").replace("CBY ", "circle by ").replace("TBY ", "touch by ");
+
+    cmd = normalizeCallWording(cmd);
+    cmd = bracketCompoundCalls(cmd);
+    cmd = normalizeCallEndings(cmd);
+
     if (
          ((firstCall == 0 && ui->tableWidgetCurrentSequence->rowCount() == 0) ||  // SD Input AND this is the first call being entered
           firstCall == 1     // loading a frame, and this is the first call in the frame
@@ -720,24 +772,7 @@ void MainWindow::submit_lineEditSDInput_contents_to_sd(QString s, int firstCall)
         gTwoCouplesOnly = true;
     } else {
 //        qDebug() << "ui->tableWidgetCurrentSequence->rowCount(): " << ui->tableWidgetCurrentSequence->rowCount() << "firstCall: " << firstCall;
-        if ((
-             (firstCall == 0 && ui->tableWidgetCurrentSequence->rowCount() == 0) ||  // SD Input AND this is the first call being entered
-             firstCall == 1     // loading a frame, and this is the first call in the frame
-             ) &&
-                !cmd.contains("1p2p")) {
-            // TODO: something like "HEAD BOYS do X" as the first call will probably fail here...
-            if (cmd.startsWith("heads ")) {
-//                qDebug() << "ready to call do_user_input in submit_lineEditSDInput_contents_to_sd with: heads start";
-                sdthread->do_user_input("heads start");
-                cmd.replace("heads ", "");
-            } else if (cmd.startsWith("sides")) {
-//                qDebug() << "ready to call do_user_input in submit_lineEditSDInput_contents_to_sd with: sides start";
-                sdthread->do_user_input("sides start");
-                cmd.replace("sides ", "");
-            } else if (cmd.startsWith("create ")) {
-                sdthread->do_user_input("heads start");
-            }
-        }
+        startSequenceForFirstCall(cmd, firstCall);
         // qDebug() << "ready to call do_user_input in submit_lineEditSDInput_contents_to_sd with: " << cmd;
 
         if (todo.count() == 2) {
@@ -759,20 +794,7 @@ void MainWindow::submit_lineEditSDInput_contents_to_sd(QString s, int firstCall)
         }
 
         // qDebug() << "SUBMIT NORMAL: " << cmd;
-        if (sdthread->do_user_input(cmd))
-        {
-            int row = ui->tableWidgetCurrentSequence->rowCount() - 1;
-            if (row < 0) row = 0;
-            if (!cmd.compare(str_undo_last_call, Qt::CaseInsensitive))
-            {
-                sdthread->do_user_input("refresh");
-                sd_redo_stack->did_an_undo();
-            }
-            else
-            {
-                sd_redo_stack->add_command(row, cmd);
-            }
-        }
+        submitCallAndRememberForRedo(cmd);
 
         restoreInputIfCallListRequest(cmd);
 

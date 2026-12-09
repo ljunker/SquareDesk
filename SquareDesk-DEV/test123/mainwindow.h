@@ -1402,6 +1402,16 @@ private:
     void endStartupBreadcrumb();    // call once, when the MainWindow is fully constructed
     void addFilesToPathStacks(const QStringList &copiedFilePaths); // incremental import, no full rescan needed (Issue #1664)
     void importFilesFromFinder(const QStringList &droppedPaths);   // deferred from dropEvent so the Finder drag session can finish first (Issue #1664)
+    // the parts of importFilesFromFinder(), in mainwindow_importfiles.cpp
+    void addImportTableRow(QTableWidget *table, QPushButton *okButton, int currentItem,
+                           const QString &fileName, const QString &baseName, const QString &extension,
+                           const QSet<QString> &htmlBasenames);
+    QString defaultImportDestination(const QString &baseName, const QString &extension,
+                                     const QString &proposedBaseName, const QSet<QString> &htmlBasenames);
+    QColor importDestinationColor(const QString &destination);
+    void copyImportSelections(QTableWidget *table, const QStringList &pathsInTable,
+                              const QStringList &patterSingingTypes, bool calcSections);
+    bool copyOneImportedFile(const QString &originalPath, const QString &finalPath, bool &cancelAll);
     void updateTreeWidget();
     void filterMusic();
     void loadMusicList(QList<QString> *aPathStack, QString typeFilter, bool forceTypeFilter, bool reloadPaletteSlots, bool suppressSelectionChange = false);

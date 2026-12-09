@@ -28,6 +28,10 @@
 
 #include "playerthread.h"   // includes, macros, and the PlayerThread class
 
+// BEAT/BAR DETECTION =======
+// NOTE: wav_file.h contains function definitions, so it must be included by exactly one .cpp file
+#include "wav_file.h"
+
 
 // ========================================================================================================================
 // ========================================================================================================================

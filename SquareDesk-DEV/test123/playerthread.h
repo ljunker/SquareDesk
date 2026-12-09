@@ -109,9 +109,6 @@ using namespace breakfastquay;
 // SoundTouch BPM detection and pitch/tempo changing --------
 #include "SoundTouch.h"
 
-// BEAT/BAR DETECTION =======
-#include "wav_file.h"
-
 #include "perftimer.h"
 
 // Processing chunk size (size chosen to be divisible by 2, 4, 6, etc. channels ...)

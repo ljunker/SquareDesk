@@ -34,7 +34,7 @@
 
 ### Main Components
 
-1. **Audio Engine** (`flexible_audio.cpp`, `audiodecoder.cpp`)
+1. **Audio Engine** (`flexible_audio.cpp`, `audiodecoder.cpp`, `audiodecoder_analysis.cpp`, `playerthread.h`)
    - Qt Multimedia on every platform; the old BASS audio backend was removed in issue #709
    - Real-time pitch/tempo adjustment via SoundTouch
    - Audio processing with KFR DSP library
@@ -45,8 +45,9 @@
    - `mainwindow_init.cpp` - Initialization and startup
    - `mainwindow_audio.cpp` - Audio controls and playback UI
    - `mainwindow_music.cpp` - Music library and playlist UI
-   - `mainwindow_cuesheets.cpp` - Lyrics/cuesheet editor
-   - `mainwindow_sd.cpp` - Square dance choreography UI
+   - `mainwindow_cuesheet*.cpp`, `lyricsEditor*.cpp` - Lyrics/cuesheet editor
+   - `mainwindow_sd*.cpp` - Square dance choreography UI
+   - full file-to-topic table: top of `mainwindow.h`
    - `mainwindow_themes.cpp` - Theme and styling
    - Custom widgets: `svgClock`, `svgSlider`, `svgDial`, `svgVUmeter`, `svgWaveformSlider`
 
@@ -182,16 +183,15 @@ This will:
 
 ### Main Window Split
 
-The main window logic is split across multiple files for maintainability:
-- `mainwindow.cpp` - Core UI logic, general event handling
-- `mainwindow_init.cpp` - Initialization, setup, startup wizard
-- `mainwindow_audio.cpp` - Audio playback controls
-- `mainwindow_music.cpp` - Music library, playlists
-- `mainwindow_cuesheets.cpp` - Lyrics editor
-- `mainwindow_sd.cpp` - Square dance choreography
-- `mainwindow_themes.cpp` - Theming and styles
-- `mainwindow_fonts.cpp` - Font management
-- `mainwindow_metadata.cpp` - ID3 tag editing
+The main window logic is split across many files by topic, for maintainability. The
+authoritative list (which file holds which topic) is the comment table at the top of
+`test123/mainwindow.h`. A few anchors:
+- `mainwindow.cpp` - globals, destructor, show/close events, logging, Help menu
+- `mainwindow_init*.cpp` - the constructor and setting up the tabs
+- `mainwindow_playback.cpp`, `mainwindow_songtable.cpp`, `mainwindow_musiclist.cpp` - Music tab
+- `mainwindow_cuesheet*.cpp`, `lyricsEditor*.cpp` - cuesheets and the lyrics editor
+- `mainwindow_sd*.cpp` - Square dance choreography (SD tab)
+- `mainwindow_*_internal.h` - private headers for globals/helpers shared by those files
 - `mainwindow_bulk.cpp` - Bulk operations
 - `mainwindow_taminations.cpp` - Taminations integration
 - `mainwindow_JUCE.cpp` - JUCE integration

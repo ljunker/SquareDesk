@@ -1069,6 +1069,11 @@ private:
     void initializeCuesheetTab();
     void rescanForSDDances();
     void initializeSDTab();
+    void initializeSDMenuActionGroups();
+    void initializeDancerNameFields();
+    void restoreSDDancerSchemes();
+    void restoreSDLevel();
+    void initializeSDMoveSequenceMenu();
     void initializeTaminationsTab();
     void initializeDanceProgramsTab();
     void initializeReferenceTab();

@@ -260,24 +260,38 @@ void MainWindow::rescanForSDDances() {
     }
 }
 
-// ====================================================
-void MainWindow::initializeSDTab() {
-    sd_animation_running = false;
-    sdLastLine = -1;
-    sdWasNotDrawingPicture = true;
-    sdHasSubsidiaryCallContinuation = false;
-    sdLastLineWasResolve = false;
-    sdOutputtingAvailableCalls = false;
-    sdLineEditSDInputLengthWhenAvailableCallsWasBuilt = -1;
-    shortcutSDTabUndo = nullptr;
-    shortcutSDTabRedo = nullptr;
-    shortcutSDCurrentSequenceSelectAll = nullptr;
-    shortcutSDCurrentSequenceCopy = nullptr;
+// initializeSDTab(): splitter sizes saved as "first,second" in the preferences, or the defaults.
+//   A pane that was dragged closed gets 300 pixels back, so that the user is not confused when a
+//   pane disappears and they don't notice the tiny little splitter handle.
+//   NOTE: assumes two widgets
+static QList<int> savedSDTabSplitterSizes(const QString &sizesStr, int defaultFirst, int defaultSecond)
+{
+    QList<int> sizes;
+    if (!sizesStr.isEmpty())
+    {
+        // override the current sizes with the previously saved sizes
+        for (const QString &sizeStr : sizesStr.split(","))
+        {
+            sizes.append(sizeStr.toInt());
+        }
+    } else {
+        sizes.append(defaultFirst);
+        sizes.append(defaultSecond);
+    }
+    if (sizes[0] == 0) {
+        sizes[0] += 300;
+        sizes[1] -= 300;  // please, oh Layout Manager, pay attention to the min size of the first widget
+    }
+    if (sizes[1] == 0) {
+        sizes[0] -= 300;
+        sizes[1] += 300;  // please, oh Layout Manager, pay attention to the min size of the second widget
+    }
+    return sizes;
+}
 
-    // SD ------
-    readAbbreviations();
-
-    // -----------------------------
+// initializeSDTab(): mutually exclusive action groups for the items in the Sequence menu
+void MainWindow::initializeSDMenuActionGroups()
+{
     sdViewActionGroup = new QActionGroup(this);
     sdViewActionGroup->setExclusive(true);  // exclusivity is set up below here...
     connect(sdViewActionGroup, SIGNAL(triggered(QAction*)), this, SLOT(sdViewActionTriggered(QAction*)));
@@ -351,102 +365,11 @@ void MainWindow::initializeSDTab() {
         }
     }
     // END ITERATION -------
+}
 
-    initialize_internal_sd_tab();
-
-    currentSDVUILevel      = "Plus"; // one of sd's names: {basic, mainstream, plus, a1, a2, c1, c2, c3a} // DEPRECATED
-    currentSDKeyboardLevel = "UNK"; // one of sd's names: {basic, mainstream, plus, a1, a2, c1, c2, c3a}
-
-    startSDThread(get_current_sd_dance_program());
-
-    on_actionShow_group_station_toggled(prefsManager.Getenablegroupstation());
-    on_actionShow_order_sequence_toggled(prefsManager.Getenableordersequence());
-
-    {
-        // SD TAB VERTICAL SPLITTER IS PERSISTENT ---------
-        QString sizesStr = prefsManager.GetSDTabVerticalSplitterPosition();
-        // sizesStr = "";  // DEBUG ONLY
-        // qDebug() << "Vertical sizes: " << sizesStr;
-        QList<int> sizes;
-        if (!sizesStr.isEmpty())
-        {
-            // override the current sizes with the previously saved sizes
-            for (const QString &sizeStr : sizesStr.split(","))
-            {
-                sizes.append(sizeStr.toInt());
-            }
-        } else {
-            sizes.append(300);
-            sizes.append(140);
-        }
-        // NOTE: assumes two widgets
-        if (sizes[0] == 0) {
-            sizes[0] += 300;
-            sizes[1] -= 300;  // please, oh Layout Manager, pay attention to the minheight of the checkers widget
-            //   so that user is not confused when the checkers widget disappears by dragging upward
-            //   and they don't notice the tiny little splitter handle.
-        }
-        if (sizes[1] == 0) {
-            sizes[0] -= 300;
-            sizes[1] += 300;  // please, oh Layout Manager, pay attention to the minheight of the menu options widget
-            //   so that user is not confused when the menu options widget disappears by dragging downward
-            //   and they don't notice the tiny little splitter handle.
-        }
-        // qDebug() << "    Vertical using: " << sizes;
-        ui->splitterSDTabVertical->setSizes(sizes);
-    }
-
-    {
-        // SD TAB HORIZONTAL SPLITTER IS PERSISTENT ---------
-        QString sizesStr = prefsManager.GetSDTabHorizontalSplitterPosition();
-        // sizesStr = "";  // DEBUG ONLY
-        // qDebug() << "Horizontal sizes: " << sizesStr;
-        QList<int> sizes;
-        if (!sizesStr.isEmpty())
-        {
-            // override the current sizes with the previously saved sizes
-            for (const QString &sizeStr : sizesStr.split(","))
-            {
-                sizes.append(sizeStr.toInt());
-            }
-        } else {
-            sizes.append(400);
-            sizes.append(440);
-        }
-        // NOTE: assumes two widgets
-        if (sizes[0] == 0) {
-            sizes[0] += 300;
-            sizes[1] -= 300;  // please, oh Layout Manager, pay attention to the minwidth of the current sequence widget
-            //   so that user is not confused when the current sequence widget disappears by dragging leftward
-            //   and they don't notice the tiny little splitter handle.
-        }
-        if (sizes[1] == 0) {
-            sizes[0] -= 300;
-            sizes[1] += 300;  // please, oh Layout Manager, pay attention to the minwidth of the checkers widget
-            //   so that user is not confused when the menu options widget disappears by dragging rightward
-            //   and they don't notice the tiny little splitter handle.
-        }
-        // qDebug() << "    Horizontal using: " << sizes;
-        ui->splitterSDTabHorizontal->setSizes(sizes);
-    }
-
-    sdSliderSidesAreSwapped = false;  // start out NOT swapped
-    if (prefsManager.GetSwapSDTabInputAndAvailableCallsSides())
-    {
-        // if we SHOULD be swapped, swap them...
-        sdSliderSidesAreSwapped = true;
-        ui->splitterSDTabHorizontal->addWidget(ui->splitterSDTabHorizontal->widget(0));
-    }
-
-    on_actionSD_Output_triggered(); // initialize visibility of SD Output tab in SD tab
-    on_actionShow_Frames_triggered(); // show or hide frames
-    //    ui->actionSequence_Designer->setChecked(true);
-    ui->actionDance_Arranger->setChecked(true);  // this sets the default view
-
-    // hide both menu items for now
-    ui->actionSequence_Designer->setVisible(false);
-    ui->actionDance_Arranger->setVisible(false);
-
+// initializeSDTab(): the dancer name fields, colored by couple
+void MainWindow::initializeDancerNameFields()
+{
     connect(ui->boy1,  &QLineEdit::textChanged, this, &MainWindow::dancerNameChanged);
     connect(ui->girl1, &QLineEdit::textChanged, this, &MainWindow::dancerNameChanged);
     connect(ui->boy2,  &QLineEdit::textChanged, this, &MainWindow::dancerNameChanged);
@@ -464,9 +387,11 @@ void MainWindow::initializeSDTab() {
     ui->girl3->setStyleSheet(QString("QLineEdit {background-color: ") + COUPLE3COLOR.name() + "; color: #000000;}");
     ui->boy4->setStyleSheet(QString("QLineEdit {background-color: ") + COUPLE4COLOR.name() + "; color: #000000;}");
     ui->girl4->setStyleSheet(QString("QLineEdit {background-color: ") + COUPLE4COLOR.name() + "; color: #000000;}");
+}
 
-    // restore SD's Coloring, Numbering, and Gendering schemes from saved -------
-
+// initializeSDTab(): restore the coloring, numbering and gendering schemes
+void MainWindow::restoreSDDancerSchemes()
+{
     QString sdColorTheme = prefsManager.GetSDColoringScheme();
     QString sdNumberTheme = prefsManager.GetSDNumberingScheme();
     QString sdGenderTheme = prefsManager.GetSDGenderingScheme();
@@ -512,8 +437,11 @@ void MainWindow::initializeSDTab() {
     }
 
     setSDCoupleGenderingScheme(sdGenderTheme);
+}
 
-    // restore SD level from saved
+// initializeSDTab(): restore the SD level
+void MainWindow::restoreSDLevel()
+{
     QString sdLevel = prefsManager.GetSDLevel();
     //    qDebug() << "RESTORING SD LEVEL TO: " << sdLevel;
     if (sdLevel == "Mainstream") {
@@ -544,6 +472,99 @@ void MainWindow::initializeSDTab() {
 
     dance_level currentLevel = get_current_sd_dance_program(); // quick way to translate from string("Plus") to dance_level l_plus
     setCurrentSDDanceProgram(currentLevel);
+}
+
+// initializeSDTab(): the Move/Append Sequence menu of the Move button
+void MainWindow::initializeSDMoveSequenceMenu()
+{
+    QMenu *saveSDMenu = new QMenu(this);
+
+    // TODO: passing parameters in the SLOT portion?  THIS IS THE IDIOMATIC WAY TO DO IT **********
+    //   from: https://stackoverflow.com/questions/5153157/passing-an-argument-to-a-slot
+
+    // TODO: These strings must be dynamically created, based on current selections for F1-F7 frame files
+    QMenu* submenuMove = saveSDMenu->addMenu("Move Sequence to");
+    submenuMove->addAction(QString("F1 ") + frameFiles[0] + " ", QKeyCombination(Qt::ShiftModifier, Qt::Key_F1), this, [this]{ SDMoveCurrentSequenceToFrame(0); });
+    submenuMove->addAction(QString("F2 ") + frameFiles[1] + " ", QKeyCombination(Qt::ShiftModifier, Qt::Key_F2), this, [this]{ SDMoveCurrentSequenceToFrame(1); });
+    submenuMove->addAction(QString("F3 ") + frameFiles[2] + " ", QKeyCombination(Qt::ShiftModifier, Qt::Key_F3), this, [this]{ SDMoveCurrentSequenceToFrame(2); });
+    submenuMove->addAction(QString("F4 ") + frameFiles[3] + " ", QKeyCombination(Qt::ShiftModifier, Qt::Key_F4), this, [this]{ SDMoveCurrentSequenceToFrame(3); });
+
+    QMenu* submenuCopy = saveSDMenu->addMenu("Append Sequence to");
+    submenuCopy->addAction(QString("F1 ") + frameFiles[0] + " ", QKeyCombination(Qt::AltModifier | Qt::ShiftModifier, Qt::Key_F1), this, [this]{ SDAppendCurrentSequenceToFrame(0); });
+    submenuCopy->addAction(QString("F2 ") + frameFiles[1] + " ", QKeyCombination(Qt::AltModifier | Qt::ShiftModifier, Qt::Key_F2), this, [this]{ SDAppendCurrentSequenceToFrame(1); });
+    submenuCopy->addAction(QString("F3 ") + frameFiles[2] + " ", QKeyCombination(Qt::AltModifier | Qt::ShiftModifier, Qt::Key_F3), this, [this]{ SDAppendCurrentSequenceToFrame(2); });
+    submenuCopy->addAction(QString("F4 ") + frameFiles[3] + " ", QKeyCombination(Qt::AltModifier | Qt::ShiftModifier, Qt::Key_F4), this, [this]{ SDAppendCurrentSequenceToFrame(3); });
+
+    for (const auto &action : submenuCopy->actions()){ // enable shortcuts for all Copy actions
+        action->setShortcutVisibleInContextMenu(true);
+    }
+    for (const auto &action : submenuMove->actions()){ // enable shortcuts for all Move actions
+        action->setShortcutVisibleInContextMenu(true);
+    }
+
+    ui->pushButtonSDMove->setMenu(saveSDMenu);
+    ui->pushButtonSDMove->setVisible(false);
+}
+
+// ====================================================
+void MainWindow::initializeSDTab() {
+    sd_animation_running = false;
+    sdLastLine = -1;
+    sdWasNotDrawingPicture = true;
+    sdHasSubsidiaryCallContinuation = false;
+    sdLastLineWasResolve = false;
+    sdOutputtingAvailableCalls = false;
+    sdLineEditSDInputLengthWhenAvailableCallsWasBuilt = -1;
+    shortcutSDTabUndo = nullptr;
+    shortcutSDTabRedo = nullptr;
+    shortcutSDCurrentSequenceSelectAll = nullptr;
+    shortcutSDCurrentSequenceCopy = nullptr;
+
+    // SD ------
+    readAbbreviations();
+
+    // -----------------------------
+    initializeSDMenuActionGroups();
+
+    initialize_internal_sd_tab();
+
+    currentSDVUILevel      = "Plus"; // one of sd's names: {basic, mainstream, plus, a1, a2, c1, c2, c3a} // DEPRECATED
+    currentSDKeyboardLevel = "UNK"; // one of sd's names: {basic, mainstream, plus, a1, a2, c1, c2, c3a}
+
+    startSDThread(get_current_sd_dance_program());
+
+    on_actionShow_group_station_toggled(prefsManager.Getenablegroupstation());
+    on_actionShow_order_sequence_toggled(prefsManager.Getenableordersequence());
+
+    // SD TAB SPLITTERS ARE PERSISTENT ---------
+    ui->splitterSDTabVertical->setSizes(savedSDTabSplitterSizes(prefsManager.GetSDTabVerticalSplitterPosition(), 300, 140));
+    ui->splitterSDTabHorizontal->setSizes(savedSDTabSplitterSizes(prefsManager.GetSDTabHorizontalSplitterPosition(), 400, 440));
+
+    sdSliderSidesAreSwapped = false;  // start out NOT swapped
+    if (prefsManager.GetSwapSDTabInputAndAvailableCallsSides())
+    {
+        // if we SHOULD be swapped, swap them...
+        sdSliderSidesAreSwapped = true;
+        ui->splitterSDTabHorizontal->addWidget(ui->splitterSDTabHorizontal->widget(0));
+    }
+
+    on_actionSD_Output_triggered(); // initialize visibility of SD Output tab in SD tab
+    on_actionShow_Frames_triggered(); // show or hide frames
+    //    ui->actionSequence_Designer->setChecked(true);
+    ui->actionDance_Arranger->setChecked(true);  // this sets the default view
+
+    // hide both menu items for now
+    ui->actionSequence_Designer->setVisible(false);
+    ui->actionDance_Arranger->setVisible(false);
+
+    initializeDancerNameFields();
+
+    // restore SD's Coloring, Numbering, and Gendering schemes from saved -------
+
+    restoreSDDancerSchemes();
+
+    // restore SD level from saved
+    restoreSDLevel();
 
     //    // INIT SD FRAMES ----------------
     //    frameName = "hoedown1";
@@ -585,33 +606,7 @@ void MainWindow::initializeSDTab() {
         ui->pushButtonSDNew->setVisible(false);
     }
 
-    QMenu *saveSDMenu = new QMenu(this);
-
-    // TODO: passing parameters in the SLOT portion?  THIS IS THE IDIOMATIC WAY TO DO IT **********
-    //   from: https://stackoverflow.com/questions/5153157/passing-an-argument-to-a-slot
-
-    // TODO: These strings must be dynamically created, based on current selections for F1-F7 frame files
-    QMenu* submenuMove = saveSDMenu->addMenu("Move Sequence to");
-    submenuMove->addAction(QString("F1 ") + frameFiles[0] + " ", QKeyCombination(Qt::ShiftModifier, Qt::Key_F1), this, [this]{ SDMoveCurrentSequenceToFrame(0); });
-    submenuMove->addAction(QString("F2 ") + frameFiles[1] + " ", QKeyCombination(Qt::ShiftModifier, Qt::Key_F2), this, [this]{ SDMoveCurrentSequenceToFrame(1); });
-    submenuMove->addAction(QString("F3 ") + frameFiles[2] + " ", QKeyCombination(Qt::ShiftModifier, Qt::Key_F3), this, [this]{ SDMoveCurrentSequenceToFrame(2); });
-    submenuMove->addAction(QString("F4 ") + frameFiles[3] + " ", QKeyCombination(Qt::ShiftModifier, Qt::Key_F4), this, [this]{ SDMoveCurrentSequenceToFrame(3); });
-
-    QMenu* submenuCopy = saveSDMenu->addMenu("Append Sequence to");
-    submenuCopy->addAction(QString("F1 ") + frameFiles[0] + " ", QKeyCombination(Qt::AltModifier | Qt::ShiftModifier, Qt::Key_F1), this, [this]{ SDAppendCurrentSequenceToFrame(0); });
-    submenuCopy->addAction(QString("F2 ") + frameFiles[1] + " ", QKeyCombination(Qt::AltModifier | Qt::ShiftModifier, Qt::Key_F2), this, [this]{ SDAppendCurrentSequenceToFrame(1); });
-    submenuCopy->addAction(QString("F3 ") + frameFiles[2] + " ", QKeyCombination(Qt::AltModifier | Qt::ShiftModifier, Qt::Key_F3), this, [this]{ SDAppendCurrentSequenceToFrame(2); });
-    submenuCopy->addAction(QString("F4 ") + frameFiles[3] + " ", QKeyCombination(Qt::AltModifier | Qt::ShiftModifier, Qt::Key_F4), this, [this]{ SDAppendCurrentSequenceToFrame(3); });
-
-    for (const auto &action : submenuCopy->actions()){ // enable shortcuts for all Copy actions
-        action->setShortcutVisibleInContextMenu(true);
-    }
-    for (const auto &action : submenuMove->actions()){ // enable shortcuts for all Move actions
-        action->setShortcutVisibleInContextMenu(true);
-    }
-
-    ui->pushButtonSDMove->setMenu(saveSDMenu);
-    ui->pushButtonSDMove->setVisible(false);
+    initializeSDMoveSequenceMenu();
 
     SDExitEditMode(); // make sure buttons are visible/invisible
 

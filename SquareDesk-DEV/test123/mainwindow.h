@@ -28,6 +28,76 @@
 #ifndef MAINWINDOW_H
 #define MAINWINDOW_H
 
+// ============================================================================================
+// Where MainWindow's code lives
+//
+// MainWindow is one class, but its member functions are spread over these files by topic.
+// Shared globals and free helpers are declared in the private headers mainwindow_internal.h,
+// mainwindow_sd_internal.h and mainwindow_cuesheets_internal.h.
+//
+//   mainwindow.cpp                 globals, destructor, show/close events, logging, layout helpers, Help menu
+//   mainwindow_init.cpp            the constructor and the general initialize*() steps
+//   mainwindow_init_music.cpp        ... setting up the Music tab (controls, palette, song table)
+//   mainwindow_init_tabs.cpp         ... setting up the other tabs (Cuesheet, SD, Taminations, ...)
+//
+//   Music tab
+//   mainwindow_playback.cpp        play/stop, pitch/tempo/volume, EQ, the seekbar, the UI timer
+//   mainwindow_looppoints.cpp      intro/outro loop points
+//   mainwindow_songload.cpp        loading a song, loading/saving its per-song settings
+//   mainwindow_filemgmt.cpp        loadMP3File, reloadCurrentMP3File
+//   mainwindow_songtable.cpp       the song table: columns, sorting, selection, rows
+//   mainwindow_musiclist.cpp       filling the song table (loadMusicList)
+//   mainwindow_musicfilter.cpp     filtering the song table (search box, category)
+//   mainwindow_musicscan.cpp       scanning the music folder for music and cuesheet files
+//   mainwindow_files.cpp           watching the music folder, rescanning, finding files
+//   mainwindow_importfiles.cpp     importing files (drag and drop, Finder)
+//   mainwindow_tags.cpp            song tags
+//   mainwindow_treewidget.cpp      the tree on the left (Tracks, Playlists, Apple Music)
+//   mainwindow_palette.cpp         the three palette slots (playlists below the song table)
+//   mainwindow_sessions.cpp        sessions and clubs, song ages
+//   mainwindow_audition.cpp        auditioning (preview playback)
+//   mainwindow_soundfx.cpp         sound effects
+//   mainwindow_metadata.cpp        ID3 tags, durations, BPM
+//   mainwindow_bulk.cpp            section estimation for songs
+//   mainwindow_audio.cpp           decoding audio files (minimp3 replacement)
+//   mainwindow_music.cpp           playback devices
+//   mainwindow_JUCE.cpp            JUCE plugins (LoudMax)
+//   mainwindow_nowplaying.cpp      the system's "now playing" integration
+//   playlists*.cpp                 loading (playlists_load), saving (playlists_save), Apple Music
+//
+//   Cuesheet tab
+//   mainwindow_cuesheets.cpp       matching cuesheets to songs
+//   mainwindow_cuesheetfiles.cpp   a song's cuesheets: finding, loading, the cuesheet menu
+//   mainwindow_cuesheetlevels.cpp  the Levels column (cuesheet levels per song)
+//   mainwindow_cuesheetsearch.cpp  ?call searches in cuesheets
+//   mainwindow_cuesheetdownload.cpp downloading cuesheets from the cloud
+//   mainwindow_lyricsmenu.cpp      the Lyrics menu, templates, the cuesheet selector
+//   lyricsEditor*.cpp              the cuesheet editor (files, HTML, view)
+//
+//   SD tab
+//   mainwindow_sd.cpp              the sd thread, dance programs
+//   mainwindow_sd_input.cpp        the input line: typing, completing and sending calls
+//   mainwindow_sd_output.cpp       what the sd thread sends back
+//   mainwindow_sd_calls.cpp        translating calls between the user and sd
+//   mainwindow_sd_sequence.cpp     the current sequence: undo/redo, comments, copy/paste
+//   mainwindow_sd_scene.cpp        drawing and animating the dancers
+//   mainwindow_sd_frames.cpp       frames (sequence files around the current sequence)
+//   mainwindow_sd_dances.cpp       dances: creating, loading, metadata
+//   mainwindow_sdmenus.cpp         the SD menu actions
+//   mainwindow_calllist.cpp        dance programs and the call list
+//   mainwindow_flashcalls.cpp      flash calls
+//   mainwindow_choreo1.cpp         choreography search
+//   mainwindow_taminations.cpp     Taminations
+//
+//   Everything else
+//   mainwindow_keyboard.cpp        keyboard shortcuts and the global key event filter
+//   mainwindow_preferences.cpp     preferences, the startup wizard, music folder setup
+//   mainwindow_importexport.cpp    import, export, printing
+//   mainwindow_statusbar.cpp       the status bar and warning labels
+//   mainwindow_fonts.cpp           font sizes and zoom
+//   mainwindow_themes.cpp          themes
+// ============================================================================================
+
 #include "globaldefines.h"
 #include "mainwindow_applemusic.h"   // AppleMusicTrackMeta, for appleMusicMetaByPath
 #include "applemusicfilter.h"        // AppleMusicLabel, for appleMusicLabelByPath (issue #1747)
@@ -110,13 +180,14 @@
 // Forward declaration for debug dialog
 class CuesheetMatchingDebugDialog;
 
-// Precomputed song/cuesheet info for Levels-column fuzzy matching (defined in mainwindow_cuesheets.cpp)
+// Precomputed song/cuesheet info for Levels-column fuzzy matching (defined in mainwindow_cuesheets_internal.h)
 struct LeveledCuesheet;
 struct SongMatchInfo;
 
+#include "sdwebview.h"    // SDWebView: WKWebView on macOS, QWebEngineView with USE_QWEBENGINE (#1791)
+
 #if defined(Q_OS_MAC)
 #include "macUtils.h"
-#include "sdwebview.h"
 #include <stdio.h>
 // #include <errno.h>
 #endif

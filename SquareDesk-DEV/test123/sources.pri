@@ -7,22 +7,54 @@
 SOURCES += main.cpp\
     addcommentdialog.cpp \
     audiodecoder.cpp \
+    audiodecoder_analysis.cpp \
     auditionbutton.cpp \
     auditionplayer.cpp \
     songtempo.cpp \
     flexible_audio.cpp \
     embeddedserver.cpp \
     lyricsEditor.cpp \
+    lyricsEditor_files.cpp \
+    lyricsEditor_html.cpp \
+    lyricsEditor_view.cpp \
     cuesheetconverter.cpp \
     mainwindow.cpp \
+    mainwindow_keyboard.cpp \
+    mainwindow_playback.cpp \
+    mainwindow_looppoints.cpp \
+    mainwindow_songtable.cpp \
+    mainwindow_tags.cpp \
+    mainwindow_songload.cpp \
+    mainwindow_sessions.cpp \
+    mainwindow_calllist.cpp \
+    mainwindow_treewidget.cpp \
+    mainwindow_palette.cpp \
+    mainwindow_preferences.cpp \
+    mainwindow_soundfx.cpp \
+    mainwindow_audition.cpp \
+    mainwindow_importexport.cpp \
+    mainwindow_statusbar.cpp \
+    mainwindow_sdmenus.cpp \
+    mainwindow_lyricsmenu.cpp \
+    mainwindow_files.cpp \
     mainwindow_audio.cpp \
     mainwindow_init.cpp \
+    mainwindow_init_music.cpp \
+    mainwindow_init_tabs.cpp \
     mainwindow_nowplaying.cpp \
     mainwindow_JUCE.cpp \
     mainwindow_bulk.cpp \
     mainwindow_choreo1.cpp \
     mainwindow_cuesheets.cpp \
+    mainwindow_cuesheetlevels.cpp \
+    mainwindow_cuesheetsearch.cpp \
+    mainwindow_cuesheetdownload.cpp \
+    mainwindow_cuesheetfiles.cpp \
     mainwindow_filemgmt.cpp \
+    mainwindow_musicscan.cpp \
+    mainwindow_musicfilter.cpp \
+    mainwindow_musiclist.cpp \
+    mainwindow_importfiles.cpp \
     mainwindow_flashcalls.cpp \
     mainwindow_fonts.cpp \
     mainwindow_metadata.cpp \
@@ -33,9 +65,13 @@ SOURCES += main.cpp\
     mytextedit.cpp \
     newdancedialog.cpp \
     playlists.cpp \
+    playlists_load.cpp \
+    playlists_save.cpp \
+    playlists_applemusic.cpp \
     applemusicfilter.cpp \
     labelparser.cpp \
     preferencesdialog.cpp \
+    preferencesdialog_applemusic.cpp \
     clubinfo.cpp \
     clubstab.cpp \
     clubsuggester.cpp \
@@ -47,6 +83,8 @@ SOURCES += main.cpp\
     exportdialog.cpp \
     songhistoryexportdialog.cpp \
     mytablewidget.cpp \
+    mytablewidget_move.cpp \
+    mytablewidget_dragdrop.cpp \
     mytreewidget.cpp \
     third_party/soundtouch/source/SoundTouch/AAFilter.cpp \
     third_party/soundtouch/source/SoundTouch/BPMDetect.cpp \
@@ -77,6 +115,9 @@ SOURCES += main.cpp\
     prefsmanager.cpp \
     clickablelabel.cpp \
     songsettings.cpp \
+    songsettings_history.cpp \
+    songsettings_sessions.cpp \
+    songsettings_songs.cpp \
     typetracker.cpp \
     squaredancerscene.cpp \
     sdhighlighter.cpp \
@@ -92,6 +133,13 @@ SOURCES += main.cpp\
     sdinterface.cpp \
     sdformationutils.cpp \
     mainwindow_sd.cpp \
+    mainwindow_sd_scene.cpp \
+    mainwindow_sd_output.cpp \
+    mainwindow_sd_input.cpp \
+    mainwindow_sd_calls.cpp \
+    mainwindow_sd_sequence.cpp \
+    mainwindow_sd_frames.cpp \
+    mainwindow_sd_dances.cpp \
     songtitlelabel.cpp \
     sdsequencecalllabel.cpp \
     perftimer.cpp \
@@ -109,9 +157,13 @@ SOURCES += ../third_party/qpdfjs/src/communicator.cpp
 }
 
 HEADERS  += mainwindow.h \
+    mainwindow_internal.h \
+    mainwindow_sd_internal.h \
+    mainwindow_cuesheets_internal.h \
     cuesheetconverter.h \
     addcommentdialog.h \
     audiodecoder.h \
+    playerthread.h \
     auditionbutton.h \
     auditionplayer.h \
     songtempo.h \

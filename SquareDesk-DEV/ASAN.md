@@ -285,7 +285,7 @@ bug was. Only the "freed by" stack identified the real culprit.
   # ...run the test, then put it back...
   mv ~/LoudMax.vst3.disabled ~/Library/Audio/Plug-Ins/VST3/LoudMax.vst3
   ```
-  Both `processBlock()` call sites (`audiodecoder.cpp:299` and `:752`) are guarded on
+  The `processBlock()` call sites (in `PlayerThread`, `playerthread.h`) are guarded on
   `pLoudMaxPluginRaw != nullptr`, and the load path bails out cleanly at
   `mainwindow_JUCE.cpp:319`, so a missing plugin is handled — the app just logs
   `Play: pLoudMaxPluginRaw was null`. Note the FX button is a *launcher*, not a toggle;

@@ -33,6 +33,7 @@
 namespace Ui {
     class MainWindow;
 }
+class MainWindow;
 
 class GlobalEventFilter: public QObject
 {
@@ -44,6 +45,14 @@ public:
     }
     Ui::MainWindow *ui;
     bool eventFilter(QObject *Object, QEvent *Event);
+
+private:
+    bool handleOptionAndShiftKeys(QObject *Object, QEvent *Event, bool &result);
+    bool handleKeyRelease(QObject *Object, QEvent *Event);
+    bool handleKeyPress(QObject *Object, QEvent *Event);
+    bool handleSDTabKeyPress(QObject *Object, QEvent *Event, MainWindow *maybeMainWindow);
+    bool keyGoesToMainWindow(int theKey, MainWindow *maybeMainWindow);
+    void moveFocusToNextDancerNameField();
 };
 
 #endif // GLOBALEVENTFILTER_H

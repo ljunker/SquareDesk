@@ -213,6 +213,338 @@ bool MainWindow::someWebViewHasFocus() {
     return(hasFocus);
 }
 
+// eventFilter(): OPTION and SHIFT keys update the Lyrics button's alternate color preview.
+//   Returns true, with the eventFilter() result in result, if the event is fully handled.
+bool GlobalEventFilter::handleOptionAndShiftKeys(QObject *Object, QEvent *Event, bool &result)
+{
+    QKeyEvent *keyEvent = static_cast<QKeyEvent*>(Event);
+    if (keyEvent->key() == Qt::Key_Alt || keyEvent->key() == Qt::Key_Shift) {
+        if (keyEvent->key() == Qt::Key_Alt && keyEvent->isAutoRepeat()) {
+            result = true;  // ignore ALT auto-repeats
+            return true;
+        }
+        MainWindow *maybeMainWindow = dynamic_cast<MainWindow *>((dynamic_cast<QApplication *>(Object))->activeWindow());
+        if (maybeMainWindow == nullptr) {
+            result = QObject::eventFilter(Object,Event);
+            return true;
+        }
+        if (keyEvent->key() == Qt::Key_Alt) {
+            maybeMainWindow->optionCurrentlyPressed = (Event->type() == QEvent::KeyPress);
+            // qDebug() << "optionCurrentlyPressed:" << maybeMainWindow->optionCurrentlyPressed;
+        }
+
+        // while OPTION is held, the Lyrics button previews the alternate "lyrics2" highlight color;
+        //   with SHIFT also held, it previews the "lyrics3" color (issue #1660)
+        // NOTE: uses a dynamic property + rules in Themes.qss (NOT a widget-level stylesheet),
+        //   so the button stays styled by the app-level theme and its geometry never changes
+        Qt::KeyboardModifiers mods = QApplication::queryKeyboardModifiers();  // current hardware state
+        QString altPreview = "0";
+        if ((mods & Qt::AltModifier) && ui->pushButtonCueSheetEditLyrics->isEnabled()) {
+            altPreview = (mods & Qt::ShiftModifier) ? "3" : "2";
+        }
+        if (ui->pushButtonCueSheetEditLyrics->property("altpreview").toString() != altPreview) {
+            ui->pushButtonCueSheetEditLyrics->setProperty("altpreview", altPreview);
+            ui->pushButtonCueSheetEditLyrics->style()->unpolish(ui->pushButtonCueSheetEditLyrics);
+            ui->pushButtonCueSheetEditLyrics->style()->polish(ui->pushButtonCueSheetEditLyrics);
+        }
+    }
+    return false;
+}
+
+// eventFilter(): key releases (OPTION or SLASH released stops audition playback)
+bool GlobalEventFilter::handleKeyRelease(QObject *Object, QEvent *Event)
+{
+    QKeyEvent *KeyEvent = dynamic_cast<QKeyEvent *>(Event);
+    int theKey = KeyEvent->key();
+
+    MainWindow *maybeMainWindow = dynamic_cast<MainWindow *>((dynamic_cast<QApplication *>(Object))->activeWindow());
+    if (maybeMainWindow == nullptr) {
+        // if the PreferencesDialog is open, for example, do not dereference the NULL pointer (duh!).
+//            qDebug() << "QObject::eventFilter()";
+        return QObject::eventFilter(Object,Event);
+    }
+
+    // if (KeyEvent->key() == Qt::Key_Alt) {
+    //     maybeMainWindow->optionCurrentlyPressed = false;
+    // }
+
+    // Qt::ControlModifier == CMD on MacOS
+    // Qt::AltModifier     == OPT on MacOS
+    // Qt::ShiftModifier   == SHIFT on MacOS
+
+    // qDebug() << "Release: " << theKey << KeyEvent->nativeVirtualKey() << KeyEvent->nativeScanCode();
+
+    if (maybeMainWindow->auditionPlaying && (KeyEvent->modifiers() & Qt::AltModifier)) {
+        // qDebug() << "KeyRelease OPTION stopped Audition playback";
+        maybeMainWindow->auditionPlaying = false;
+        maybeMainWindow->auditionByKeyRelease(); // stop audition playback
+        return true;
+    }
+
+    if (maybeMainWindow->auditionPlaying && theKey == Qt::Key_Slash) {
+        // qDebug() << "KeyRelease SLASH stopped Audition playback";
+        maybeMainWindow->auditionPlaying = false;
+        maybeMainWindow->auditionByKeyRelease(); // stop audition playback
+        return true;
+    }
+    return QObject::eventFilter(Object,Event);
+}
+
+// eventFilter(): ENTER in a dancer name field moves to the next field in TAB order, in a ring
+//   (Girl4 goes back to Boy1)
+void GlobalEventFilter::moveFocusToNextDancerNameField()
+{
+    if (ui->boy1->hasFocus()) {
+        ui->girl1->setFocus();
+        ui->girl1->selectAll();
+    } else if (ui->girl1->hasFocus()) {
+        ui->boy2->setFocus();
+        ui->boy2->selectAll();
+    } else if (ui->boy2->hasFocus()) {
+        ui->girl2->setFocus();
+        ui->girl2->selectAll();
+    } else if (ui->girl2->hasFocus()) {
+        ui->boy3->setFocus();
+        ui->boy3->selectAll();
+    } else if (ui->boy3->hasFocus()) {
+        ui->girl3->setFocus();
+        ui->girl3->selectAll();
+    } else if (ui->girl3->hasFocus()) {
+        ui->boy4->setFocus();
+        ui->boy4->selectAll();
+    } else if (ui->boy4->hasFocus()) {
+        ui->girl4->setFocus();
+        ui->girl4->selectAll();
+    } else if (ui->girl4->hasFocus()) {
+        ui->boy1->setFocus();
+        ui->boy1->selectAll();
+    }
+}
+
+// eventFilter(): key presses on the SD tab
+bool GlobalEventFilter::handleSDTabKeyPress(QObject *Object, QEvent *Event, MainWindow *maybeMainWindow)
+{
+    QKeyEvent *KeyEvent = dynamic_cast<QKeyEvent *>(Event);
+    int theKey = KeyEvent->key();
+
+//            qDebug() << "eventFilter: " << ui->tableWidgetCurrentSequence->hasFocus() << (theKey == Qt::Key_Left);
+
+    // TODO: Move this stuff to handleSDFunctionKey()....
+    if (ui->lineEditSDInput->hasFocus() && theKey == Qt::Key_Tab) {
+        maybeMainWindow->do_sd_tab_completion();
+        return true;
+    } else if ((theKey >= Qt::Key_F1 && theKey <= Qt::Key_F12) ||
+               (!ui->lineEditSDInput->hasFocus() &&
+                !ui->sdCurrentSequenceTitle->hasFocus() &&
+                !ui->boy1->hasFocus() &&
+                !ui->boy2->hasFocus() &&
+                !ui->boy3->hasFocus() &&
+                !ui->boy4->hasFocus() &&
+                !ui->girl1->hasFocus() &&
+                !ui->girl2->hasFocus() &&
+                !ui->girl3->hasFocus() &&
+                !ui->girl4->hasFocus() &&
+                (theKey == Qt::Key_G || theKey == Qt::Key_B))
+               ) {
+        // this has to come first.
+        return (maybeMainWindow->handleSDFunctionKey(KeyEvent->keyCombination(), KeyEvent->text()));
+    } else if (ui->tableWidgetCurrentSequence->hasFocus() && theKey == Qt::Key_Left) {
+        // NOTE: for this to work, the LEFT ARROW must not be assigned to Move -15 sec in Hot Keys
+        QKeyCombination combo1(KeyEvent->modifiers(), Qt::Key_F11); // LEFT --> F11, and SHIFT-LEFT --> SHIFT-F11, if on SD page
+        return (maybeMainWindow->handleSDFunctionKey(combo1, QString("LEFT_ARROW")));
+    } else if (ui->tableWidgetCurrentSequence->hasFocus() && theKey == Qt::Key_Right) {
+        // NOTE: for this to work, the RIGHT ARROW must not be assigned to Move +15 sec in Hot Keys
+        QKeyCombination combo2(KeyEvent->modifiers(), Qt::Key_F12); // RIGHT --> F12, and SHIFT-RIGHT --> SHIFT-F12, if on SD page
+        return (maybeMainWindow->handleSDFunctionKey(combo2, QString("RIGHT_ARROW")));
+    } else if (ui->tableWidgetCurrentSequence->hasFocus()) {
+        // this has to be second.
+        return QObject::eventFilter(Object,Event); // let the tableWidget handle UP/DOWN normally
+    } else if (
+               (ui->boy1->hasFocus() || ui->boy2->hasFocus() || ui->boy3->hasFocus() || ui->boy4->hasFocus() ||
+               ui->girl1->hasFocus() || ui->girl2->hasFocus() || ui->girl3->hasFocus() || ui->girl4->hasFocus())
+               ) {
+        // Handles TAB from field to field.
+        // Arrows won't work (they move from sequence to sequence)
+        // TODO: If ENTER is pressed, move to the next field in order.
+        if (theKey == Qt::Key_Return) {
+            // ENTER moves between fields in TAB order, in a ring (Girl4 goes back to Boy1)
+            // Note: This is hard-coded, so TAB order and this code must be manually matched.
+            moveFocusToNextDancerNameField();
+            return(true);
+        } else {
+            // TAB moves between fields in TAB order
+            return QObject::eventFilter(Object,Event); // let the lineEditWidget handle it normally
+        }
+    }
+    return QObject::eventFilter(Object,Event);
+}
+
+// eventFilter(): true if no text field (or web view) wants this key, or it is one of the keys that the
+//   text fields pass on (ESC, and RETURN/arrows/SPACE/PERIOD in some of them), so MainWindow handles it
+bool GlobalEventFilter::keyGoesToMainWindow(int theKey, MainWindow *maybeMainWindow)
+{
+    return !(
+           ui->search->hasFocus() ||
+           (ui->textBrowserCueSheet->hasFocus() && ui->pushButtonEditLyrics->isChecked()) ||
+           ui->dateTimeEditIntroTime->hasFocus() ||
+           ui->dateTimeEditOutroTime->hasFocus() ||
+           ui->startLoopTime->hasFocus() ||
+           ui->endLoopTime->hasFocus() ||
+           ui->lineEditSDInput->hasFocus() ||
+#ifdef EXPERIMENTAL_CHOREOGRAPHY_MANAGEMENT
+           ui->lineEditCountDownTimer->hasFocus() ||
+           ui->lineEditChoreographySearch->hasFocus() ||
+#endif // ifdef EXPERIMENTAL_CHOREOGRAPHY_MANAGEMENT
+           maybeMainWindow->someWebViewHasFocus() ) ||           // safe now (won't crash, if there are no webviews!)
+
+         ( (
+            ui->search->hasFocus() ||
+
+            ui->dateTimeEditIntroTime->hasFocus() ||
+            ui->dateTimeEditOutroTime->hasFocus() ||
+                 ui->startLoopTime->hasFocus() ||
+                 ui->endLoopTime->hasFocus() ||
+            ui->lineEditSDInput->hasFocus() || 
+            ui->textBrowserCueSheet->hasFocus()) &&
+            (theKey == Qt::Key_Escape
+#if defined(Q_OS_MACOS)
+             // on MAC OS X, backtick is equivalent to ESC (e.g. devices that have TouchBar)
+             || theKey == Qt::Key_QuoteLeft
+#endif
+                                                      ) )  ||
+              // OR, IF ONE OF THE SEARCH FIELDS HAS FOCUS, AND RETURN/UP/DOWN_ARROW IS PRESSED
+         ( (
+                 ui->search->hasFocus()
+           ) &&
+           (theKey == Qt::Key_Return || theKey == Qt::Key_Up || theKey == Qt::Key_Down || theKey == Qt::Key_Left || theKey == Qt::Key_Right)
+         )
+              // These next 3 help work around a problem where going to a different non-SDesk window and coming back
+              //   puts the focus into a the Type field, where there was NO FOCUS before.  But, that field usually doesn't
+              //   have any characters in it, so if the user types SPACE, the right thing happens, and it goes back to NO FOCUS.
+              // I think this is a reasonable tradeoff right now.
+              // OR, IF THE DARK TITLE SEARCH FIELD HAS FOCUS, AND IT HAS NO CHARACTERS OF TEXT YET, AND SPACE OR PERIOD IS PRESSED
+              || (ui->search->hasFocus() && ui->search->text().length() == 0 && (theKey == Qt::Key_Space || theKey == Qt::Key_Period))
+
+               // OR, IF THE LYRICS TAB SET INTRO FIELD HAS FOCUS, AND SPACE OR PERIOD IS PRESSED
+               || (ui->dateTimeEditIntroTime->hasFocus() && (theKey == Qt::Key_Space || theKey == Qt::Key_Period))
+               // OR, IF THE LYRICS TAB SET OUTRO FIELD HAS FOCUS, AND SPACE OR PERIOD IS PRESSED
+               || (ui->dateTimeEditOutroTime->hasFocus() && (theKey == Qt::Key_Space || theKey == Qt::Key_Period))
+               // OR, IF THE LYRICS TAB SET INTRO FIELD HAS FOCUS, AND SPACE OR PERIOD IS PRESSED
+               || (ui->startLoopTime->hasFocus() && (theKey == Qt::Key_Space || theKey == Qt::Key_Period))
+               // OR, IF THE LYRICS TAB SET OUTRO FIELD HAS FOCUS, AND SPACE OR PERIOD IS PRESSED
+               || (ui->endLoopTime->hasFocus() && (theKey == Qt::Key_Space || theKey == Qt::Key_Period));
+}
+
+// eventFilter(): key presses
+bool GlobalEventFilter::handleKeyPress(QObject *Object, QEvent *Event)
+{
+    QKeyEvent *KeyEvent = dynamic_cast<QKeyEvent *>(Event);
+    int theKey = KeyEvent->key();
+
+    // qDebug() << "Press: " << theKey << KeyEvent->nativeVirtualKey() << KeyEvent->nativeScanCode();
+
+    // qDebug() << "eventFilter: theKey is " << theKey;
+    MainWindow *maybeMainWindow = dynamic_cast<MainWindow *>((dynamic_cast<QApplication *>(Object))->activeWindow());
+    if (maybeMainWindow == nullptr) {
+        // if the PreferencesDialog is open, for example, do not dereference the NULL pointer (duh!).
+//            qDebug() << "QObject::eventFilter()";
+        return QObject::eventFilter(Object,Event);
+    }
+
+    // if (KeyEvent->key() == Qt::Key_Alt) {
+    //     maybeMainWindow->optionCurrentlyPressed = true;
+    // }
+
+    // special handling for OPT-Slash, which is AUDITION HIGHLIGHTED ITEM
+    if (theKey == Qt::Key_Slash) {
+        if (KeyEvent->isAutoRepeat()) {
+            return true;  // ignore auto-repeated slashes
+        } else if ((KeyEvent->modifiers() & Qt::AltModifier) && !(KeyEvent->modifiers() & Qt::ControlModifier)) {
+            // qDebug() << "KeyPress OPTION Slash started Audition playback";
+            maybeMainWindow->auditionPlaying = true;
+            maybeMainWindow->auditionByKeyPress(); // start audition playback
+            return true;  // was exactly OPT-SLASH.
+        }
+        // else do regular processing with /, e.g. CMD-/, CMD-SHIFT-/, CMD-OPT-/
+    }
+
+//        qDebug() << "Key event: " << KeyEvent->key() << KeyEvent->modifiers() << ui->tableWidgetCurrentSequence->hasFocus();
+
+    int cindex = ui->tabWidget->currentIndex();  // get index of tab, so we can see which it is
+    bool tabIsCuesheet = (ui->tabWidget->tabText(cindex) == CUESHEET_TAB_NAME);
+    bool tabIsSD = (ui->tabWidget->tabText(cindex) == "SD");
+    bool tabIsTaminations = (ui->tabWidget->tabText(cindex) == "Taminations");
+    bool tabIsDarkMode = (ui->tabWidget->tabText(cindex) == "Music");
+
+    bool cmdC_KeyPressed = (KeyEvent->modifiers() & Qt::ControlModifier) && KeyEvent->key() == Qt::Key_C;
+
+//        qDebug() << "tabIsCuesheet: " << tabIsCuesheet << ", cmdC_KeyPressed: " << cmdC_KeyPressed <<
+//                    "lyricsCopyIsAvailable: " << maybeMainWindow->lyricsCopyIsAvailable << "has focus: " << ui->textBrowserCueSheet->hasFocus();
+
+    // if any of these widgets has focus, let them process the key
+    //  otherwise, we'll process the key
+    // UNLESS it's one of the search/timer edit fields and the ESC key is pressed (we must still allow
+    //   stopping of music when editing a text field).  Sorry, can't use the SPACE BAR
+    //   when editing a search field, because " " is a valid character to search for.
+    //   If you want to do this, hit ESC to get out of edit search field mode, then SPACE.
+
+    if (tabIsSD) {
+        return handleSDTabKeyPress(Object, Event, maybeMainWindow);
+    } else if (tabIsTaminations) {
+        if (!(KeyEvent->modifiers() & Qt::ControlModifier)) {
+            // if it's NOT a CMD key, let it go through to Taminations
+            // qDebug() << "Letting it go thru to Taminations:" << theKey;
+            return QObject::eventFilter(Object,Event); // let the lineEditWidget handle it normally
+        }
+    }    else if (tabIsCuesheet &&  // we're on the Lyrics editor tab
+             cmdC_KeyPressed &&      // When CMD-C is pressed
+             maybeMainWindow->lyricsCopyIsAvailable    // and the lyrics edit widget told us that copy was available
+             ) {
+        ui->textBrowserCueSheet->copy();  // Then let's do the copy to clipboard manually anyway, even though we might not have focus
+        return true;
+    }
+    else if (tabIsDarkMode && (theKey == Qt::Key_F) && (KeyEvent->modifiers() & Qt::ControlModifier)) {
+        // CMD-F moves focus to the dark search field, if we're on the DarkMode tab
+        ui->search->setFocus();
+        ui->search->setSelection(0, ui->search->text().length());  // select the whole thing when CMD-F is pressed
+    }
+    else if (KeyEvent->matches(QKeySequence::SelectAll) && maybeMainWindow->selectAllInFocusedTable()) {
+        // #1795: CMD-A selects all rows of the focused song/palette table.  Must come before the
+        //   handleKeypress() path below, which would otherwise swallow it.
+        return true;
+    }
+    else if ((theKey == Qt::Key_Backspace || theKey == Qt::Key_Delete) &&
+             (KeyEvent->modifiers() & ~Qt::KeypadModifier) == Qt::NoModifier &&
+             maybeMainWindow->removeFromFocusedPlaylist()) {
+        // #1792: DELETE removes the selected items from the focused palette table.  Must come before
+        //   the handleKeypress() path below, which would otherwise swallow it.
+        return true;
+    }
+    else if (keyGoesToMainWindow(theKey, maybeMainWindow)) {
+        // call handleKeypress on the Applications's active window ONLY if this is a MainWindow
+//            qDebug() << "eventFilter SPECIAL KEY:" << ui << maybeMainWindow << theKey << KeyEvent->text();
+        // THEN HANDLE IT AS A SPECIAL KEY
+
+        if ((KeyEvent->modifiers() & Qt::ControlModifier) && (KeyEvent->modifiers() & Qt::ShiftModifier)) {
+            // qDebug() << "Control + Shift:  theKey = " << theKey;
+            switch (theKey) {
+                case Qt::Key_Up:        maybeMainWindow->PlaylistItemsMoveUp();           return true; break;
+                case Qt::Key_Down:      maybeMainWindow->PlaylistItemsMoveDown();         return true; break;
+                case Qt::Key_Left:      maybeMainWindow->PlaylistItemsToTop();            return true; break;
+                case Qt::Key_Right:     maybeMainWindow->PlaylistItemsToBottom();         return true; break;
+                case Qt::Key_Backspace: maybeMainWindow->PlaylistItemsRemove();           return true; break;
+                case Qt::Key_1:         maybeMainWindow->addPlaylistItemsToBottom(0); return true; break; // THIS DOES NOT WORK YET except in certain contexts
+                case Qt::Key_2:         maybeMainWindow->addPlaylistItemsToBottom(1); return true; break;
+                case Qt::Key_3:         maybeMainWindow->addPlaylistItemsToBottom(2); return true; break;
+                default: break;
+            }
+        }
+        // qDebug() << "KeyEvent->text() is " << KeyEvent->text();
+        return (maybeMainWindow->handleKeypress(KeyEvent->key(), KeyEvent->text()));
+    }
+    return QObject::eventFilter(Object,Event);
+}
+
 // ------------------------------------------------------------------------
 // http://www.codeprogress.com/cpp/libraries/qt/showQtExample.php?key=QApplicationInstallEventFilter&index=188
 bool GlobalEventFilter::eventFilter(QObject *Object, QEvent *Event)
@@ -231,301 +563,16 @@ bool GlobalEventFilter::eventFilter(QObject *Object, QEvent *Event)
     // }
 
     if (Event->type() == QEvent::KeyPress || Event->type() == QEvent::KeyRelease) {
-        QKeyEvent *keyEvent = static_cast<QKeyEvent*>(Event);
-        if (keyEvent->key() == Qt::Key_Alt || keyEvent->key() == Qt::Key_Shift) {
-            if (keyEvent->key() == Qt::Key_Alt && keyEvent->isAutoRepeat()) {
-                return true;  // ignore ALT auto-repeats
-            }
-            MainWindow *maybeMainWindow = dynamic_cast<MainWindow *>((dynamic_cast<QApplication *>(Object))->activeWindow());
-            if (maybeMainWindow == nullptr) {
-                return QObject::eventFilter(Object,Event);
-            }
-            if (keyEvent->key() == Qt::Key_Alt) {
-                maybeMainWindow->optionCurrentlyPressed = (Event->type() == QEvent::KeyPress);
-                // qDebug() << "optionCurrentlyPressed:" << maybeMainWindow->optionCurrentlyPressed;
-            }
-
-            // while OPTION is held, the Lyrics button previews the alternate "lyrics2" highlight color;
-            //   with SHIFT also held, it previews the "lyrics3" color (issue #1660)
-            // NOTE: uses a dynamic property + rules in Themes.qss (NOT a widget-level stylesheet),
-            //   so the button stays styled by the app-level theme and its geometry never changes
-            Qt::KeyboardModifiers mods = QApplication::queryKeyboardModifiers();  // current hardware state
-            QString altPreview = "0";
-            if ((mods & Qt::AltModifier) && ui->pushButtonCueSheetEditLyrics->isEnabled()) {
-                altPreview = (mods & Qt::ShiftModifier) ? "3" : "2";
-            }
-            if (ui->pushButtonCueSheetEditLyrics->property("altpreview").toString() != altPreview) {
-                ui->pushButtonCueSheetEditLyrics->setProperty("altpreview", altPreview);
-                ui->pushButtonCueSheetEditLyrics->style()->unpolish(ui->pushButtonCueSheetEditLyrics);
-                ui->pushButtonCueSheetEditLyrics->style()->polish(ui->pushButtonCueSheetEditLyrics);
-            }
+        bool result;
+        if (handleOptionAndShiftKeys(Object, Event, result)) {
+            return result;
         }
     }
 
     if (Event->type() == QEvent::KeyRelease) {
-        QKeyEvent *KeyEvent = dynamic_cast<QKeyEvent *>(Event);
-        int theKey = KeyEvent->key();
-
-        MainWindow *maybeMainWindow = dynamic_cast<MainWindow *>((dynamic_cast<QApplication *>(Object))->activeWindow());
-        if (maybeMainWindow == nullptr) {
-            // if the PreferencesDialog is open, for example, do not dereference the NULL pointer (duh!).
-//            qDebug() << "QObject::eventFilter()";
-            return QObject::eventFilter(Object,Event);
-        }
-
-        // if (KeyEvent->key() == Qt::Key_Alt) {
-        //     maybeMainWindow->optionCurrentlyPressed = false;
-        // }
-
-        // Qt::ControlModifier == CMD on MacOS
-        // Qt::AltModifier     == OPT on MacOS
-        // Qt::ShiftModifier   == SHIFT on MacOS
-
-        // qDebug() << "Release: " << theKey << KeyEvent->nativeVirtualKey() << KeyEvent->nativeScanCode();
-
-        if (maybeMainWindow->auditionPlaying && (KeyEvent->modifiers() & Qt::AltModifier)) {
-            // qDebug() << "KeyRelease OPTION stopped Audition playback";
-            maybeMainWindow->auditionPlaying = false;
-            maybeMainWindow->auditionByKeyRelease(); // stop audition playback
-            return true;
-        }
-
-        if (maybeMainWindow->auditionPlaying && theKey == Qt::Key_Slash) {
-            // qDebug() << "KeyRelease SLASH stopped Audition playback";
-            maybeMainWindow->auditionPlaying = false;
-            maybeMainWindow->auditionByKeyRelease(); // stop audition playback
-            return true;
-        }
-
+        return handleKeyRelease(Object, Event);
     } else if (Event->type() == QEvent::KeyPress) {
-
-        QKeyEvent *KeyEvent = dynamic_cast<QKeyEvent *>(Event);
-        int theKey = KeyEvent->key();
-
-        // qDebug() << "Press: " << theKey << KeyEvent->nativeVirtualKey() << KeyEvent->nativeScanCode();
-
-        // qDebug() << "eventFilter: theKey is " << theKey;
-        MainWindow *maybeMainWindow = dynamic_cast<MainWindow *>((dynamic_cast<QApplication *>(Object))->activeWindow());
-        if (maybeMainWindow == nullptr) {
-            // if the PreferencesDialog is open, for example, do not dereference the NULL pointer (duh!).
-//            qDebug() << "QObject::eventFilter()";
-            return QObject::eventFilter(Object,Event);
-        }
-
-        // if (KeyEvent->key() == Qt::Key_Alt) {
-        //     maybeMainWindow->optionCurrentlyPressed = true;
-        // }
-
-        // special handling for OPT-Slash, which is AUDITION HIGHLIGHTED ITEM
-        if (theKey == Qt::Key_Slash) {
-            if (KeyEvent->isAutoRepeat()) {
-                return true;  // ignore auto-repeated slashes
-            } else if ((KeyEvent->modifiers() & Qt::AltModifier) && !(KeyEvent->modifiers() & Qt::ControlModifier)) {
-                // qDebug() << "KeyPress OPTION Slash started Audition playback";
-                maybeMainWindow->auditionPlaying = true;
-                maybeMainWindow->auditionByKeyPress(); // start audition playback
-                return true;  // was exactly OPT-SLASH.
-            }
-            // else do regular processing with /, e.g. CMD-/, CMD-SHIFT-/, CMD-OPT-/
-        }
-
-//        qDebug() << "Key event: " << KeyEvent->key() << KeyEvent->modifiers() << ui->tableWidgetCurrentSequence->hasFocus();
-
-        int cindex = ui->tabWidget->currentIndex();  // get index of tab, so we can see which it is
-        bool tabIsCuesheet = (ui->tabWidget->tabText(cindex) == CUESHEET_TAB_NAME);
-        bool tabIsSD = (ui->tabWidget->tabText(cindex) == "SD");
-        bool tabIsTaminations = (ui->tabWidget->tabText(cindex) == "Taminations");
-        bool tabIsDarkMode = (ui->tabWidget->tabText(cindex) == "Music");
-
-        bool cmdC_KeyPressed = (KeyEvent->modifiers() & Qt::ControlModifier) && KeyEvent->key() == Qt::Key_C;
-
-//        qDebug() << "tabIsCuesheet: " << tabIsCuesheet << ", cmdC_KeyPressed: " << cmdC_KeyPressed <<
-//                    "lyricsCopyIsAvailable: " << maybeMainWindow->lyricsCopyIsAvailable << "has focus: " << ui->textBrowserCueSheet->hasFocus();
-
-        // if any of these widgets has focus, let them process the key
-        //  otherwise, we'll process the key
-        // UNLESS it's one of the search/timer edit fields and the ESC key is pressed (we must still allow
-        //   stopping of music when editing a text field).  Sorry, can't use the SPACE BAR
-        //   when editing a search field, because " " is a valid character to search for.
-        //   If you want to do this, hit ESC to get out of edit search field mode, then SPACE.
-
-        if (tabIsSD) {
-//            qDebug() << "eventFilter: " << ui->tableWidgetCurrentSequence->hasFocus() << (theKey == Qt::Key_Left);
-
-            // TODO: Move this stuff to handleSDFunctionKey()....
-            if (ui->lineEditSDInput->hasFocus() && theKey == Qt::Key_Tab) {
-                maybeMainWindow->do_sd_tab_completion();
-                return true;
-            } else if ((theKey >= Qt::Key_F1 && theKey <= Qt::Key_F12) ||
-                       (!ui->lineEditSDInput->hasFocus() &&
-                        !ui->sdCurrentSequenceTitle->hasFocus() &&
-                        !ui->boy1->hasFocus() &&
-                        !ui->boy2->hasFocus() &&
-                        !ui->boy3->hasFocus() &&
-                        !ui->boy4->hasFocus() &&
-                        !ui->girl1->hasFocus() &&
-                        !ui->girl2->hasFocus() &&
-                        !ui->girl3->hasFocus() &&
-                        !ui->girl4->hasFocus() &&
-                        (theKey == Qt::Key_G || theKey == Qt::Key_B))
-                       ) {
-                // this has to come first.
-                return (maybeMainWindow->handleSDFunctionKey(KeyEvent->keyCombination(), KeyEvent->text()));
-            } else if (ui->tableWidgetCurrentSequence->hasFocus() && theKey == Qt::Key_Left) {
-                // NOTE: for this to work, the LEFT ARROW must not be assigned to Move -15 sec in Hot Keys
-                QKeyCombination combo1(KeyEvent->modifiers(), Qt::Key_F11); // LEFT --> F11, and SHIFT-LEFT --> SHIFT-F11, if on SD page
-                return (maybeMainWindow->handleSDFunctionKey(combo1, QString("LEFT_ARROW")));
-            } else if (ui->tableWidgetCurrentSequence->hasFocus() && theKey == Qt::Key_Right) {
-                // NOTE: for this to work, the RIGHT ARROW must not be assigned to Move +15 sec in Hot Keys
-                QKeyCombination combo2(KeyEvent->modifiers(), Qt::Key_F12); // RIGHT --> F12, and SHIFT-RIGHT --> SHIFT-F12, if on SD page
-                return (maybeMainWindow->handleSDFunctionKey(combo2, QString("RIGHT_ARROW")));
-            } else if (ui->tableWidgetCurrentSequence->hasFocus()) {
-                // this has to be second.
-                return QObject::eventFilter(Object,Event); // let the tableWidget handle UP/DOWN normally
-            } else if (
-                       (ui->boy1->hasFocus() || ui->boy2->hasFocus() || ui->boy3->hasFocus() || ui->boy4->hasFocus() ||
-                       ui->girl1->hasFocus() || ui->girl2->hasFocus() || ui->girl3->hasFocus() || ui->girl4->hasFocus())
-                       ) {
-                // Handles TAB from field to field.
-                // Arrows won't work (they move from sequence to sequence)
-                // TODO: If ENTER is pressed, move to the next field in order.
-                if (theKey == Qt::Key_Return) {
-                    // ENTER moves between fields in TAB order, in a ring (Girl4 goes back to Boy1)
-                    // Note: This is hard-coded, so TAB order and this code must be manually matched.
-                    if (ui->boy1->hasFocus()) {
-                        ui->girl1->setFocus();
-                        ui->girl1->selectAll();
-                    } else if (ui->girl1->hasFocus()) {
-                        ui->boy2->setFocus();
-                        ui->boy2->selectAll();
-                    } else if (ui->boy2->hasFocus()) {
-                        ui->girl2->setFocus();
-                        ui->girl2->selectAll();
-                    } else if (ui->girl2->hasFocus()) {
-                        ui->boy3->setFocus();
-                        ui->boy3->selectAll();
-                    } else if (ui->boy3->hasFocus()) {
-                        ui->girl3->setFocus();
-                        ui->girl3->selectAll();
-                    } else if (ui->girl3->hasFocus()) {
-                        ui->boy4->setFocus();
-                        ui->boy4->selectAll();
-                    } else if (ui->boy4->hasFocus()) {
-                        ui->girl4->setFocus();
-                        ui->girl4->selectAll();
-                    } else if (ui->girl4->hasFocus()) {
-                        ui->boy1->setFocus();
-                        ui->boy1->selectAll();
-                    }
-                    return(true);
-                } else {
-                    // TAB moves between fields in TAB order
-                    return QObject::eventFilter(Object,Event); // let the lineEditWidget handle it normally
-                }
-            }
-        } else if (tabIsTaminations) {
-            if (!(KeyEvent->modifiers() & Qt::ControlModifier)) {
-                // if it's NOT a CMD key, let it go through to Taminations
-                // qDebug() << "Letting it go thru to Taminations:" << theKey;
-                return QObject::eventFilter(Object,Event); // let the lineEditWidget handle it normally
-            }
-        }    else if (tabIsCuesheet &&  // we're on the Lyrics editor tab
-                 cmdC_KeyPressed &&      // When CMD-C is pressed
-                 maybeMainWindow->lyricsCopyIsAvailable    // and the lyrics edit widget told us that copy was available
-                 ) {
-            ui->textBrowserCueSheet->copy();  // Then let's do the copy to clipboard manually anyway, even though we might not have focus
-            return true;
-        }
-        else if (tabIsDarkMode && (theKey == Qt::Key_F) && (KeyEvent->modifiers() & Qt::ControlModifier)) {
-            // CMD-F moves focus to the dark search field, if we're on the DarkMode tab
-            ui->search->setFocus();
-            ui->search->setSelection(0, ui->search->text().length());  // select the whole thing when CMD-F is pressed
-        }
-        else if (KeyEvent->matches(QKeySequence::SelectAll) && maybeMainWindow->selectAllInFocusedTable()) {
-            // #1795: CMD-A selects all rows of the focused song/palette table.  Must come before the
-            //   handleKeypress() path below, which would otherwise swallow it.
-            return true;
-        }
-        else if ((theKey == Qt::Key_Backspace || theKey == Qt::Key_Delete) &&
-                 (KeyEvent->modifiers() & ~Qt::KeypadModifier) == Qt::NoModifier &&
-                 maybeMainWindow->removeFromFocusedPlaylist()) {
-            // #1792: DELETE removes the selected items from the focused palette table.  Must come before
-            //   the handleKeypress() path below, which would otherwise swallow it.
-            return true;
-        }
-        else if ( !(
-               ui->search->hasFocus() ||
-               (ui->textBrowserCueSheet->hasFocus() && ui->pushButtonEditLyrics->isChecked()) ||
-               ui->dateTimeEditIntroTime->hasFocus() ||
-               ui->dateTimeEditOutroTime->hasFocus() ||
-               ui->startLoopTime->hasFocus() ||
-               ui->endLoopTime->hasFocus() ||
-               ui->lineEditSDInput->hasFocus() ||
-#ifdef EXPERIMENTAL_CHOREOGRAPHY_MANAGEMENT
-               ui->lineEditCountDownTimer->hasFocus() ||
-               ui->lineEditChoreographySearch->hasFocus() ||
-#endif // ifdef EXPERIMENTAL_CHOREOGRAPHY_MANAGEMENT
-               maybeMainWindow->someWebViewHasFocus() ) ||           // safe now (won't crash, if there are no webviews!)
-
-             ( (
-                ui->search->hasFocus() ||
-
-                ui->dateTimeEditIntroTime->hasFocus() ||
-                ui->dateTimeEditOutroTime->hasFocus() ||
-                     ui->startLoopTime->hasFocus() ||
-                     ui->endLoopTime->hasFocus() ||
-                ui->lineEditSDInput->hasFocus() || 
-                ui->textBrowserCueSheet->hasFocus()) &&
-                (theKey == Qt::Key_Escape
-#if defined(Q_OS_MACOS)
-                 // on MAC OS X, backtick is equivalent to ESC (e.g. devices that have TouchBar)
-                 || theKey == Qt::Key_QuoteLeft
-#endif
-                                                          ) )  ||
-                  // OR, IF ONE OF THE SEARCH FIELDS HAS FOCUS, AND RETURN/UP/DOWN_ARROW IS PRESSED
-             ( (
-                     ui->search->hasFocus()
-               ) &&
-               (theKey == Qt::Key_Return || theKey == Qt::Key_Up || theKey == Qt::Key_Down || theKey == Qt::Key_Left || theKey == Qt::Key_Right)
-             )
-                  // These next 3 help work around a problem where going to a different non-SDesk window and coming back
-                  //   puts the focus into a the Type field, where there was NO FOCUS before.  But, that field usually doesn't
-                  //   have any characters in it, so if the user types SPACE, the right thing happens, and it goes back to NO FOCUS.
-                  // I think this is a reasonable tradeoff right now.
-                  // OR, IF THE DARK TITLE SEARCH FIELD HAS FOCUS, AND IT HAS NO CHARACTERS OF TEXT YET, AND SPACE OR PERIOD IS PRESSED
-                  || (ui->search->hasFocus() && ui->search->text().length() == 0 && (theKey == Qt::Key_Space || theKey == Qt::Key_Period))
-
-                   // OR, IF THE LYRICS TAB SET INTRO FIELD HAS FOCUS, AND SPACE OR PERIOD IS PRESSED
-                   || (ui->dateTimeEditIntroTime->hasFocus() && (theKey == Qt::Key_Space || theKey == Qt::Key_Period))
-                   // OR, IF THE LYRICS TAB SET OUTRO FIELD HAS FOCUS, AND SPACE OR PERIOD IS PRESSED
-                   || (ui->dateTimeEditOutroTime->hasFocus() && (theKey == Qt::Key_Space || theKey == Qt::Key_Period))
-                   // OR, IF THE LYRICS TAB SET INTRO FIELD HAS FOCUS, AND SPACE OR PERIOD IS PRESSED
-                   || (ui->startLoopTime->hasFocus() && (theKey == Qt::Key_Space || theKey == Qt::Key_Period))
-                   // OR, IF THE LYRICS TAB SET OUTRO FIELD HAS FOCUS, AND SPACE OR PERIOD IS PRESSED
-                   || (ui->endLoopTime->hasFocus() && (theKey == Qt::Key_Space || theKey == Qt::Key_Period))
-           ) {
-            // call handleKeypress on the Applications's active window ONLY if this is a MainWindow
-//            qDebug() << "eventFilter SPECIAL KEY:" << ui << maybeMainWindow << theKey << KeyEvent->text();
-            // THEN HANDLE IT AS A SPECIAL KEY
-
-            if ((KeyEvent->modifiers() & Qt::ControlModifier) && (KeyEvent->modifiers() & Qt::ShiftModifier)) {
-                // qDebug() << "Control + Shift:  theKey = " << theKey;
-                switch (theKey) {
-                    case Qt::Key_Up:        maybeMainWindow->PlaylistItemsMoveUp();           return true; break;
-                    case Qt::Key_Down:      maybeMainWindow->PlaylistItemsMoveDown();         return true; break;
-                    case Qt::Key_Left:      maybeMainWindow->PlaylistItemsToTop();            return true; break;
-                    case Qt::Key_Right:     maybeMainWindow->PlaylistItemsToBottom();         return true; break;
-                    case Qt::Key_Backspace: maybeMainWindow->PlaylistItemsRemove();           return true; break;
-                    case Qt::Key_1:         maybeMainWindow->addPlaylistItemsToBottom(0); return true; break; // THIS DOES NOT WORK YET except in certain contexts
-                    case Qt::Key_2:         maybeMainWindow->addPlaylistItemsToBottom(1); return true; break;
-                    case Qt::Key_3:         maybeMainWindow->addPlaylistItemsToBottom(2); return true; break;
-                    default: break;
-                }
-            }
-            // qDebug() << "KeyEvent->text() is " << KeyEvent->text();
-            return (maybeMainWindow->handleKeypress(KeyEvent->key(), KeyEvent->text()));
-        }
-
+        return handleKeyPress(Object, Event);
     }
     return QObject::eventFilter(Object,Event);
 }

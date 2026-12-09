@@ -7,6 +7,7 @@
 SOURCES += main.cpp\
     addcommentdialog.cpp \
     audiodecoder.cpp \
+    audiodecoder_analysis.cpp \
     auditionbutton.cpp \
     auditionplayer.cpp \
     songtempo.cpp \
@@ -70,6 +71,7 @@ SOURCES += main.cpp\
     applemusicfilter.cpp \
     labelparser.cpp \
     preferencesdialog.cpp \
+    preferencesdialog_applemusic.cpp \
     clubinfo.cpp \
     clubstab.cpp \
     clubsuggester.cpp \
@@ -81,6 +83,8 @@ SOURCES += main.cpp\
     exportdialog.cpp \
     songhistoryexportdialog.cpp \
     mytablewidget.cpp \
+    mytablewidget_move.cpp \
+    mytablewidget_dragdrop.cpp \
     mytreewidget.cpp \
     third_party/soundtouch/source/SoundTouch/AAFilter.cpp \
     third_party/soundtouch/source/SoundTouch/BPMDetect.cpp \
@@ -111,6 +115,9 @@ SOURCES += main.cpp\
     prefsmanager.cpp \
     clickablelabel.cpp \
     songsettings.cpp \
+    songsettings_history.cpp \
+    songsettings_sessions.cpp \
+    songsettings_songs.cpp \
     typetracker.cpp \
     squaredancerscene.cpp \
     sdhighlighter.cpp \
@@ -153,6 +160,7 @@ HEADERS  += mainwindow.h \
     cuesheetconverter.h \
     addcommentdialog.h \
     audiodecoder.h \
+    playerthread.h \
     auditionbutton.h \
     auditionplayer.h \
     songtempo.h \

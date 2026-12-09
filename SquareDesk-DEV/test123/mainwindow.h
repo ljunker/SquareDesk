@@ -1211,6 +1211,18 @@ private:
 #endif
 #ifdef NEWAPPLEMUSICINTEGRATION
     void getAppleMusicInfo(); // gets both Apple Music Track Filters AND Apple Music Playlists
+    void clearAppleMusicImportState();
+    void addAppleMusicPlaylistEntry(const PlaylistTrack &t, const QString &absolutePath,
+                                    const AppleMusicTrackMeta &meta, const QString &songType,
+                                    QHash<QString, int> &nextItemNumber,
+                                    const AppleMusicFilter &appleMusicFilter);
+    void migrateAppleMusicSongKeys();
+    void importAppleMusicLastPlayedDates();
+#ifdef DEBUGAPPLEMUSICIMPORT
+    void reportAppleMusicImportDrops(const std::vector<PlaylistTrack> &tracks,
+                                     const QHash<QString, bool> &fileExists,
+                                     const AppleMusicFilter &appleMusicFilter, bool applyFilter);
+#endif
 #endif
     void getLocalPlaylists();
     QList<QStringList> allAppleMusicPlaylists;

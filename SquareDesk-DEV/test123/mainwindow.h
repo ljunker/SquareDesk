@@ -1405,6 +1405,29 @@ private:
     void updateTreeWidget();
     void filterMusic();
     void loadMusicList(QList<QString> *aPathStack, QString typeFilter, bool forceTypeFilter, bool reloadPaletteSlots, bool suppressSelectionChange = false);
+    // the parts of loadMusicList(), in mainwindow_musiclist.cpp
+    struct SongTableLoadContext;
+    void clearSongTableForReload();
+    QStringList pathStackEntriesOfType(const QList<QString> &aPathStack, const QString &typeFilter, bool takeAll);
+    void warmDurationCacheForSongTable(const QStringList &justMusic);
+    bool fillSongTableRow(int i, const QString &s, SongTableLoadContext &ctx);
+    void applyPlaylistEntryTypeAndTitle(const QString &origPath, bool showingAppleMusic,
+                                        QString &type, QString &title, QString &shortTitle,
+                                        QString &appleMusicType);
+    QColor songTableTextColor(const QString &typeFromPath, const QString &appleMusicType);
+    void addAuditionButtonToSongTableRow(int i, const QString &origPath, const QIcon &auditionIcon);
+    void setSongTablePlaylistCells(int i, const QString &s, const QString &origPath,
+                                   const QHash<QString, QStringList> &playlistsByPath,
+                                   const QBrush &textBrush);
+    void setSongTableMetadataCells(int i, const QString &origPath, const QFont &songTableFont,
+                                   const QBrush &textBrush);
+    void setSongTablePlayHistoryCells(int i, const QString &origPath, const QString &normalizedPath,
+                                      const QString &completeBaseName,
+                                      const SongTableLoadContext &ctx, const QBrush &textBrush);
+    void setSongTablePitchTempoCells(int i, const SongSetting &settings, const QBrush &textBrush);
+    void sizeAndSortSongTableAfterReload();
+    void selectFirstSongTableRowAfterReload();
+    void reloadTracksPaletteSlots();
     QString FormatTitlePlusTags(const QString &title, bool setTags, const QString &strtags, QString titleColor = "");
     void changeTagOnPathToMP3(QString pathToMP3, QString tag, bool add);  // add/remove tag on specific song
     void changeTagOnCurrentSongSelection(QString tag, bool add);

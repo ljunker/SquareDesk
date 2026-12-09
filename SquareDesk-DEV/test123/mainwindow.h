@@ -114,9 +114,10 @@ class CuesheetMatchingDebugDialog;
 struct LeveledCuesheet;
 struct SongMatchInfo;
 
+#include "sdwebview.h"    // SDWebView: WKWebView on macOS, QWebEngineView with USE_QWEBENGINE (#1791)
+
 #if defined(Q_OS_MAC)
 #include "macUtils.h"
-#include "sdwebview.h"
 #include <stdio.h>
 // #include <errno.h>
 #endif

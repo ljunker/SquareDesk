@@ -253,6 +253,8 @@ void MainWindow::adjustFontSizes()
 
     int nowPlayingSize[8] = {22,27,31,35, 39,43,47,51};  // basically 27/13 * pointSize
 
+    int paletteSlotSize[8]    = { 8,10,11,13, 14,16,17,19 };  // same as macOS
+
     double nowPlayingHeightFactor = 1.5;
 
     double buttonSizeH = 1.875;

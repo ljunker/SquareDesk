@@ -1046,6 +1046,8 @@ private:
     // Music tab initialization
     void initializeMusicPlaybackControls();
     void initializeMusicPlaylists();
+    void initializePaletteSlot(int slot);         // part of initializeMusicPlaylists()
+    void showPaletteSlotTableMenu(int slot);      // the context menu of a palette slot's table
     void initializeMusicSearch();
     void initializeMusicSongTable();
 

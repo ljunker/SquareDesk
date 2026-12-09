@@ -40,7 +40,15 @@ SOURCES += main.cpp\
     mainwindow_bulk.cpp \
     mainwindow_choreo1.cpp \
     mainwindow_cuesheets.cpp \
+    mainwindow_cuesheetlevels.cpp \
+    mainwindow_cuesheetsearch.cpp \
+    mainwindow_cuesheetdownload.cpp \
+    mainwindow_cuesheetfiles.cpp \
     mainwindow_filemgmt.cpp \
+    mainwindow_musicscan.cpp \
+    mainwindow_musicfilter.cpp \
+    mainwindow_musiclist.cpp \
+    mainwindow_importfiles.cpp \
     mainwindow_flashcalls.cpp \
     mainwindow_fonts.cpp \
     mainwindow_metadata.cpp \

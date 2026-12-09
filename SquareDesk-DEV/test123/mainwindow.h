@@ -110,7 +110,7 @@
 // Forward declaration for debug dialog
 class CuesheetMatchingDebugDialog;
 
-// Precomputed song/cuesheet info for Levels-column fuzzy matching (defined in mainwindow_cuesheets.cpp)
+// Precomputed song/cuesheet info for Levels-column fuzzy matching (defined in mainwindow_cuesheets_internal.h)
 struct LeveledCuesheet;
 struct SongMatchInfo;
 

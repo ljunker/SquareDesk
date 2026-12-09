@@ -157,6 +157,9 @@ SOURCES += ../third_party/qpdfjs/src/communicator.cpp
 }
 
 HEADERS  += mainwindow.h \
+    mainwindow_internal.h \
+    mainwindow_sd_internal.h \
+    mainwindow_cuesheets_internal.h \
     cuesheetconverter.h \
     addcommentdialog.h \
     audiodecoder.h \

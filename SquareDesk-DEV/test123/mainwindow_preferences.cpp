@@ -36,6 +36,7 @@
 #include <QNetworkRequest>
 #include <utility>
 
+// Disable warning, see: https://github.com/llvm/llvm-project/issues/48757
 #pragma clang diagnostic push
 #pragma clang diagnostic ignored "-Welaborated-enum-base"
 #include "mainwindow.h"

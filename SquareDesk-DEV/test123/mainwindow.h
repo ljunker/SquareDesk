@@ -1043,6 +1043,12 @@ private:
     // INITIALIZATION METHODS (REFACTORED FROM CONSTRUCTOR)
     // ============================================================================
     void initializeUI(); // general UI init
+    void initializeStatusBar();
+    void initializeHotkeys();
+    void initializeFileWatchers();
+    void initializeSongTypeColors();
+    void readSongTypeNames();
+    void applyTipAndBreakTimerSettings();
 
     // Music tab initialization
     void initializeMusicPlaybackControls();

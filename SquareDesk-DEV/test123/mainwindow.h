@@ -179,6 +179,7 @@
 
 // Forward declaration for debug dialog
 class CuesheetMatchingDebugDialog;
+class PaletteSongTitleLabel;
 
 // Precomputed song/cuesheet info for Levels-column fuzzy matching (defined in mainwindow_cuesheets_internal.h)
 struct LeveledCuesheet;
@@ -1048,6 +1049,13 @@ private:
     void initializeMusicPlaylists();
     void initializePaletteSlot(int slot);         // part of initializeMusicPlaylists()
     void showPaletteSlotTableMenu(int slot);      // the context menu of a palette slot's table
+    // the parts of setTitleField(), in playlists.cpp
+    QColor paletteTitleColor(const QString &relativePath, const QString &theRealPath, bool isAppleMusicFile);
+    void markMissingPaletteFile(PaletteSongTitleLabel *title, const QString &absPath, const QString &PlaylistFileName);
+    void showPaletteTitleMenu(QTableWidget *whichTable, bool isPlaylist);
+    void addPaletteTitleSingleSongActions(QMenu *plMenu, QTableWidget *whichTable, bool isPlaylist);
+    void addTagsSubmenuForPath(QMenu *plMenu, const QString &fullPath);
+    void addPaletteTitleMultiSongActions(QMenu *plMenu, QTableWidget *whichTable, int rowCount);
     void initializeMusicSearch();
     void initializeMusicSongTable();
 

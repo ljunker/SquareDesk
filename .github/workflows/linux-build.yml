@@ -99,8 +99,9 @@ jobs:
       - name: Smoke test (start without a display, run 20s)
         run: SquareDesk-DEV/ci/smoke-test.sh "$BUILD_DIR/test123/SquareDesk" 20
 
-  # AddressSanitizer + UndefinedBehaviorSanitizer (issue #10).  The app (CONFIG+=asan
-  #   CONFIG+=ubsan, see test123/asan.pri) and the unit tests are instrumented; JUCE, TagLib,
+  # AddressSanitizer + UndefinedBehaviorSanitizer (issue #10).  The app (CONFIG+=debug CONFIG+=asan
+  #   CONFIG+=ubsan, see test123/asan.pri; debug so that -O1 is not overridden by -O2) and the
+  #   unit tests are instrumented; JUCE, TagLib,
   #   sdlib, KFR and Qt are not, as in ASAN.md.  ASAN_OPTIONS are the ones ASAN.md recommends.
   sanitizers:
     name: ASan + UBSan (Ubuntu, Qt 6.8.3)
@@ -178,7 +179,7 @@ jobs:
       - name: Build
         env:
           KFR_PREFIX: ${{ runner.temp }}/kfr
-        run: SquareDesk-DEV/ci/build-linux.sh "$BUILD_DIR" CONFIG+=asan CONFIG+=ubsan
+        run: SquareDesk-DEV/ci/build-linux.sh "$BUILD_DIR" CONFIG+=debug CONFIG+=asan CONFIG+=ubsan
 
       - name: Build and run the unit tests under the sanitizers
         env:

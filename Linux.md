@@ -3,8 +3,9 @@ and verify that from a clean install of some distribution, we can get
 a working build.
 
 Continuous integration: `.github/workflows/linux-build.yml` compiles every
-source file on Ubuntu 24.04 with Qt 6.8 on each push and pull request. It is
-the most up-to-date list of what a Linux build needs. It does not link the app
+source file on Ubuntu 24.04 with Qt 6.8 on each push and pull request, and
+runs the unit tests in `SquareDesk-DEV/test123/tests`. It is the most
+up-to-date list of what a Linux build needs. It does not link the app
 yet, because the Linux project for libJUCEstatic still has to be regenerated
 for the current JUCE version. Note that Ubuntu's own Qt packages (6.4) are too
 old: SquareDesk uses Qt 6.8 APIs, so install Qt with the online installer or

@@ -242,17 +242,19 @@ QList<ClubRule> rulesForPiece(const Slot &slot, const QList<SuggestedEvent> &pie
     const QDate until = openEnded ? QDate() : last;
     const double weeks = first.daysTo(last) / 7.0 + 1;
 
-    if (n >= params.minSlotEvents && n >= 0.5 * weeks) {
-        rules.append(baseRule(slot, ClubRule::Weekly, first, until));
-        return rules;
-    }
-
+    // Every other week is tested first: a club that meets every other week has events in about
+    //   half of the weeks, which would pass the weekly test below as well.
     bool allFortnights = (n >= 3);
     for (int i = 1; i < n && allFortnights; ++i) {
         allFortnights = (piece[i - 1].date.daysTo(piece[i].date) % 14 == 0);
     }
     if (allFortnights && n >= 0.6 * (weeks + 1) / 2) {
         rules.append(baseRule(slot, ClubRule::Biweekly, first, until));
+        return rules;
+    }
+
+    if (n >= params.minSlotEvents && n >= 0.5 * weeks) {
+        rules.append(baseRule(slot, ClubRule::Weekly, first, until));
         return rules;
     }
 

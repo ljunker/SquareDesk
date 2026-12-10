@@ -1,7 +1,8 @@
 name: Linux build
 
-# Compiles every SquareDesk source file on Linux, so a change that breaks the build shows up on
-#   the push or pull request that made it.
+# Compiles every SquareDesk source file on Linux and runs the unit tests in
+#   SquareDesk-DEV/test123/tests, so a change that breaks either shows up on the push or pull
+#   request that made it.
 #
 # The app is compiled but not linked: linking needs libJUCEstatic, whose Linux project
 #   (third_party/libJUCEstatic/Builds/LinuxMakefile) still has to be regenerated for the
@@ -92,3 +93,39 @@ jobs:
             "INCLUDEPATH+=$RUNNER_TEMP/JUCE/modules $GITHUB_WORKSPACE/SquareDesk-DEV/third_party/kfr/include" \
             -after "TEMPLATE=lib" "CONFIG+=staticlib"
           make -j"$(nproc)"
+
+  unit-tests:
+    name: Unit tests (Ubuntu, Qt 6.8.3)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install system packages
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends build-essential libgl-dev libxkbcommon-dev
+
+      - name: Install Qt
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: ${{ env.QT_VERSION }}
+          host: linux
+          target: desktop
+          arch: linux_gcc_64
+          cache: true
+
+      - name: Build tests
+        run: |
+          mkdir -p "$BUILD_DIR/tests"
+          cd "$BUILD_DIR/tests"
+          qmake "$GITHUB_WORKSPACE/SquareDesk-DEV/test123/tests/tests.pro"
+          make -j"$(nproc)"
+
+      - name: Run tests
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: |
+          cd "$BUILD_DIR/tests"
+          make check

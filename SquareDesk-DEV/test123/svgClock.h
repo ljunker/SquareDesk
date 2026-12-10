@@ -80,7 +80,7 @@ public:
     QColor colorForType[10];
 
     void setHidden(bool hidden);
-    bool coloringIsHidden;
+    bool coloringIsHidden = false;  // read by the constructor (via clearClockColoring()), before setHidden() is ever called
 
     void setTheme(QString s);
     

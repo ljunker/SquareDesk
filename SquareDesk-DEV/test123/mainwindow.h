@@ -206,6 +206,7 @@ struct SongMatchInfo;
 #endif
 
 #include "sdinterface.h"
+#include "sdoutputparser.h"
 
 // Extracted helper classes
 #include "sddancer.h"
@@ -1664,7 +1665,9 @@ private: // SD Engine Implementation
     // SD ENGINE CORE
     // ============================================================================
     SDThread *sdthread;
-    QStringList sdformation;
+    SDOutputParser *sdOutput = new SDOutputParser(this);  // what SD prints, sorted out (issue #6)
+    void connectSDOutputParser();
+    void sd_show_move(int line, const QString &theCall);
     QGraphicsScene sd_animation_scene;
     QGraphicsScene sd_fixed_scene;
     bool sd_animation_running;
@@ -1673,13 +1676,7 @@ private: // SD Engine Implementation
     bool sdSliderSidesAreSwapped;
 
     // SD state tracking
-    int sdLastLine;
-    int sdLastNonEmptyLine;
     int sdUndoToLine;
-    bool sdWasNotDrawingPicture;
-    bool sdHasSubsidiaryCallContinuation;
-    bool sdLastLineWasResolve;
-    bool sdOutputtingAvailableCalls;
     QList<SDAvailableCall> sdAvailableCalls;
     int sdLineEditSDInputLengthWhenAvailableCallsWasBuilt;
 

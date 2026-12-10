@@ -16,4 +16,5 @@ SUBDIRS = \
     tst_cuesheetmatcher \
     tst_labelparser \
     tst_danceprograms \
-    tst_playlistcsv
+    tst_playlistcsv \
+    tst_sdoutputparser

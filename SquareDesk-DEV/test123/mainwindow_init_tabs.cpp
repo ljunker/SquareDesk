@@ -509,11 +509,8 @@ void MainWindow::initializeSDMoveSequenceMenu()
 // ====================================================
 void MainWindow::initializeSDTab() {
     sd_animation_running = false;
-    sdLastLine = -1;
-    sdWasNotDrawingPicture = true;
-    sdHasSubsidiaryCallContinuation = false;
-    sdLastLineWasResolve = false;
-    sdOutputtingAvailableCalls = false;
+    sdOutput->reset();
+    connectSDOutputParser();
     sdLineEditSDInputLengthWhenAvailableCallsWasBuilt = -1;
     shortcutSDTabUndo = nullptr;
     shortcutSDTabRedo = nullptr;

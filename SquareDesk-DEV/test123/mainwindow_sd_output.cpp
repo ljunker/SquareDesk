@@ -167,8 +167,10 @@ void MainWindow::on_sd_update_status_bar(QString str)
 //    qDebug() << "updating SD status bar...";
     if (!str.compare("<startup>"))
     {
-        sdformation = initialDancerLocations;
+        sdOutput->setFormation(initialDancerLocations);
     }
+    const QStringList &sdformation = sdOutput->formation();
+    const int sdLastLine = sdOutput->lastLine();
     set_sd_last_formation_name(str);
     QString formation(sdLastFormationName +
                       "\n" + sdformation.join("\n"));
@@ -218,14 +220,14 @@ void MainWindow::on_sd_update_status_bar(QString str)
 
 void MainWindow::sd_begin_available_call_list_output()
 {
-    sdOutputtingAvailableCalls = true;
+    sdOutput->beginAvailableCalls();
     sdAvailableCalls.clear();
 }
 void MainWindow::sd_end_available_call_list_output()
 {
     dance_level current_dance_program = get_current_sd_dance_program();
     
-    sdOutputtingAvailableCalls = false;
+    sdOutput->endAvailableCalls();
     QString available("Available calls:");
     QListWidgetItem *availableItem = new QListWidgetItem(available);
     QFont availableItemFont(availableItem->font());
@@ -356,274 +358,115 @@ void MainWindow::on_listWidgetSDQuestionMarkComplete_itemDoubleClicked(QListWidg
     do_sd_double_click_call_completion(item);
 }
 
+// SD output goes through sdOutput (SDOutputParser), which says what to show where; the
+//   handlers below are connected to its signals in connectSDOutputParser() (issue #6).
 void MainWindow::on_sd_add_new_line(QString str, int drawing_picture)
 {
-//    qDebug() << "on_sd_add_new_line str: " << str << sdLastLine << sdLastNonEmptyLine;
-    if (sdOutputtingAvailableCalls)
-    {
+    sdOutput->addLine(str, drawing_picture != 0);
+}
+
+void MainWindow::connectSDOutputParser()
+{
+    connect(sdOutput, &SDOutputParser::availableCall, this, [this](const QString &line) {
         SDAvailableCall available_call;
-        available_call.call_name = str.simplified();
-        available_call.dance_program = sdthread->find_dance_program(str);
-
-        // we can't show "exit from the program" to the user as an allowable thing to double-click on!
-        if (available_call.call_name.toLower() != "exit from the program") {
-            sdAvailableCalls.append(available_call);
-        }
-        return;
-    }
-    
-    if (!drawing_picture)
-    {
-        str = str.trimmed();
-        if (str.isEmpty())
-            return;
-        if (str == "(no matches)"
-            || str == "SUBSIDIARY CALL")
-        {
-            ui->label_SD_Resolve->setText(str);
-        }
-        if (sdLastLineWasResolve)
-        {
-            // Cleanup/shorten resolve line, so it doesn't expand the whole UI section
-            // TODO: This can be generalized.
-            // TODO: The current algorithm only captures the first of multiple resolve lines.  This could be fixed.
-
-            if (str == "promenade  (1/8 promenade, or couples 1/2 circulate, bend") {
-                str = "promenade or COUPLES 1/2 circ, BTL, HOME";
-            } else if (str == "reverse promenade  (7/8 promenade, or couples circulate") {
-                str = "rev promenade or COUPLES circ 3-1/2, BTL, HOME";
-            } else if (str == "reverse promenade  (1/8 promenade, or couples 1/2") {
-                str = "rev promenade or COUPLES 1/2 circ, BTL, HOME";
-            } else if (str == "promenade  (7/8 promenade, or couples circulate 3-1/2, bend") {
-                str = "promenade or COUPLES circ 3-1/2, BTL, HOME";
-            }
-
-            str.replace("right and left grand", "RLG");
-            str.replace("left allemande", "AL");
-            str.replace("promenade", "prom");
-            str.replace("swing and promenade", "SwProm");
-            str.replace("couples", "COUPLES");
-            str.replace("circulate", "circ");
-            str.replace("bend the line", "BTL");
-            str.replace("you're home", "HOME");
-            str.replace("at home", "HOME");
-
-            static QRegularExpression parens("\\((.*)\\)");
-            str.replace(parens, ", \\1"); // Promenade (1/2 promenade) --> Prom, 1/2 prom
-            str = str.simplified(); // consolidate whitespace
-            str.replace(" ,", ","); // get rid of extra space before comma
-
-//            qDebug() << "str: " << str;
-            ui->label_SD_Resolve->setText(str);
-            sdLastLineWasResolve = false;
-        }
-        if (str.startsWith("resolve is:"))
-        {
-            sdLastLineWasResolve = true;
-        }
-    }
-    else
-    {
-        ui->label_SD_Resolve->setText("");
-    }
-
-    if (str.startsWith("SD -- square dance") ||                 // startup time
-            str.contains("current sequence will be aborted")) { // square your sets time
-        // start of copyright section
-        ui->listWidgetSDOutput->clear();
-    }
-
-    // qDebug() << "str:" << str;
-    if (str.toLower().endsWith("from squared set")) {
-        // first command in the sequence is "from squared set"
-        // qDebug() << "Replacing from squared set with just as they are";
-        str = "1:   just as they are";
-    }
-
-
-    if (str.startsWith("Output file is") || str.contains("uiSquareDesk"))
-    {
-        // UNDO does "refresh", which spits out another of these:
-        //    Sd 39.45 : db39.45 : uiSquareDesk-1.0.3
-        // which needs to reset the sdLastNonEmptyLine counter.
-        // then we will get the whole sequence from 1 to N again
-
-        // OR end of copyright section, so reinit the engine
-//        qDebug() << "Output file OR uiSquareDesk";
-        sdLastLine = 0;
-        sdLastNonEmptyLine = 0;
+        available_call.call_name = line.simplified();
+        available_call.dance_program = sdthread->find_dance_program(line);
+        sdAvailableCalls.append(available_call);
+    });
+    connect(sdOutput, &SDOutputParser::resolveTextChanged, ui->label_SD_Resolve, &QLabel::setText);
+    connect(sdOutput, &SDOutputParser::outputCleared, ui->listWidgetSDOutput, &QListWidget::clear);
+    connect(sdOutput, &SDOutputParser::sequenceRestarted, this, [this]() {
         sd_redo_stack->initialize();
         ui->label_SD_Resolve->clear(); // get rid of extra "(no matches)" or "left allemande" in resolve area when changing levels
-//        if (str.contains("uiSquareDesk"))
-//        {
-//            ui->tableWidgetCurrentSequence->clear(); // this cannot be here, see #878.  TODO: Figure out why I put this here later...or, just delete it
-//        }
-        return;
-    }
-
-
-    while (str.length() > 1 && str[str.length() - 1] == '\n')
-        str = str.left(str.length() - 1);
-
-    if (drawing_picture)
-    {
-        if (sdWasNotDrawingPicture)
-        {
-            sdformation.clear();
+    });
+    connect(sdOutput, &SDOutputParser::moveAdded, this, &MainWindow::sd_show_move);
+    connect(sdOutput, &SDOutputParser::moveContinued, this, [this](int line, const QString &text) {
+        QTableWidgetItem *moveItem(ui->tableWidgetCurrentSequence->item(line - 1, kColCurrentSequenceCall));
+        if (moveItem != nullptr) {
+            moveItem->setText(moveItem->text() + " " + text);
         }
-        sdWasNotDrawingPicture = false;
-        sdformation.append(str);
-    }
-    else
+    });
+    connect(sdOutput, &SDOutputParser::outputLine, this, [this](const QString &line) {
+        ui->listWidgetSDOutput->addItem(line);
+    });
+}
+
+// Line `line` of the current sequence is `theCall`.
+void MainWindow::sd_show_move(int line, const QString &theCall)
+{
+    if (ui->tableWidgetCurrentSequence->rowCount() < line)
     {
-        sdWasNotDrawingPicture = true;
-        static QRegularExpression regexMove("^\\s*(\\d+)\\:\\s*(.*)$"); // e.g. "2: call"
-        QRegularExpressionMatch match = regexMove.match(str);
-        if (match.hasMatch())
-        {
-            QString move = match.captured(2).trimmed();
-            sdHasSubsidiaryCallContinuation = false;
-            if (move.contains("[") && !move.contains("]")) {
-                sdHasSubsidiaryCallContinuation = true;
-            }
-            sdLastLine = match.captured(1).toInt();
-//            qDebug() << "   MATCH: " << sdLastLine << sdLastNonEmptyLine;
-            if (sdLastLine > 0 && !move.isEmpty())
-            {
-                sdLastNonEmptyLine = fmax(sdLastNonEmptyLine, sdLastLine); // if we're here, sdLastLine means it's a non-empty line
-//                qDebug() << "HERE 1: " << ui->tableWidgetCurrentSequence->rowCount() << sdLastLine << sdLastNonEmptyLine;
-                if (ui->tableWidgetCurrentSequence->rowCount() < sdLastLine)
-                {
-//                    qDebug() << "     Bumping up rowCount to: " << sdLastLine;
-                    ui->tableWidgetCurrentSequence->setRowCount(sdLastLine);
-                    sdLastNonEmptyLine = sdLastLine;
-                }
+        ui->tableWidgetCurrentSequence->setRowCount(line);
+        sdOutput->setLastNonEmptyLine(line);
+    }
 
-//                qDebug() << "ROW COUNT IS: " << ui->tableWidgetCurrentSequence->rowCount();
+    QString thePrettifiedCall = prettify(theCall);
 
-#ifdef NO_TIMING_INFO
-                QString theCall = match.captured(2);
-                QString thePrettifiedCall = prettify(theCall);
+    QString lcPrettifiedCall = thePrettifiedCall.toLower();
+    bool containsHighlightedCall = false;
 
-                QString lcPrettifiedCall = thePrettifiedCall.toLower();
-                bool containsHighlightedCall = false;
+    for ( const auto& call : highlightedCalls )
+    {
+        if (lcPrettifiedCall.contains(call)) {
+            containsHighlightedCall = true;
+        }
+    }
 
-                for ( const auto& call : highlightedCalls )
-                {
-                    if (lcPrettifiedCall.contains(call)) {
-                        containsHighlightedCall = true;
-                    }
-                }
+    QTableWidgetItem *moveItem(new QTableWidgetItem(thePrettifiedCall));
+    moveItem->setFlags(moveItem->flags() & ~Qt::ItemIsEditable);
 
-                QTableWidgetItem *moveItem(new QTableWidgetItem(thePrettifiedCall));
-                moveItem->setFlags(moveItem->flags() & ~Qt::ItemIsEditable);
+    if (containsHighlightedCall) {
+        moveItem->setForeground(QBrush(QColor("red"))); // set highlighted items to RED
+    }
 
-                if (containsHighlightedCall) {
-                    moveItem->setForeground(QBrush(QColor("red"))); // set highlighted items to RED
-                }
-
-                QString level = translateCallToLevel(thePrettifiedCall);
+    QString level = translateCallToLevel(thePrettifiedCall);
 //                qDebug() << "level: " << level;
 
-                if (level == "Mainstream") {
-                    moveItem->setBackground(QBrush("#E0E0FF"));
-                } else if (level == "Plus") {
-                    moveItem->setBackground(QBrush("#BFFFC0"));
-                } else if (level == "A1" || level == "A2") {
-                    moveItem->setBackground(QBrush("#FFF0C0"));
-                } else if (level == "C1") {
-                    moveItem->setBackground(QBrush("#FEE0E0"));
-                } else {
+    if (level == "Mainstream") {
+        moveItem->setBackground(QBrush("#E0E0FF"));
+    } else if (level == "Plus") {
+        moveItem->setBackground(QBrush("#BFFFC0"));
+    } else if (level == "A1" || level == "A2") {
+        moveItem->setBackground(QBrush("#FFF0C0"));
+    } else if (level == "C1") {
+        moveItem->setBackground(QBrush("#FEE0E0"));
+    } else {
 //                    qDebug() << "ERROR: unknown level for setting BG color of SD item: " << level;
-                }
+    }
 
 //                ui->tableWidgetCurrentSequence->setRowCount(sdLastLine + sdLastLineOffset);
-                ui->tableWidgetCurrentSequence->setItem(sdLastLine - 1, kColCurrentSequenceCall, moveItem);
+    ui->tableWidgetCurrentSequence->setItem(line - 1, kColCurrentSequenceCall, moveItem);
 
 //                qDebug() << "on_sd_add_new_line: adding " << thePrettifiedCall;
 
-                // This is a terrible kludge, but I don't know a better way to do this.
-                // The tableWidgetCurrentSequence is updated asynchronously, when sd gets around to sending output
-                //   back to us.  There is NO indication that SD is done processing, near as I can tell.  So, there
-                //   is no way for us to select the first row after SD is done.  If we try to do it before, BOOM.
-                // This kludge gives SD 100ms to do all its processing, and get at least one valid row and item in there.
-                QTimer::singleShot(100, [this]{
-                    if (selectFirstItemOnLoad) {
+    // This is a terrible kludge, but I don't know a better way to do this.
+    // The tableWidgetCurrentSequence is updated asynchronously, when sd gets around to sending output
+    //   back to us.  There is NO indication that SD is done processing, near as I can tell.  So, there
+    //   is no way for us to select the first row after SD is done.  If we try to do it before, BOOM.
+    // This kludge gives SD 100ms to do all its processing, and get at least one valid row and item in there.
+    QTimer::singleShot(100, [this]{
+        if (selectFirstItemOnLoad) {
 //                        qDebug() << "selectFirstItemOnLoad was TRUE, so setting focus to Current Sequence and selecting first item...";
-                        selectFirstItemOnLoad = false;
-                        ui->tableWidgetCurrentSequence->setFocus();
-                        ui->tableWidgetCurrentSequence->clearSelection();
-                        if (ui->tableWidgetCurrentSequence->item(0,0) != nullptr) { // make darn sure that there's actually an item there
-                            // Surprisingly, both of the following are necessary to get the first row selected.
-                            ui->tableWidgetCurrentSequence->setCurrentItem(ui->tableWidgetCurrentSequence->item(0,0));
-                            ui->tableWidgetCurrentSequence->item(0,0)->setSelected(true);
+            selectFirstItemOnLoad = false;
+            ui->tableWidgetCurrentSequence->setFocus();
+            ui->tableWidgetCurrentSequence->clearSelection();
+            if (ui->tableWidgetCurrentSequence->item(0,0) != nullptr) { // make darn sure that there's actually an item there
+                // Surprisingly, both of the following are necessary to get the first row selected.
+                ui->tableWidgetCurrentSequence->setCurrentItem(ui->tableWidgetCurrentSequence->item(0,0));
+                ui->tableWidgetCurrentSequence->item(0,0)->setSelected(true);
 
-                        }
+            }
 
-                        if ((newSequenceInProgress || editSequenceInProgress) && ui->lineEditSDInput->isVisible()) {
-                            // if this is a new sequence, and SD is done loading, and we're in edit mode, then set the focus
-                            //   to the SD input field.
+            if ((newSequenceInProgress || editSequenceInProgress) && ui->lineEditSDInput->isVisible()) {
+                // if this is a new sequence, and SD is done loading, and we're in edit mode, then set the focus
+                //   to the SD input field.
 //                            qDebug() << "overriding that.  Set focus to SD Input field.";
-                            ui->lineEditSDInput->setFocus();
-                        }
-
-                        checkSDforErrors(); // DEBUG DEBUG DEBUG
-                    }
-                    });
-
-#else
-                QString lastCall(match.captured(2).toHtmlEscaped());
-                int longestMatchLength = 0;
-                QString callTiming;
-                
-                for (int i = 0 ; danceprogram_callinfo[i].name; ++i)
-                {n
-                    if (danceprogram_callinfo[i].timing)
-                    {
-                        QString thisCallName(danceprogram_callinfo[i].name);
-                        if (lastCall.contains(thisCallName, Qt::CaseInsensitive)
-                            && thisCallName.length() > longestMatchLength)
-                        {
-                            longestMatchLength = thisCallName.length();
-                            callTiming = danceprogram_callinfo[i].timing;
-                        }
-                    }
-                }
-                if (!callTiming.isEmpty())
-                {
-//                    lastCall += "\n<BR><small>&nbsp;&nbsp;" + callTiming + "</small>";
-                }
-                QLabel *moveLabel(new SDSequenceCallLabel(this));
-//                moveLabel->setTextFormat(Qt::RichText);
-//                qDebug() << "Setting move label to " << lastCall;
-                moveLabel->setText(lastCall);
-                ui->tableWidgetCurrentSequence->setCellWidget(sdLastLine - 1, kColCurrentSequenceCall, moveLabel);
-#endif
+                ui->lineEditSDInput->setFocus();
             }
-            else if (str[0] == '[')
-            {
-                QTableWidgetItem *moveItem(ui->tableWidgetCurrentSequence->item(sdLastLine - 1, kColCurrentSequenceCall));
-                QString lastCall(moveItem->text());
-                lastCall += " " + str;
-//                qDebug() << "Appending additional call info " << lastCall;
-                moveItem->setText(lastCall);
-            }
-        } else if (sdHasSubsidiaryCallContinuation) {
-                QTableWidgetItem *moveItem(ui->tableWidgetCurrentSequence->item(sdLastLine - 1, kColCurrentSequenceCall));
-                QString lastCall(moveItem->text());
-                lastCall += " " + str.trimmed();
-//                qDebug() << "Appending additional call info " << lastCall;
-                moveItem->setText(lastCall);
-                sdHasSubsidiaryCallContinuation = false;
-        } else {
-//            qDebug() << "NO MATCH.";
+
+            checkSDforErrors(); // DEBUG DEBUG DEBUG
         }
-
-        // Drawing the people happens over in on_sd_update_status_bar
-        
-        ui->listWidgetSDOutput->addItem(str);
-//        qDebug() << "adding line to listWIdget: " << str;
-    }
+        });
 }
 
 
@@ -657,6 +500,7 @@ void MainWindow::render_sd_item_data(QTableWidgetItem *item)
 void MainWindow::on_sd_awaiting_input()
 {
     ui->listWidgetSDOutput->scrollToBottom();
+    const int sdLastLine = sdOutput->lastLine();
     int rowCount = sdLastLine > 1 ? sdLastLine - 1 : sdLastLine;
 //    qDebug() << "on_sd_awaiting_input setting row count to " << rowCount << " vs " << ui->tableWidgetCurrentSequence->rowCount();
 
@@ -667,8 +511,7 @@ void MainWindow::on_sd_awaiting_input()
         QTableWidgetItem *item(ui->tableWidgetCurrentSequence->item(rowCount - 1, kColCurrentSequenceFormation));
         render_sd_item_data(item);
     }
-//    qDebug() << "on_sd_awaiting_input()" << sdLastLine << rowCount << sdLastNonEmptyLine;
-    ui->tableWidgetCurrentSequence->setRowCount(sdLastNonEmptyLine);
+    ui->tableWidgetCurrentSequence->setRowCount(sdOutput->lastNonEmptyLine());
     ui->tableWidgetCurrentSequence->scrollToBottom();
     on_lineEditSDInput_textChanged();
 }

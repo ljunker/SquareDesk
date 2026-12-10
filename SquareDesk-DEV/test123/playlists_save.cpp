@@ -63,7 +63,7 @@ void MainWindow::writePlaylistRowsToStream(QTextStream &stream, QTableWidget *th
         }
 
         QString path = pathItem->text();
-        path = path.replace(musicRootPath,"");  // relative path
+        path = path.replace(musicRootPath, ""); // relative path
 
         QTableWidgetItem *pitchItem = theTableWidget->item(i, COLUMN_PITCH);
         QTableWidgetItem *tempoItem = theTableWidget->item(i, COLUMN_TEMPO);

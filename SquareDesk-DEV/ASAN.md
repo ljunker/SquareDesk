@@ -297,7 +297,7 @@ bug was. Only the "freed by" stack identified the real culprit.
 ## In CI (Linux)
 
 The `ASan + UBSan` job in `.github/workflows/linux-build.yml` (issue #10) builds the app with
-`CONFIG+=asan CONFIG+=ubsan` through `ci/build-linux.sh`, runs the unit tests built with the
+`CONFIG+=debug CONFIG+=asan CONFIG+=ubsan` through `ci/build-linux.sh`, runs the unit tests built with the
 same sanitizers, and starts the app once without a display (`ci/smoke-test.sh`). It runs with
 
 ```sh
@@ -308,7 +308,7 @@ UBSAN_OPTIONS=print_stacktrace=1:halt_on_error=1
 so the first report fails the job, with the stacks in the log. To reproduce it on Linux:
 
 ```sh
-SquareDesk-DEV/ci/build-linux.sh ~/build-asan CONFIG+=asan CONFIG+=ubsan
+SquareDesk-DEV/ci/build-linux.sh ~/build-asan CONFIG+=debug CONFIG+=asan CONFIG+=ubsan
 ASAN_OPTIONS=... UBSAN_OPTIONS=... SquareDesk-DEV/ci/smoke-test.sh ~/build-asan/test123/SquareDesk 40
 ```
 

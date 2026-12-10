@@ -132,7 +132,9 @@ void MainWindow::betterFindPossibleCuesheets(const QString &MP3Filename, QString
 }
 
 
-// TODO: the match needs to be a little fuzzier, since RR103B - Rocky Top.mp3 needs to match RR103 - Rocky Top.html
+// The old matching algorithm, no longer called: betterFindPossibleCuesheets() replaced it.  Label numbers
+//   with a letter suffix ("RR103B - Rocky Top.mp3" vs "RR103 - Rocky Top.html") are handled there, see
+//   cuesheetMatchScore() and tests/tst_cuesheetmatcher.
 void MainWindow::findPossibleCuesheets(const QString &MP3Filename, QStringList &possibleCuesheets)
 {
     PerfTimer t("findPossibleCuesheets", __LINE__);

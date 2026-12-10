@@ -38,6 +38,7 @@
 #include "songlistmodel.h"
 #include "tablenumberitem.h"
 #include "playlist_constants.h"
+#include "playlistcsv.h"
 #include <algorithm>
 #include <functional>
 #include <utility>
@@ -409,120 +410,107 @@ void MainWindow::loadRegularPlaylistToSlot(QString PlaylistFileName, QString rel
         if (PlaylistFileName.endsWith(CSV_FILE_EXTENSION, Qt::CaseInsensitive)) {
             // CSV FILE =================================
 
-            QString header = in.readLine();  // read header (and throw away for now), should be "abspath,pitch,tempo"
-            Q_UNUSED(header) // turn off the warning (actually need the readLine to happen);
-
             songCount = 0;
             bool currentlyUnderMarker = false;  // Track if we're in a section under a marker (issue #1547)
 
-            while (!in.atEnd()) {
-                QString line = in.readLine();
+            const QList<PlaylistCsvRow> rows = readPlaylistCsv(in);
+            for (const PlaylistCsvRow &row : rows) {
+                const QStringList list1 = {row.path, row.pitch, row.tempo};
 
-                if (line == "") {
-                    // ignore, it's a blank line
+                songCount++;  // it's a real song path
+
+                // make a new row, if needed
+                if (songCount > theTableWidget->rowCount()) {
+                    theTableWidget->insertRow(theTableWidget->rowCount());
                 }
-                else {
-                    QStringList list1 = parseCSV(line);  // This is more robust than split(). Handles commas inside double quotes, double double quotes, etc.
 
-                    if (list1.length() != 3) {
-                        continue;  // skip lines that don't have exactly 3 fields
-                    }
+                // # column
+                QTableWidgetItem *num = new TableNumberItem(QString::number(songCount)); // use TableNumberItem so that it sorts numerically
+                theTableWidget->setItem(songCount-1, COLUMN_NUMBER, num);
 
-                    songCount++;  // it's a real song path
+                // TITLE column
+                QString absPath = musicRootPath + list1[0];
+                if (list1[0].startsWith("/Users/")) {
+                    absPath = list1[0]; // override for absolute pathnames
+                }
 
-                    // make a new row, if needed
-                    if (songCount > theTableWidget->rowCount()) {
-                        theTableWidget->insertRow(theTableWidget->rowCount());
-                    }
+                QFileInfo fi(absPath);
+                QString theBaseName = fi.completeBaseName();
+                QString theSuffix = fi.suffix();
 
-                    // # column
-                    QTableWidgetItem *num = new TableNumberItem(QString::number(songCount)); // use TableNumberItem so that it sorts numerically
-                    theTableWidget->setItem(songCount-1, COLUMN_NUMBER, num);
+                // Markers are dividers, not songs, so don't try to split them into label/title at all (issue #1675)
+                bool thisRowIsMarker = isPlaylistMarker(list1[0]);
 
-                    // TITLE column
-                    QString absPath = musicRootPath + list1[0];
-                    if (list1[0].startsWith("/Users/")) {
-                        absPath = list1[0]; // override for absolute pathnames
-                    }
+                QString theDisplayName = theBaseName;  // markers show exactly as named, e.g. "CLOSER - ==============="
+                if (!thisRowIsMarker) {
+                    QString theLabel, theLabelNum, theLabelNumExtra, theTitle, theShortTitle;
+                    breakFilenameIntoParts(theBaseName, theLabel, theLabelNum, theLabelNumExtra, theTitle, theShortTitle);
 
-                    QFileInfo fi(absPath);
-                    QString theBaseName = fi.completeBaseName();
-                    QString theSuffix = fi.suffix();
-
-                    // Markers are dividers, not songs, so don't try to split them into label/title at all (issue #1675)
-                    bool thisRowIsMarker = isPlaylistMarker(list1[0]);
-
-                    QString theDisplayName = theBaseName;  // markers show exactly as named, e.g. "CLOSER - ==============="
-                    if (!thisRowIsMarker) {
-                        QString theLabel, theLabelNum, theLabelNumExtra, theTitle, theShortTitle;
-                        breakFilenameIntoParts(theBaseName, theLabel, theLabelNum, theLabelNumExtra, theTitle, theShortTitle);
-
-                        QString theLabelPart = (theLabel + " " + theLabelNum).simplified();
-                        if (theLabelPart == "") {
-                            theDisplayName = theTitle;  // no label was found, so no " - " separator either (issue #1675)
-                        } else {
-                            theDisplayName = theLabelPart + " - " + theTitle;  // e.g. "RIV 307 - Going to Ceili"
-                        }
-                    }
-
-                    // check to see if it needs to be colored like "/xtras"
-                    QString categoryName = filepath2SongCategoryName(fi.absolutePath());
-                    if (!songTypeNamesForCalled.contains(categoryName) &&
-                        !songTypeNamesForExtras.contains(categoryName) &&
-                        !songTypeNamesForPatter.contains(categoryName) &&
-                        !songTypeNamesForSinging.contains(categoryName)
-                        ) {
-                        categoryName = "xtras";
-                    }
-
-                    QString theFakePath = "/" + categoryName + "/" + theDisplayName + "." + theSuffix;
-
-                    // Apple Music songs can be in an ordinary CSV playlist, having been dragged
-                    //   into a slot.  Their filenames have nothing to do with their titles, so use
-                    //   the title Apple Music has, or the row comes back as e.g. "10 Five Foot Two
-                    //   Eyes of Blue" every time the slot is loaded from its CSV -- including the
-                    //   untitled-slot autosave restored at app start (issue #1740).
-                    QString appleRelativePath = appleMusicTitleAsRelativePath(absPath);
-                    if (!appleRelativePath.isEmpty()) {
-                        theFakePath = appleRelativePath;
-                    } else if (absPath.contains("/iTunes/iTunes Media/") ||
-                               absPath.contains("/Music/Music/Media/")) {
-                        theFakePath = absPath; // over in Apple Music, but we don't know its title
-                    }
-
-                    // Determine whether this row should be indented (issue #1547)
-                    bool shouldIndent;
-                    if (thisRowIsMarker) {
-                        currentlyUnderMarker = true;  // Start a new marker section
-                        shouldIndent = false;         // Markers themselves are NOT indented
+                    QString theLabelPart = (theLabel + " " + theLabelNum).simplified();
+                    if (theLabelPart == "") {
+                        theDisplayName = theTitle;  // no label was found, so no " - " separator either (issue #1675)
                     } else {
-                        shouldIndent = currentlyUnderMarker;  // Indent if we're under a marker
+                        theDisplayName = theLabelPart + " - " + theTitle;  // e.g. "RIV 307 - Going to Ceili"
                     }
-
-                    setTitleField(theTableWidget, songCount-1, theFakePath, true, PlaylistFileName, list1[0], shouldIndent, &settingsCache); // list1[0] points at the file, theFakePath might have been reversed, e.g. Foo - RIV123.mp3
-
-                    // LEVELS column
-                    QTableWidgetItem *lev = new QTableWidgetItem(songLevelsByPath.value(absPath, ""));
-                    lev->setTextAlignment(Qt::AlignCenter);
-                    theTableWidget->setItem(songCount-1, COLUMN_LEVELS, lev);
-
-                    // PITCH column
-                    QTableWidgetItem *pit = new QTableWidgetItem(list1[1]);
-                    theTableWidget->setItem(songCount-1, COLUMN_PITCH, pit);
-
-                    // TEMPO column
-                    QTableWidgetItem *tem = new QTableWidgetItem(list1[2]);
-                    theTableWidget->setItem(songCount-1, COLUMN_TEMPO, tem);
-
-                    // PATH column
-                    QTableWidgetItem *fullPath = new QTableWidgetItem(absPath); // full ABSOLUTE path
-                    theTableWidget->setItem(songCount-1, COLUMN_PATH, fullPath);
-
-                    // LOADED column
-                    QTableWidgetItem *loaded = new QTableWidgetItem("");
-                    theTableWidget->setItem(songCount-1, COLUMN_LOADED, loaded);
                 }
-            } // while
+
+                // check to see if it needs to be colored like "/xtras"
+                QString categoryName = filepath2SongCategoryName(fi.absolutePath());
+                if (!songTypeNamesForCalled.contains(categoryName) &&
+                    !songTypeNamesForExtras.contains(categoryName) &&
+                    !songTypeNamesForPatter.contains(categoryName) &&
+                    !songTypeNamesForSinging.contains(categoryName)
+                    ) {
+                    categoryName = "xtras";
+                }
+
+                QString theFakePath = "/" + categoryName + "/" + theDisplayName + "." + theSuffix;
+
+                // Apple Music songs can be in an ordinary CSV playlist, having been dragged
+                //   into a slot.  Their filenames have nothing to do with their titles, so use
+                //   the title Apple Music has, or the row comes back as e.g. "10 Five Foot Two
+                //   Eyes of Blue" every time the slot is loaded from its CSV -- including the
+                //   untitled-slot autosave restored at app start (issue #1740).
+                QString appleRelativePath = appleMusicTitleAsRelativePath(absPath);
+                if (!appleRelativePath.isEmpty()) {
+                    theFakePath = appleRelativePath;
+                } else if (absPath.contains("/iTunes/iTunes Media/") ||
+                           absPath.contains("/Music/Music/Media/")) {
+                    theFakePath = absPath; // over in Apple Music, but we don't know its title
+                }
+
+                // Determine whether this row should be indented (issue #1547)
+                bool shouldIndent;
+                if (thisRowIsMarker) {
+                    currentlyUnderMarker = true;  // Start a new marker section
+                    shouldIndent = false;         // Markers themselves are NOT indented
+                } else {
+                    shouldIndent = currentlyUnderMarker;  // Indent if we're under a marker
+                }
+
+                setTitleField(theTableWidget, songCount-1, theFakePath, true, PlaylistFileName, list1[0], shouldIndent, &settingsCache); // list1[0] points at the file, theFakePath might have been reversed, e.g. Foo - RIV123.mp3
+
+                // LEVELS column
+                QTableWidgetItem *lev = new QTableWidgetItem(songLevelsByPath.value(absPath, ""));
+                lev->setTextAlignment(Qt::AlignCenter);
+                theTableWidget->setItem(songCount-1, COLUMN_LEVELS, lev);
+
+                // PITCH column
+                QTableWidgetItem *pit = new QTableWidgetItem(list1[1]);
+                theTableWidget->setItem(songCount-1, COLUMN_PITCH, pit);
+
+                // TEMPO column
+                QTableWidgetItem *tem = new QTableWidgetItem(list1[2]);
+                theTableWidget->setItem(songCount-1, COLUMN_TEMPO, tem);
+
+                // PATH column
+                QTableWidgetItem *fullPath = new QTableWidgetItem(absPath); // full ABSOLUTE path
+                theTableWidget->setItem(songCount-1, COLUMN_PATH, fullPath);
+
+                // LOADED column
+                QTableWidgetItem *loaded = new QTableWidgetItem("");
+                theTableWidget->setItem(songCount-1, COLUMN_LOADED, loaded);
+            } // for
         }
 
         inputFile.close();

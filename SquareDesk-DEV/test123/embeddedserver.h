@@ -46,6 +46,8 @@ class EmbeddedServer : public QObject
 
 public:
     explicit EmbeddedServer(QObject *parent = nullptr);
+    // webRoot: the folder to serve (the tests pass a temporary one).
+    explicit EmbeddedServer(const QString &webRoot, QObject *parent = nullptr);
     ~EmbeddedServer();
     
     bool start();
@@ -57,17 +59,16 @@ private:
     void setupRoutes();
     QHttpServerResponse serveFile(const QString &filePath);
     QHttpServerResponse serveNotFound();
-    QHttpServerResponse serveUnauthorized();
+    QHttpServerResponse serveForbidden();
     QHttpServerResponse handleRequest(const QHttpServerRequest &request);
     QString getMimeType(const QString &fileName);
-    bool isValidRequest(const QHttpServerRequest &request);
-    QString generateSecretToken();
+    bool isValidRequest(const QHttpServerRequest &request) const;
+    bool isAllowedHost(const QByteArray &host) const;
     
     QHttpServer *m_server;
     QTcpServer *m_tcpServer;
     QString m_webRoot;
     quint16 m_port;
-    QString m_secretToken;
     QMimeDatabase m_mimeDb;
     
     // NOTE: deliberately NOT the 8000-8999 range.  Ports like 8000/8080/8888 are heavily used by

@@ -114,6 +114,7 @@ jobs:
           host: linux
           target: desktop
           arch: linux_gcc_64
+          modules: qthttpserver qtwebsockets
           cache: true
 
       - name: Build tests

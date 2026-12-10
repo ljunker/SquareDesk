@@ -28,7 +28,6 @@
 #include <QFile>
 #include <QFileInfo>
 #include <QNetworkInterface>
-#include <QRandomGenerator>
 #include <QCoreApplication>
 #include <QStandardPaths>
 #include <QLoggingCategory>
@@ -38,20 +37,17 @@
 #include <QDebug>
 
 EmbeddedServer::EmbeddedServer(QObject *parent)
+    : EmbeddedServer(QCoreApplication::applicationDirPath() + "/../Resources/Taminations/web", parent)
+{
+}
+
+EmbeddedServer::EmbeddedServer(const QString &webRoot, QObject *parent)
     : QObject(parent)
     , m_server(nullptr)
     , m_tcpServer(nullptr)
+    , m_webRoot(webRoot)
     , m_port(0)
 {
-    // Set up the web root path
-    QString appPath = QCoreApplication::applicationDirPath();
-    m_webRoot = appPath + "/../Resources/Taminations/web";
-    
-    // Generate a secret token for security
-    m_secretToken = generateSecretToken();
-    
-    // qDebug() << "Web root set to:" << m_webRoot;
-    // qDebug() << "Secret token generated for session";
 }
 
 EmbeddedServer::~EmbeddedServer()
@@ -153,8 +149,7 @@ QString EmbeddedServer::getServerUrl() const
     if (!m_tcpServer || !m_tcpServer->isListening()) {
         return QString();
     }
-    // return QString("http://localhost:%1?token=%2").arg(m_port).arg(m_secretToken); // WITH TOKEN
-    return QString("http://localhost:%1").arg(m_port); // NO TOKEN
+    return QString("http://localhost:%1").arg(m_port);
 }
 
 void EmbeddedServer::setupRoutes()
@@ -209,8 +204,9 @@ QHttpServerResponse EmbeddedServer::handleRequest(const QHttpServerRequest &requ
 {
     // Security check: validate the request
     if (!isValidRequest(request)) {
-        qWarning() << "Unauthorized request from:" << request.remoteAddress().toString();
-        return serveUnauthorized();
+        qWarning() << "Rejected request from" << request.remoteAddress().toString()
+                   << "for Host" << request.value("Host");
+        return serveForbidden();
     }
     
     QString path = request.url().path();
@@ -323,9 +319,10 @@ QHttpServerResponse EmbeddedServer::serveFile(const QString &filePath)
     headers.append(QHttpHeaders::WellKnownHeader::CacheControl, "no-cache, no-store, must-revalidate");
     headers.append("Pragma", "no-cache");
     headers.append("Expires", "0");
-    headers.append("Access-Control-Allow-Origin", "*");
-    headers.append("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
-    headers.append("Access-Control-Allow-Headers", "Content-Type");
+    // No Access-Control-Allow-* headers: the Taminations page and everything it loads come from
+    //   this server, so it needs no CORS.  Sending "Access-Control-Allow-Origin: *" would let any
+    //   web page open in the user's browser read our responses.
+    headers.append("X-Content-Type-Options", "nosniff");
     
     response.setHeaders(headers);
     
@@ -338,10 +335,10 @@ QHttpServerResponse EmbeddedServer::serveNotFound()
     return QHttpServerResponse(html.toUtf8(), QHttpServerResponder::StatusCode::NotFound);
 }
 
-QHttpServerResponse EmbeddedServer::serveUnauthorized()
+QHttpServerResponse EmbeddedServer::serveForbidden()
 {
-    QString html = "<html><body><h1>401 - Unauthorized</h1></body></html>";
-    return QHttpServerResponse(html.toUtf8(), QHttpServerResponder::StatusCode::Unauthorized);
+    QString html = "<html><body><h1>403 - Forbidden</h1></body></html>";
+    return QHttpServerResponse(html.toUtf8(), QHttpServerResponder::StatusCode::Forbidden);
 }
 
 QString EmbeddedServer::getMimeType(const QString &fileName)
@@ -350,48 +347,35 @@ QString EmbeddedServer::getMimeType(const QString &fileName)
     return mimeType.name();
 }
 
-bool EmbeddedServer::isValidRequest(const QHttpServerRequest &request)
+// A request is served only if
+//   - it comes from this machine (we listen on LocalHost only, but check anyway), and
+//   - its Host header names this server: localhost, 127.0.0.1 or [::1], with our port.
+//
+// The Host check stops DNS rebinding: a web page on evil.example can point its own name at
+//   127.0.0.1 and then make same-origin requests to us from the user's browser.  Those
+//   requests carry "Host: evil.example:<port>", so they are refused here.
+//
+// There is no secret token in the URL.  With the Host check and no CORS headers, a web page in
+//   the browser cannot read anything from us; a token would only keep out other programs on
+//   this machine, and those can read the same static files straight from the disk.  Add a
+//   token if the server ever gets endpoints that do more than serve files.
+bool EmbeddedServer::isValidRequest(const QHttpServerRequest &request) const
 {
-    // Check 1: Must be from localhost
     QHostAddress remoteAddr = request.remoteAddress();
-    if (remoteAddr != QHostAddress::LocalHost && 
-        remoteAddr != QHostAddress("127.0.0.1") &&
-        remoteAddr != QHostAddress("::1")) {
+    if (!remoteAddr.isLoopback()) {
         return false;
     }
-    
-    // Check 2: Must have valid token (for first request) or valid Referer
-    // QUrl url = request.url();
-    // QString queryString = url.query(QUrl::FullyDecoded);
-    // QString referer = request.value("Referer");
-    
-    // // Allow if token matches
-    // if (queryString.contains(QString("token=%1").arg(m_secretToken))) {
-    //     return true;
-    // }
-
-    return true;
-    
-    // // Allow if referer is from our server
-    // if (!referer.isEmpty()) {
-    //     QUrl refererUrl(referer);
-    //     if (refererUrl.host() == "localhost" &&
-    //         refererUrl.port() == m_port) {
-    //         return true;
-    //     }
-    // }
-    
-    // return false;
+    return isAllowedHost(request.value("Host"));
 }
 
-QString EmbeddedServer::generateSecretToken()
+bool EmbeddedServer::isAllowedHost(const QByteArray &host) const
 {
-    QRandomGenerator *rng = QRandomGenerator::global();
-    QString token;
-    
-    for (int i = 0; i < 32; ++i) {
-        token += QString::number(rng->bounded(16), 16);
+    if (m_port == 0) {
+        return false;
     }
-    
-    return token;
+    const QByteArray port = QByteArray::number(m_port);
+    const QByteArray h = host.trimmed().toLower();
+    return h == "localhost:" + port
+        || h == "127.0.0.1:" + port
+        || h == "[::1]:" + port;
 }

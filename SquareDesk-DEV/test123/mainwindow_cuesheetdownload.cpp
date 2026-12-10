@@ -36,6 +36,11 @@
 #include "mainwindow_internal.h"
 #include "mainwindow_cuesheets_internal.h"
 #include "utility.h"
+#include <QEventLoop>
+#include <QNetworkAccessManager>
+#include <QNetworkReply>
+#include <QNetworkRequest>
+#include <QSaveFile>
 #include <algorithm>  // for random_shuffle
 #include <atomic>
 #include <functional>
@@ -302,38 +307,43 @@ void MainWindow::downloadCuesheetFileIfNeeded(QString cuesheetFilename) {
     // if we don't already have it...
     if (!fileinfo.exists()) {
         // ***** SYNCHRONOUS FETCH *****
-        // "http://squaredesk.net/cuesheets/SqViewCueSheets_2017.03.14/"
-        QNetworkAccessManager *networkMgr = new QNetworkAccessManager(this);
+        // "https://squaredesk.net/cuesheets/SqViewCueSheets_2025.05.10/"
+        QNetworkAccessManager networkMgr;  // owns the reply, so both are freed when we return
         QString URLtoFetch = CURRENTSQVIEWCUESHEETSDIR + cuesheetFilename; // individual files (~10KB)
-        QNetworkReply *reply = networkMgr->get( QNetworkRequest( QUrl(URLtoFetch) ) );
+        QNetworkRequest request{QUrl(URLtoFetch)};
+        request.setTransferTimeout(30000);  // ms; a stalled server must not hang the download loop
 
+        QNetworkReply *reply = networkMgr.get(request);
+
+        // Wait for the WHOLE reply.  readyRead() would fire on the first chunk of data, and a
+        //   cuesheet bigger than that would be saved truncated -- and never fetched again, since
+        //   it then exists locally.
         QEventLoop loop;
-        QObject::connect(reply, SIGNAL(readyRead()), &loop, SLOT(quit()));
+        QObject::connect(reply, &QNetworkReply::finished, &loop, &QEventLoop::quit);
+        if (!reply->isFinished()) {
+            loop.exec();
+        }
 
-//        qDebug() << "Fetching file we don't have: " << URLtoFetch;
-        // Execute the event loop here, now we will wait here until readyRead() signal is emitted
-        // which in turn will trigger event loop quit.
-        loop.exec();
-
-        QString resultString(reply->readAll());  // only fetch this once!
-        // qDebug() << "result:" << resultString;
-
-        // OK, we have the file now...
-        if (resultString.length() == 0) {
-            qDebug() << "ERROR: file we got was zero length.";
+        const int httpStatus = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
+        if (reply->error() != QNetworkReply::NoError || httpStatus != 200) {
+            qWarning() << "ERROR: downloading" << URLtoFetch << "failed:" << httpStatus << reply->errorString();
             return;
         }
 
-//        qDebug() << "***** WRITING TO: " << destinationFolder + cuesheetFilename;
-        // let's try to write it
-        if ( file.open(QIODevice::WriteOnly) )
-        {
-            QTextStream stream( &file );
-            stream << resultString;
-            stream.flush();
-            file.close();
-        } else {
-            qDebug() << "ERROR: couldn't open the file for writing...";
+        const QByteArray contents = reply->readAll();
+
+        if (contents.isEmpty()) {
+            qWarning() << "ERROR: file we got was zero length:" << URLtoFetch;
+            return;
+        }
+
+        // Write the bytes unchanged, and atomically: QSaveFile only replaces the destination on
+        //   commit(), so an interrupted write can never leave a partial cuesheet behind.
+        QSaveFile saveFile(destFileName);
+        if (!saveFile.open(QIODevice::WriteOnly) ||
+            saveFile.write(contents) != contents.size() ||
+            !saveFile.commit()) {
+            qWarning() << "ERROR: couldn't write" << destFileName << ":" << saveFile.errorString();
         }
     } else {
 //        qDebug() << "     Not fetching it, because we already have it.";

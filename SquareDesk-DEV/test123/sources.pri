@@ -75,6 +75,7 @@ SOURCES += main.cpp\
     clubinfo.cpp \
     clubstab.cpp \
     clubsuggester.cpp \
+    cuesheetmatcher.cpp \
     clubsai.cpp \
     suggestclubsdialog.cpp \
     choreosequencedialog.cpp \
@@ -184,6 +185,7 @@ HEADERS  += mainwindow.h \
     clubinfo.h \
     clubstab.h \
     clubsuggester.h \
+    cuesheetmatcher.h \
     clubsai.h \
     suggestclubsdialog.h \
     songhistoryexportdialog.h \

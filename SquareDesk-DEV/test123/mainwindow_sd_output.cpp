@@ -226,7 +226,7 @@ void MainWindow::sd_begin_available_call_list_output()
 void MainWindow::sd_end_available_call_list_output()
 {
     dance_level current_dance_program = get_current_sd_dance_program();
-    
+
     sdOutput->endAvailableCalls();
     QString available("Available calls:");
     QListWidgetItem *availableItem = new QListWidgetItem(available);
@@ -405,7 +405,7 @@ void MainWindow::sd_show_move(int line, const QString &theCall)
     QString lcPrettifiedCall = thePrettifiedCall.toLower();
     bool containsHighlightedCall = false;
 
-    for ( const auto& call : highlightedCalls )
+    for (const auto &call : highlightedCalls)
     {
         if (lcPrettifiedCall.contains(call)) {
             containsHighlightedCall = true;
@@ -420,7 +420,7 @@ void MainWindow::sd_show_move(int line, const QString &theCall)
     }
 
     QString level = translateCallToLevel(thePrettifiedCall);
-//                qDebug() << "level: " << level;
+    //                qDebug() << "level: " << level;
 
     if (level == "Mainstream") {
         moveItem->setBackground(QBrush("#E0E0FF"));
@@ -431,42 +431,41 @@ void MainWindow::sd_show_move(int line, const QString &theCall)
     } else if (level == "C1") {
         moveItem->setBackground(QBrush("#FEE0E0"));
     } else {
-//                    qDebug() << "ERROR: unknown level for setting BG color of SD item: " << level;
+        //                    qDebug() << "ERROR: unknown level for setting BG color of SD item: " << level;
     }
 
 //                ui->tableWidgetCurrentSequence->setRowCount(sdLastLine + sdLastLineOffset);
     ui->tableWidgetCurrentSequence->setItem(line - 1, kColCurrentSequenceCall, moveItem);
 
-//                qDebug() << "on_sd_add_new_line: adding " << thePrettifiedCall;
+    //                qDebug() << "on_sd_add_new_line: adding " << thePrettifiedCall;
 
     // This is a terrible kludge, but I don't know a better way to do this.
     // The tableWidgetCurrentSequence is updated asynchronously, when sd gets around to sending output
     //   back to us.  There is NO indication that SD is done processing, near as I can tell.  So, there
     //   is no way for us to select the first row after SD is done.  If we try to do it before, BOOM.
     // This kludge gives SD 100ms to do all its processing, and get at least one valid row and item in there.
-    QTimer::singleShot(100, [this]{
+    QTimer::singleShot(100, [this] {
         if (selectFirstItemOnLoad) {
-//                        qDebug() << "selectFirstItemOnLoad was TRUE, so setting focus to Current Sequence and selecting first item...";
+            //                        qDebug() << "selectFirstItemOnLoad was TRUE, so setting focus to Current Sequence and selecting first item...";
             selectFirstItemOnLoad = false;
             ui->tableWidgetCurrentSequence->setFocus();
             ui->tableWidgetCurrentSequence->clearSelection();
-            if (ui->tableWidgetCurrentSequence->item(0,0) != nullptr) { // make darn sure that there's actually an item there
+            if (ui->tableWidgetCurrentSequence->item(0, 0) != nullptr) { // make darn sure that there's actually an item there
                 // Surprisingly, both of the following are necessary to get the first row selected.
-                ui->tableWidgetCurrentSequence->setCurrentItem(ui->tableWidgetCurrentSequence->item(0,0));
-                ui->tableWidgetCurrentSequence->item(0,0)->setSelected(true);
-
+                ui->tableWidgetCurrentSequence->setCurrentItem(ui->tableWidgetCurrentSequence->item(0, 0));
+                ui->tableWidgetCurrentSequence->item(0, 0)->setSelected(true);
             }
 
             if ((newSequenceInProgress || editSequenceInProgress) && ui->lineEditSDInput->isVisible()) {
                 // if this is a new sequence, and SD is done loading, and we're in edit mode, then set the focus
                 //   to the SD input field.
-//                            qDebug() << "overriding that.  Set focus to SD Input field.";
+                //                            qDebug() << "overriding that.  Set focus to SD Input field.";
                 ui->lineEditSDInput->setFocus();
             }
 
             checkSDforErrors(); // DEBUG DEBUG DEBUG
         }
-        });
+    });
 }
 
 

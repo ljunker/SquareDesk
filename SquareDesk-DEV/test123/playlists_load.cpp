@@ -417,7 +417,7 @@ void MainWindow::loadRegularPlaylistToSlot(QString PlaylistFileName, QString rel
             for (const PlaylistCsvRow &row : rows) {
                 const QStringList list1 = {row.path, row.pitch, row.tempo};
 
-                songCount++;  // it's a real song path
+                songCount++; // it's a real song path
 
                 // make a new row, if needed
                 if (songCount > theTableWidget->rowCount()) {
@@ -426,7 +426,7 @@ void MainWindow::loadRegularPlaylistToSlot(QString PlaylistFileName, QString rel
 
                 // # column
                 QTableWidgetItem *num = new TableNumberItem(QString::number(songCount)); // use TableNumberItem so that it sorts numerically
-                theTableWidget->setItem(songCount-1, COLUMN_NUMBER, num);
+                theTableWidget->setItem(songCount - 1, COLUMN_NUMBER, num);
 
                 // TITLE column
                 QString absPath = musicRootPath + list1[0];
@@ -441,16 +441,16 @@ void MainWindow::loadRegularPlaylistToSlot(QString PlaylistFileName, QString rel
                 // Markers are dividers, not songs, so don't try to split them into label/title at all (issue #1675)
                 bool thisRowIsMarker = isPlaylistMarker(list1[0]);
 
-                QString theDisplayName = theBaseName;  // markers show exactly as named, e.g. "CLOSER - ==============="
+                QString theDisplayName = theBaseName; // markers show exactly as named, e.g. "CLOSER - ==============="
                 if (!thisRowIsMarker) {
                     QString theLabel, theLabelNum, theLabelNumExtra, theTitle, theShortTitle;
                     breakFilenameIntoParts(theBaseName, theLabel, theLabelNum, theLabelNumExtra, theTitle, theShortTitle);
 
                     QString theLabelPart = (theLabel + " " + theLabelNum).simplified();
                     if (theLabelPart == "") {
-                        theDisplayName = theTitle;  // no label was found, so no " - " separator either (issue #1675)
+                        theDisplayName = theTitle; // no label was found, so no " - " separator either (issue #1675)
                     } else {
-                        theDisplayName = theLabelPart + " - " + theTitle;  // e.g. "RIV 307 - Going to Ceili"
+                        theDisplayName = theLabelPart + " - " + theTitle; // e.g. "RIV 307 - Going to Ceili"
                     }
                 }
 
@@ -459,8 +459,7 @@ void MainWindow::loadRegularPlaylistToSlot(QString PlaylistFileName, QString rel
                 if (!songTypeNamesForCalled.contains(categoryName) &&
                     !songTypeNamesForExtras.contains(categoryName) &&
                     !songTypeNamesForPatter.contains(categoryName) &&
-                    !songTypeNamesForSinging.contains(categoryName)
-                    ) {
+                    !songTypeNamesForSinging.contains(categoryName)) {
                     categoryName = "xtras";
                 }
 
@@ -482,34 +481,34 @@ void MainWindow::loadRegularPlaylistToSlot(QString PlaylistFileName, QString rel
                 // Determine whether this row should be indented (issue #1547)
                 bool shouldIndent;
                 if (thisRowIsMarker) {
-                    currentlyUnderMarker = true;  // Start a new marker section
-                    shouldIndent = false;         // Markers themselves are NOT indented
+                    currentlyUnderMarker = true; // Start a new marker section
+                    shouldIndent = false; // Markers themselves are NOT indented
                 } else {
-                    shouldIndent = currentlyUnderMarker;  // Indent if we're under a marker
+                    shouldIndent = currentlyUnderMarker; // Indent if we're under a marker
                 }
 
-                setTitleField(theTableWidget, songCount-1, theFakePath, true, PlaylistFileName, list1[0], shouldIndent, &settingsCache); // list1[0] points at the file, theFakePath might have been reversed, e.g. Foo - RIV123.mp3
+                setTitleField(theTableWidget, songCount - 1, theFakePath, true, PlaylistFileName, list1[0], shouldIndent, &settingsCache); // list1[0] points at the file, theFakePath might have been reversed, e.g. Foo - RIV123.mp3
 
                 // LEVELS column
                 QTableWidgetItem *lev = new QTableWidgetItem(songLevelsByPath.value(absPath, ""));
                 lev->setTextAlignment(Qt::AlignCenter);
-                theTableWidget->setItem(songCount-1, COLUMN_LEVELS, lev);
+                theTableWidget->setItem(songCount - 1, COLUMN_LEVELS, lev);
 
                 // PITCH column
                 QTableWidgetItem *pit = new QTableWidgetItem(list1[1]);
-                theTableWidget->setItem(songCount-1, COLUMN_PITCH, pit);
+                theTableWidget->setItem(songCount - 1, COLUMN_PITCH, pit);
 
                 // TEMPO column
                 QTableWidgetItem *tem = new QTableWidgetItem(list1[2]);
-                theTableWidget->setItem(songCount-1, COLUMN_TEMPO, tem);
+                theTableWidget->setItem(songCount - 1, COLUMN_TEMPO, tem);
 
                 // PATH column
                 QTableWidgetItem *fullPath = new QTableWidgetItem(absPath); // full ABSOLUTE path
-                theTableWidget->setItem(songCount-1, COLUMN_PATH, fullPath);
+                theTableWidget->setItem(songCount - 1, COLUMN_PATH, fullPath);
 
                 // LOADED column
                 QTableWidgetItem *loaded = new QTableWidgetItem("");
-                theTableWidget->setItem(songCount-1, COLUMN_LOADED, loaded);
+                theTableWidget->setItem(songCount - 1, COLUMN_LOADED, loaded);
             } // for
         }
 

@@ -93,8 +93,7 @@ void SDOutputParser::addLine(QString str, bool drawing_picture)
         str = str.trimmed();
         if (str.isEmpty())
             return;
-        if (str == "(no matches)"
-            || str == "SUBSIDIARY CALL")
+        if (str == "(no matches)" || str == "SUBSIDIARY CALL")
         {
             emit resolveTextChanged(str);
         }
@@ -109,14 +108,13 @@ void SDOutputParser::addLine(QString str, bool drawing_picture)
         {
             m_lastLineWasResolve = true;
         }
-    }
-    else
+    } else
     {
         emit resolveTextChanged(QString());
     }
 
-    if (str.startsWith("SD -- square dance") ||                 // startup time
-            str.contains("current sequence will be aborted")) { // square your sets time
+    if (str.startsWith("SD -- square dance") || // startup time
+        str.contains("current sequence will be aborted")) { // square your sets time
         // start of copyright section
         emit outputCleared();
     }
@@ -151,7 +149,7 @@ void SDOutputParser::addLine(QString str, bool drawing_picture)
         }
         m_wasNotDrawingPicture = false;
         m_formation.append(str);
-        return;  // Drawing the people happens over in MainWindow::on_sd_update_status_bar()
+        return; // Drawing the people happens over in MainWindow::on_sd_update_status_bar()
     }
 
     m_wasNotDrawingPicture = true;

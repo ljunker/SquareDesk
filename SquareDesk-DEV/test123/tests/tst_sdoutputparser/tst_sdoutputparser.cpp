@@ -26,7 +26,12 @@ public:
         });
         QObject::connect(&parser, &SDOutputParser::outputLine, [this](const QString &s) { log << "output: " + s; });
     }
-    QStringList take() { QStringList l = log; log.clear(); return l; }
+    QStringList take()
+    {
+        QStringList l = log;
+        log.clear();
+        return l;
+    }
     QStringList log;
 };
 
@@ -57,7 +62,7 @@ void TestSDOutputParser::startup()
     Recorder r(p);
     QCOMPARE(p.lastLine(), -1);
     p.addLine("SD -- square dance caller's helper.", false);
-    p.addLine("", false);                                   // blank lines are dropped
+    p.addLine("", false); // blank lines are dropped
     p.addLine("Sd 39.45 : db39.45 : uiSquareDesk-1.0.3", false);
     QCOMPARE(r.take(), (QStringList{"cleared", "output: SD -- square dance caller's helper.", "restarted"}));
     QCOMPARE(p.lastLine(), 0);
@@ -70,10 +75,8 @@ void TestSDOutputParser::sequenceLines()
     Recorder r(p);
     p.addLine("  1:   heads square thru 4\n", false);
     p.addLine("2: swing thru", false);
-    p.addLine("3:", false);                                 // the prompt for the next call: no move
-    QCOMPARE(r.take(), (QStringList{"move 1: heads square thru 4", "output: 1:   heads square thru 4",
-                                    "move 2: swing thru", "output: 2: swing thru",
-                                    "output: 3:"}));
+    p.addLine("3:", false); // the prompt for the next call: no move
+    QCOMPARE(r.take(), (QStringList{"move 1: heads square thru 4", "output: 1:   heads square thru 4", "move 2: swing thru", "output: 2: swing thru", "output: 3:"}));
     QCOMPARE(p.lastLine(), 3);
     QCOMPARE(p.lastNonEmptyLine(), 2);
 }
@@ -96,7 +99,7 @@ void TestSDOutputParser::picture()
     p.addLine("   3GV  3BV", true);
     p.addLine("", true);
     p.addLine("4B>          2G<", true);
-    QCOMPARE(r.take(), (QStringList{"resolve: ", "resolve: ", "resolve: "}));  // pictures clear the resolve label
+    QCOMPARE(r.take(), (QStringList{"resolve: ", "resolve: ", "resolve: "})); // pictures clear the resolve label
     // Not trimmed: the spaces are where the dancers stand.
     QCOMPARE(p.formation(), (QStringList{"   3GV  3BV", "", "4B>          2G<"}));
 
@@ -115,10 +118,8 @@ void TestSDOutputParser::resolveHint()
     Recorder r(p);
     p.addLine("resolve is:", false);
     p.addLine("left allemande  (at home)", false);
-    p.addLine("right and left grand", false);             // only the first line after "resolve is:"
-    QCOMPARE(r.take(), (QStringList{"output: resolve is:",
-                                    "resolve: AL, HOME", "output: AL, HOME",
-                                    "output: right and left grand"}));
+    p.addLine("right and left grand", false); // only the first line after "resolve is:"
+    QCOMPARE(r.take(), (QStringList{"output: resolve is:", "resolve: AL, HOME", "output: AL, HOME", "output: right and left grand"}));
 
     p.addLine("resolve is:", false);
     p.clearPendingResolve();
@@ -160,10 +161,8 @@ void TestSDOutputParser::subsidiaryCallContinuation()
     Recorder r(p);
     p.addLine("4: swing thru [but", false);
     p.addLine("   cast off 3/4]", false);
-    p.addLine("   something else", false);                  // only one continuation line
-    QCOMPARE(r.take(), (QStringList{"move 4: swing thru [but", "output: 4: swing thru [but",
-                                    "continued 4: cast off 3/4]", "output: cast off 3/4]",
-                                    "output: something else"}));
+    p.addLine("   something else", false); // only one continuation line
+    QCOMPARE(r.take(), (QStringList{"move 4: swing thru [but", "output: 4: swing thru [but", "continued 4: cast off 3/4]", "output: cast off 3/4]", "output: something else"}));
 }
 
 void TestSDOutputParser::availableCalls()
@@ -176,8 +175,7 @@ void TestSDOutputParser::availableCalls()
     p.addLine("1: not a move here", false);
     p.endAvailableCalls();
     p.addLine("1: heads start", false);
-    QCOMPARE(r.take(), (QStringList{"available: swing thru", "available: 1: not a move here",
-                                    "move 1: heads start", "output: 1: heads start"}));
+    QCOMPARE(r.take(), (QStringList{"available: swing thru", "available: 1: not a move here", "move 1: heads start", "output: 1: heads start"}));
 }
 
 void TestSDOutputParser::undoRestartsNumbering()
@@ -189,7 +187,7 @@ void TestSDOutputParser::undoRestartsNumbering()
     p.addLine("3: boys run", false);
     QCOMPARE(p.lastNonEmptyLine(), 3);
 
-    p.addLine("Sd 39.45 : db39.45 : uiSquareDesk-1.0.3", false);   // undo refreshes from line 1
+    p.addLine("Sd 39.45 : db39.45 : uiSquareDesk-1.0.3", false); // undo refreshes from line 1
     QCOMPARE(p.lastLine(), 0);
     QCOMPARE(p.lastNonEmptyLine(), 0);
     p.addLine("1: heads start", false);
@@ -212,7 +210,7 @@ void TestSDOutputParser::reset()
     QVERIFY(p.formation().isEmpty());
 
     Recorder r(p);
-    p.addLine("cast off 3/4]", false);   // no continuation and no available call after a reset
+    p.addLine("cast off 3/4]", false); // no continuation and no available call after a reset
     QCOMPARE(r.take(), (QStringList{"output: cast off 3/4]"}));
 }
 

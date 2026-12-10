@@ -55,10 +55,10 @@ static QList<PlaylistCsvRow> sampleRows()
     return {
         {"/patter/RIV 307 - Going to Ceili.mp3", "0", "125"},
         {"/singing/ESP 1041 - All Of Me.mp3", "-1", "100%"},
-        {"/singing/Say \"Hi\", Bye; Again.mp3", "2", "98%"},     // quote, comma, semicolon
-        {"/xtras/Ça va – Zürich 🎵.m4a", "0", "0"},              // non-ASCII
-        {"/patter/CLOSER - ===============.mp3", "0", "0"},       // a marker row
-        {"/Users/someone/Music/absolute path.mp3", "0", "0"},     // absolute, from old playlists
+        {"/singing/Say \"Hi\", Bye; Again.mp3", "2", "98%"}, // quote, comma, semicolon
+        {"/xtras/Ça va – Zürich 🎵.m4a", "0", "0"}, // non-ASCII
+        {"/patter/CLOSER - ===============.mp3", "0", "0"}, // a marker row
+        {"/Users/someone/Music/absolute path.mp3", "0", "0"}, // absolute, from old playlists
     };
 }
 
@@ -104,13 +104,13 @@ void TestPlaylistCsv::roundTripThroughFile()
 void TestPlaylistCsv::readsOlderFiles()
 {
     QString text =
-        "abspath,pitch,tempo\n"            // any header is skipped
-        "\n"                               // blank lines are skipped
+        "abspath,pitch,tempo\n" // any header is skipped
+        "\n" // blank lines are skipped
         "\"/a.mp3\",0,125\n"
-        "\"/b.mp3\";1;100%\n"              // semicolons
-        "\"/broken.mp3\",0\n"              // too few fields: skipped
-        "\"/c.mp3\",0,0,extra\n"           // too many fields: skipped
-        "\"/d.mp3\",-2,90%";               // no line end at the end
+        "\"/b.mp3\";1;100%\n" // semicolons
+        "\"/broken.mp3\",0\n" // too few fields: skipped
+        "\"/c.mp3\",0,0,extra\n" // too many fields: skipped
+        "\"/d.mp3\",-2,90%"; // no line end at the end
     QTextStream in(&text);
     const QList<PlaylistCsvRow> expected = {
         {"/a.mp3", "0", "125"},

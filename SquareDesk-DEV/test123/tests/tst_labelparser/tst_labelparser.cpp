@@ -86,7 +86,7 @@ void TestLabelParser::filename_data()
     QTest::newRow("guess: dash before number") << guess << "Paper Doll - Windsor-4936B" << true
                                                << "Windsor" << "4936B" << "" << "Paper Doll" << "Paper Doll";
     QTest::newRow("guess: no space before title") << guess << "ABC 123-Chicken Plucker" << true
-                                                   << "ABC" << "123" << "" << "Chicken Plucker" << "Chicken Plucker";
+                                                  << "ABC" << "123" << "" << "Chicken Plucker" << "Chicken Plucker";
     QTest::newRow("guess: dashed label") << guess << "4-Bar-B 6039 - Hoedown" << true
                                          << "4-Bar-B" << "6039" << "" << "Hoedown" << "Hoedown";
     QTest::newRow("guess: dashed label, lower case") << guess << "4-bar-b 123 - Chicken Plucker" << true

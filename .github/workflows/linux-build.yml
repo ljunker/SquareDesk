@@ -21,6 +21,40 @@ env:
   BUILD_DIR: ${{ github.workspace }}/build
 
 jobs:
+  # clang-format on the lines a push or pull request changed (issue #9).
+  format:
+    name: clang-format (changed lines)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Install clang-format
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends clang-format
+
+      - name: Check formatting
+        env:
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PUSH_BEFORE: ${{ github.event.before }}
+        run: |
+          # Pull request: its base.  Push: the commit before it, unless the branch is new
+          #   (before = 000...), then where it left master.
+          base=$PR_BASE
+          if [ -z "$base" ]; then
+            base=$PUSH_BEFORE
+            if [ -z "$base" ] || [ "$base" = "0000000000000000000000000000000000000000" ] \
+               || ! git cat-file -e "$base^{commit}" 2>/dev/null; then
+              base=$(git merge-base origin/master HEAD)
+            fi
+          fi
+          echo "Checking the lines changed since $base"
+          SquareDesk-DEV/ci/check-format.sh "$base"
+
   build:
     name: Build and smoke test (Ubuntu, Qt 6.8.3)
     runs-on: ubuntu-24.04
@@ -28,6 +62,8 @@ jobs:
 
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # for the clang-tidy report's base commit
 
       # The -dev packages are what JUCE (see the pkg-config line in
       #   third_party/libJUCEstatic/Builds/LinuxMakefile/Makefile) and the app link against.
@@ -40,7 +76,8 @@ jobs:
             libfreetype-dev libfontconfig-dev libsqlite3-dev zlib1g-dev \
             libjpeg-dev libpng-dev libcurl4-openssl-dev libasound2-dev \
             libx11-dev libxext-dev libxrandr-dev libxinerama-dev libxcursor-dev \
-            libwebkit2gtk-4.1-dev libgtk-3-dev libflac-dev libvorbis-dev libogg-dev
+            libwebkit2gtk-4.1-dev libgtk-3-dev libflac-dev libvorbis-dev libogg-dev \
+            bear clang-tidy
 
       - name: Install Qt
         uses: jurplel/install-qt-action@v4
@@ -91,13 +128,24 @@ jobs:
           key: linux-qt${{ env.QT_VERSION }}
           max-size: 2G
 
+      # bear records every compile in compile_commands.json, for clang-tidy below.
       - name: Build
         env:
           KFR_PREFIX: ${{ runner.temp }}/kfr
-        run: SquareDesk-DEV/ci/build-linux.sh "$BUILD_DIR"
+        run: |
+          mkdir -p "$BUILD_DIR"
+          bear --output "$BUILD_DIR/compile_commands.json" -- SquareDesk-DEV/ci/build-linux.sh "$BUILD_DIR"
 
       - name: Smoke test (start without a display, run 20s)
         run: SquareDesk-DEV/ci/smoke-test.sh "$BUILD_DIR/test123/SquareDesk" 20
+
+      # A report for now (issue #9): it lists findings but never fails the job.
+      - name: clang-tidy report (changed files)
+        env:
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          base=${PR_BASE:-$(git merge-base origin/master HEAD)}
+          SquareDesk-DEV/ci/tidy-changed.sh "$base" "$BUILD_DIR"
 
   # AddressSanitizer + UndefinedBehaviorSanitizer (issue #10).  The app (CONFIG+=debug CONFIG+=asan
   #   CONFIG+=ubsan, see test123/asan.pri; debug so that -O1 is not overridden by -O2) and the

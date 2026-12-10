@@ -351,426 +351,9 @@ void MainWindow::initializeMusicPlaylists() {
     connect(ui->playlist3Table, &QTableWidget::itemDoubleClicked, this, &MainWindow::handlePlaylistDoubleClick);
 
     // PLAYLISTS:
-    ui->playlist1Label->setText("<img src=\":/graphics/icons8-menu-64.png\" width=\"10\" height=\"9\">Jokers_2023.09.20");
-    ui->playlist1Label->setContextMenuPolicy(Qt::CustomContextMenu);
-    connect(ui->playlist1Label, SIGNAL(customContextMenuRequested(QPoint)), this, SLOT(customPlaylistMenuRequested(QPoint)));
-
-    ui->playlist1Table->setMainWindow(this);
-    ui->playlist1Table->setItemDelegateForColumn(COLUMN_NUMBER, new PlaylistNumberDelegate(this)); // tip numbers (issue #1714)
-    ui->playlist1Table->setItemDelegateForColumn(COLUMN_LEVELS, new PlaylistLevelsDelegate(this)); // current cuesheet level (issue #1803)
-    ui->playlist1Table->resizeColumnToContents(COLUMN_NUMBER); // number
-    ui->playlist1Table->horizontalHeader()->setSectionResizeMode(1, QHeaderView::Stretch); // title
-    setPaletteLevelsColumnWidth(ui->playlist1Table, ui->playlist1Table->font()); // levels (Issue #1674)
-    ui->playlist1Table->setColumnWidth(COLUMN_PITCH,20); // pitch
-    ui->playlist1Table->setColumnWidth(COLUMN_TEMPO,45); // tempo
-    ui->playlist1Table->setStyleSheet("::section { background-color: #393939; color: #A0A0A0; }");
-    ui->playlist1Table->horizontalHeaderItem(0)->setTextAlignment( Qt::AlignCenter);
-    ui->playlist1Table->horizontalHeaderItem(COLUMN_LEVELS)->setTextAlignment( Qt::AlignCenter);
-    ui->playlist1Table->horizontalHeaderItem(COLUMN_PITCH)->setTextAlignment( Qt::AlignCenter);
-    ui->playlist1Table->horizontalHeaderItem(COLUMN_TEMPO)->setTextAlignment( Qt::AlignCenter);
-    ui->playlist1Table->verticalHeader()->setSectionResizeMode(QHeaderView::ResizeToContents);
-    ui->playlist1Table->verticalHeader()->setMaximumSectionSize(28);
-
-    ui->playlist1Table->horizontalHeader()->setSectionHidden(COLUMN_PATH, true); // hide fullpath
-    ui->playlist1Table->horizontalHeader()->setSectionHidden(COLUMN_LOADED, true); // hide loaded
-    ui->playlist1Table->horizontalHeader()->setSectionHidden(COLUMN_LEVELS, true); // levels column starts out hidden
-    ui->playlist1Table->horizontalHeader()->setSectionHidden(COLUMN_PITCH, false); // hide pitch
-    ui->playlist1Table->horizontalHeader()->setSectionHidden(COLUMN_TEMPO, false); // hide tempo
-
-    // WARNING: THIS CODE IS ONLY FOR THE NUMBERS COLUMN OF PLAYLIST TABLES.
-    //  THE NORMAL CONTEXT MENU IS IN PLAYLISTS.CPP SOURCE FILE.
-    //
-    // THIS IS THE CONTEXT MENU FOR THE WHOLE PLAYLIST1 TABLE (NOT INCLUDING THE TITLE FIELD) -------------
-    ui->playlist1Table->setContextMenuPolicy(Qt::CustomContextMenu);
-    connect(ui->playlist1Table, &QTableWidget::customContextMenuRequested,
-            this, [this](QPoint) {
-
-                // qDebug() << "***** PLAYLIST 1 CONTEXT MENU REQUESTED";
-
-                int rowCount = this->ui->playlist1Table->selectionModel()->selectedRows().count();
-                if (rowCount < 1) {
-                    return;  // if mouse clicked and nothing was selected (this should be impossible)
-                }
-                QMenu *plMenu = new QMenu(this);
-
-                plMenu->setProperty("theme", currentThemeString);
-
-                // can only move slot items if they are playlists, NOT tracks
-                QString plural;
-                if (rowCount == 1) {
-                    plural = "item";
-                } else {
-                    plural = QString::number(rowCount) + " items";
-                }
-
-                // Move up/down/top/bottom in playlist
-                if (!relPathInSlot[0].contains("/tracks/")) {
-                    addPlaylistEditActions(plMenu, plural);  // #1792: Move/Remove items, with their shortcuts
-                }
-
-                if (rowCount == 1) {
-                    // Reveal Audio File and Cuesheet in Finder
-                    // #1797: use the selected row, NOT itemAt(q), which is nullptr when right-clicking an empty area
-                    int theRow = this->ui->playlist1Table->selectionModel()->selectedRows().at(0).row();
-                    plMenu->addSeparator();
-                    QString fullPath = this->ui->playlist1Table->item(theRow, COLUMN_PATH)->text();
-                    QString enclosingFolderName = QFileInfo(fullPath).absolutePath();
-                    //                        qDebug() << "customContextMenu for playlist1Table" << fullPath << enclosingFolderName;
-
-                    QFileInfo fi(fullPath);
-                    QString menuString = "Reveal Audio File In Finder";
-                    QString thingToOpen = fullPath;
-
-                    if (!fi.exists()) {
-                        menuString = "Reveal Enclosing Folder In Finder";
-                        thingToOpen = enclosingFolderName;
-                    }
-
-                    plMenu->addAction(QString(menuString),
-                                      [thingToOpen]() {
-            // opens either the folder and highlights the file (if file exists), OR
-            // opens the folder where the file was SUPPOSED to exist.
-#if defined(Q_OS_MAC)
-                                          QStringList args;
-                                          args << "-e";
-                                          args << "tell application \"Finder\"";
-                                          args << "-e";
-                                          args << "activate";
-                                          args << "-e";
-                                          args << "select POSIX file \"" + thingToOpen + "\"";
-                                          args << "-e";
-                                          args << "end tell";
-
-                                          //    QProcess::startDetached("osascript", args);
-
-                                          // same as startDetached, but suppresses output from osascript to console
-                                          //   as per: https://www.qt.io/blog/2017/08/25/a-new-qprocessstartdetached
-                                          QProcess process;
-                                          process.setProgram("osascript");
-                                          process.setArguments(args);
-                                          process.setStandardOutputFile(QProcess::nullDevice());
-                                          process.setStandardErrorFile(QProcess::nullDevice());
-                                          qint64 pid;
-                                          process.startDetached(&pid);
-#endif
-
-                                      });
-
-                    // if the current song has a cuesheet, offer to show it to the user -----
-                    QString fullMP3Path = this->ui->playlist1Table->item(theRow, COLUMN_PATH)->text();
-                    QString cuesheetPath;
-
-                    SongSetting settings1;
-                    if (songSettings.loadSettings(fullMP3Path, settings1)) {
-                        cuesheetPath = settings1.getCuesheetName();
-                    } else {
-                        // qDebug() << "Tried to revealAttachedLyricsFile, but could not get settings for: " << currentMP3filenameWithPath;
-                    }
-
-                    // qDebug() << "convertCuesheetPathNameToCurrentRoot BEFORE:" << cuesheetPath;
-                    cuesheetPath = convertCuesheetPathNameToCurrentRoot(cuesheetPath);
-                    // qDebug() << "convertCuesheetPathNameToCurrentRoot AFTER:" << cuesheetPath;
-
-                    if (cuesheetPath != "") {
-                        plMenu->addAction(QString("Reveal Current Cuesheet in Finder"),
-                                          [this, cuesheetPath]() {
-                                              showInFinderOrExplorer(cuesheetPath);
-                                          }
-                                          );
-                        plMenu->addAction(QString("Load Cuesheets"),
-                                          [this, fullMP3Path, cuesheetPath]() {
-                                              maybeLoadCuesheets(fullMP3Path, cuesheetPath);
-                                          }
-                                          );
-                    }
-                }
-
-                plMenu->popup(QCursor::pos());
-                plMenu->exec();
-            }
-            );
-
-    // -----
-#ifndef DEBUG_LIGHT_MODE
-    ui->playlist2Label->setStyleSheet("font-size: 11pt; background-color: #404040; color: #AAAAAA;");
-#endif
-    ui->playlist2Label->setText("<img src=\":/graphics/icons8-menu-64.png\" width=\"10\" height=\"9\">Jokers_2023.09.20");
-    ui->playlist2Label->setContextMenuPolicy(Qt::CustomContextMenu);
-    connect(ui->playlist2Label, SIGNAL(customContextMenuRequested(QPoint)), this, SLOT(customPlaylistMenuRequested(QPoint)));
-
-    ui->playlist2Table->setMainWindow(this);
-    ui->playlist2Table->setItemDelegateForColumn(COLUMN_NUMBER, new PlaylistNumberDelegate(this)); // tip numbers (issue #1714)
-    ui->playlist2Table->setItemDelegateForColumn(COLUMN_LEVELS, new PlaylistLevelsDelegate(this)); // current cuesheet level (issue #1803)
-    ui->playlist2Table->resizeColumnToContents(COLUMN_NUMBER); // number
-    ui->playlist2Table->horizontalHeader()->setSectionResizeMode(1, QHeaderView::Stretch); // title
-    setPaletteLevelsColumnWidth(ui->playlist2Table, ui->playlist2Table->font()); // levels (Issue #1674)
-    ui->playlist2Table->setColumnWidth(COLUMN_PITCH,20); // pitch
-    ui->playlist2Table->setColumnWidth(COLUMN_TEMPO,45); // tempo
-    ui->playlist2Table->setStyleSheet("::section { background-color: #393939; color: #A0A0A0; }");
-    ui->playlist2Table->horizontalHeaderItem(0)->setTextAlignment( Qt::AlignCenter );
-    ui->playlist2Table->horizontalHeaderItem(COLUMN_LEVELS)->setTextAlignment( Qt::AlignCenter );
-    ui->playlist2Table->horizontalHeaderItem(COLUMN_PITCH)->setTextAlignment( Qt::AlignCenter );
-    ui->playlist2Table->horizontalHeaderItem(COLUMN_TEMPO)->setTextAlignment( Qt::AlignCenter );
-    ui->playlist2Table->verticalHeader()->setSectionResizeMode(QHeaderView::ResizeToContents);
-    ui->playlist2Table->verticalHeader()->setMaximumSectionSize(28);
-
-    ui->playlist2Table->horizontalHeader()->setSectionHidden(COLUMN_PATH, true); // hide fullpath
-    ui->playlist2Table->horizontalHeader()->setSectionHidden(COLUMN_LOADED, true); // hide loaded
-    ui->playlist2Table->horizontalHeader()->setSectionHidden(COLUMN_LEVELS, true); // levels column starts out hidden
-    ui->playlist2Table->horizontalHeader()->setSectionHidden(COLUMN_PITCH, false); // hide pitch
-    ui->playlist2Table->horizontalHeader()->setSectionHidden(COLUMN_TEMPO, false); // hide tempo
-
-    // WARNING: THIS CODE IS ONLY FOR THE NUMBERS COLUMN OF PLAYLIST TABLES.
-    //  THE NORMAL CONTEXT MENU IS IN PLAYLISTS.CPP SOURCE FILE.
-    //
-    // THIS IS THE CONTEXT MENU FOR THE WHOLE PLAYLIST2 TABLE (NOT INCLUDING THE TITLE FIELD) -------------
-    ui->playlist2Table->setContextMenuPolicy(Qt::CustomContextMenu);
-    connect(ui->playlist2Table, &QTableWidget::customContextMenuRequested,
-            this, [this](QPoint) {
-
-                // qDebug() << "***** PLAYLIST 2 CONTEXT MENU REQUESTED";
-
-                int rowCount = this->ui->playlist2Table->selectionModel()->selectedRows().count();
-                if (rowCount < 1) {
-                    return;  // if mouse clicked and nothing was selected (this should be impossible)
-                }
-                QString plural;
-                if (rowCount == 1) {
-                    plural = "item";
-                } else {
-                    plural = QString::number(rowCount) + " items";
-                }
-
-                QMenu *plMenu = new QMenu(this);
-                plMenu->setProperty("theme", currentThemeString);
-
-                // Move up/down/top/bottom in playlist
-                if (!relPathInSlot[1].contains("/tracks/")) {
-                    addPlaylistEditActions(plMenu, plural);  // #1792: Move/Remove items, with their shortcuts
-                }
-
-                if (rowCount == 1) {
-                    // Reveal Audio File and Cuesheet in Finder
-                    // #1797: use the selected row, NOT itemAt(q), which is nullptr when right-clicking an empty area
-                    int theRow = this->ui->playlist2Table->selectionModel()->selectedRows().at(0).row();
-                    plMenu->addSeparator();
-                    QString fullPath = this->ui->playlist2Table->item(theRow, COLUMN_PATH)->text();
-                    QString enclosingFolderName = QFileInfo(fullPath).absolutePath();
-                    //                        qDebug() << "customContextMenu for playlist1Table" << fullPath << enclosingFolderName;
-
-                    QFileInfo fi(fullPath);
-                    QString menuString = "Reveal Audio File In Finder";
-                    QString thingToOpen = fullPath;
-
-                    if (!fi.exists()) {
-                        menuString = "Reveal Enclosing Folder In Finder";
-                        thingToOpen = enclosingFolderName;
-                    }
-
-                    plMenu->addAction(QString(menuString),
-                                      [thingToOpen]() {
-            // opens either the folder and highlights the file (if file exists), OR
-            // opens the folder where the file was SUPPOSED to exist.
-#if defined(Q_OS_MAC)
-                                          QStringList args;
-                                          args << "-e";
-                                          args << "tell application \"Finder\"";
-                                          args << "-e";
-                                          args << "activate";
-                                          args << "-e";
-                                          args << "select POSIX file \"" + thingToOpen + "\"";
-                                          args << "-e";
-                                          args << "end tell";
-
-                                          //    QProcess::startDetached("osascript", args);
-
-                                          // same as startDetached, but suppresses output from osascript to console
-                                          //   as per: https://www.qt.io/blog/2017/08/25/a-new-qprocessstartdetached
-                                          QProcess process;
-                                          process.setProgram("osascript");
-                                          process.setArguments(args);
-                                          process.setStandardOutputFile(QProcess::nullDevice());
-                                          process.setStandardErrorFile(QProcess::nullDevice());
-                                          qint64 pid;
-                                          process.startDetached(&pid);
-#endif
-
-                                      });
-
-                    // if the current song has a cuesheet, offer to show it to the user -----
-                    QString fullMP3Path = this->ui->playlist2Table->item(theRow, COLUMN_PATH)->text();
-                    QString cuesheetPath;
-
-                    SongSetting settings1;
-                    if (songSettings.loadSettings(fullMP3Path, settings1)) {
-                        cuesheetPath = settings1.getCuesheetName();
-                    } else {
-                        // qDebug() << "Tried to revealAttachedLyricsFile, but could not get settings for: " << currentMP3filenameWithPath;
-                    }
-
-                    // qDebug() << "convertCuesheetPathNameToCurrentRoot BEFORE:" << cuesheetPath;
-                    cuesheetPath = convertCuesheetPathNameToCurrentRoot(cuesheetPath);
-                    // qDebug() << "convertCuesheetPathNameToCurrentRoot AFTER:" << cuesheetPath;
-
-                    if (cuesheetPath != "") {
-                        plMenu->addAction(QString("Reveal Current Cuesheet in Finder"),
-                                          [this, cuesheetPath]() {
-                                              showInFinderOrExplorer(cuesheetPath);
-                                          }
-                                          );
-                        plMenu->addAction(QString("Load Cuesheets"),
-                                          [this, fullMP3Path, cuesheetPath]() {
-                                              maybeLoadCuesheets(fullMP3Path, cuesheetPath);
-                                          }
-                                          );
-                    }
-                }
-
-                plMenu->popup(QCursor::pos());
-                plMenu->exec();
-            }
-            );
-
-    // -----
-    ui->playlist3Table->setMainWindow(this);
-    ui->playlist3Table->setItemDelegateForColumn(COLUMN_NUMBER, new PlaylistNumberDelegate(this)); // tip numbers (issue #1714)
-    ui->playlist3Table->setItemDelegateForColumn(COLUMN_LEVELS, new PlaylistLevelsDelegate(this)); // current cuesheet level (issue #1803)
-#ifndef DEBUG_LIGHT_MODE
-    ui->playlist3Label->setStyleSheet("font-size: 11pt; background-color: #404040; color: #AAAAAA;");
-#endif
-    ui->playlist3Label->setText("<img src=\":/graphics/icons8-menu-64.png\" width=\"10\" height=\"9\">Jokers_2023.09.20");
-    ui->playlist3Label->setContextMenuPolicy(Qt::CustomContextMenu);
-    connect(ui->playlist3Label, SIGNAL(customContextMenuRequested(QPoint)), this, SLOT(customPlaylistMenuRequested(QPoint)));
-
-    ui->playlist3Table->resizeColumnToContents(COLUMN_NUMBER); // number
-    ui->playlist3Table->horizontalHeader()->setSectionResizeMode(1, QHeaderView::Stretch); // title
-    setPaletteLevelsColumnWidth(ui->playlist3Table, ui->playlist3Table->font()); // levels (Issue #1674)
-    ui->playlist3Table->setColumnWidth(COLUMN_PITCH,20); // pitch
-    ui->playlist3Table->setColumnWidth(COLUMN_TEMPO,45); // tempo
-    ui->playlist3Table->setStyleSheet("::section { background-color: #393939; color: #A0A0A0; }");
-    ui->playlist3Table->horizontalHeaderItem(0)->setTextAlignment( Qt::AlignCenter );
-    ui->playlist3Table->horizontalHeaderItem(COLUMN_LEVELS)->setTextAlignment( Qt::AlignCenter );
-    ui->playlist3Table->horizontalHeaderItem(COLUMN_PITCH)->setTextAlignment( Qt::AlignCenter );
-    ui->playlist3Table->horizontalHeaderItem(COLUMN_TEMPO)->setTextAlignment( Qt::AlignCenter );
-    ui->playlist3Table->verticalHeader()->setSectionResizeMode(QHeaderView::ResizeToContents);
-    ui->playlist3Table->verticalHeader()->setMaximumSectionSize(28);
-
-    ui->playlist3Table->horizontalHeader()->setSectionHidden(COLUMN_PATH, true); // hide fullpath
-    ui->playlist3Table->horizontalHeader()->setSectionHidden(COLUMN_LOADED, true); // hide loaded
-    ui->playlist3Table->horizontalHeader()->setSectionHidden(COLUMN_LEVELS, true); // levels column starts out hidden
-    ui->playlist3Table->horizontalHeader()->setSectionHidden(COLUMN_PITCH, false); // hide pitch
-    ui->playlist3Table->horizontalHeader()->setSectionHidden(COLUMN_TEMPO, false); // hide tempo
-
-    // WARNING: THIS CODE IS ONLY FOR THE NUMBERS COLUMN OF PLAYLIST TABLES.
-    //  THE NORMAL CONTEXT MENU IS IN PLAYLISTS.CPP SOURCE FILE.
-    //
-    // THIS IS THE CONTEXT MENU FOR THE WHOLE PLAYLIST3 TABLE (NOT INCLUDING THE TITLE FIELD) -------------
-    ui->playlist3Table->setContextMenuPolicy(Qt::CustomContextMenu);
-    connect(ui->playlist3Table, &QTableWidget::customContextMenuRequested,
-            this, [this](QPoint) {
-
-                // qDebug() << "***** PLAYLIST 3 CONTEXT MENU REQUESTED";
-
-                int rowCount = this->ui->playlist3Table->selectionModel()->selectedRows().count();
-                if (rowCount < 1) {
-                    return;  // if mouse clicked and nothing was selected (this should be impossible)
-                }
-                QString plural;
-                if (rowCount == 1) {
-                    plural = "item";
-                } else {
-                    plural = QString::number(rowCount) + " items";
-                }
-
-                QMenu *plMenu = new QMenu(this);
-                plMenu->setProperty("theme", currentThemeString);
-
-                // Move up/down/top/bottom in playlist
-                if (!relPathInSlot[2].contains("/tracks/")) {
-                    addPlaylistEditActions(plMenu, plural);  // #1792: Move/Remove items, with their shortcuts
-                }
-
-                if (rowCount == 1) {
-                    // Reveal Audio File and Cuesheet in Finder
-                    // #1797: use the selected row, NOT itemAt(q), which is nullptr when right-clicking an empty area
-                    int theRow = this->ui->playlist3Table->selectionModel()->selectedRows().at(0).row();
-                    plMenu->addSeparator();
-                    QString fullPath = this->ui->playlist3Table->item(theRow, COLUMN_PATH)->text();
-                    QString enclosingFolderName = QFileInfo(fullPath).absolutePath();
-                    //                        qDebug() << "customContextMenu for playlist1Table" << fullPath << enclosingFolderName;
-
-                    QFileInfo fi(fullPath);
-                    QString menuString = "Reveal Audio File In Finder";
-                    QString thingToOpen = fullPath;
-
-                    if (!fi.exists()) {
-                        menuString = "Reveal Enclosing Folder In Finder";
-                        thingToOpen = enclosingFolderName;
-                    }
-
-                    plMenu->addAction(QString(menuString),
-                                      [thingToOpen]() {
-            // opens either the folder and highlights the file (if file exists), OR
-            // opens the folder where the file was SUPPOSED to exist.
-#if defined(Q_OS_MAC)
-                                          QStringList args;
-                                          args << "-e";
-                                          args << "tell application \"Finder\"";
-                                          args << "-e";
-                                          args << "activate";
-                                          args << "-e";
-                                          args << "select POSIX file \"" + thingToOpen + "\"";
-                                          args << "-e";
-                                          args << "end tell";
-
-                                          //    QProcess::startDetached("osascript", args);
-
-                                          // same as startDetached, but suppresses output from osascript to console
-                                          //   as per: https://www.qt.io/blog/2017/08/25/a-new-qprocessstartdetached
-                                          QProcess process;
-                                          process.setProgram("osascript");
-                                          process.setArguments(args);
-                                          process.setStandardOutputFile(QProcess::nullDevice());
-                                          process.setStandardErrorFile(QProcess::nullDevice());
-                                          qint64 pid;
-                                          process.startDetached(&pid);
-#endif
-
-                                      });
-            // if the current song has a cuesheet, offer to show it to the user -----
-            QString fullMP3Path = this->ui->playlist3Table->item(theRow, COLUMN_PATH)->text();
-            QString cuesheetPath;
-
-            SongSetting settings1;
-            if (songSettings.loadSettings(fullMP3Path, settings1)) {
-                cuesheetPath = settings1.getCuesheetName();
-            } else {
-                // qDebug() << "Tried to revealAttachedLyricsFile, but could not get settings for: " << currentMP3filenameWithPath;
-            }
-
-            // qDebug() << "convertCuesheetPathNameToCurrentRoot BEFORE:" << cuesheetPath;
-            cuesheetPath = convertCuesheetPathNameToCurrentRoot(cuesheetPath);
-            // qDebug() << "convertCuesheetPathNameToCurrentRoot AFTER:" << cuesheetPath;
-
-            if (cuesheetPath != "") {
-                plMenu->addAction(QString("Reveal Current Cuesheet in Finder"),
-                                  [this, cuesheetPath]() {
-                                      showInFinderOrExplorer(cuesheetPath);
-                                  }
-                                  );
-                plMenu->addAction(QString("Load Cuesheets"),
-                                  [this, fullMP3Path, cuesheetPath]() {
-                                      maybeLoadCuesheets(fullMP3Path, cuesheetPath);
-                                  }
-                                  );
-
-            }
-        }
-
-        plMenu->popup(QCursor::pos());
-        plMenu->exec();
+    for (int slot = 0; slot < MAX_PLAYLIST_SLOTS; slot++) {
+        initializePaletteSlot(slot);
     }
-            );
 
     ui->toggleShowPaletteTables->setVisible(false);
     ui->splitterMusicTabHorizontal->setCollapsible(1, false); // TEST TEST TEST
@@ -802,6 +385,164 @@ void MainWindow::initializeMusicPlaylists() {
         on_action3paletteSlots_triggered();
     }
 
+}
+
+// initializeMusicPlaylists(): the label and table of one palette slot
+void MainWindow::initializePaletteSlot(int slot)
+{
+    MyTableWidget *table = (slot == 0) ? ui->playlist1Table : (slot == 1) ? ui->playlist2Table : ui->playlist3Table;
+    QLabel *label        = (slot == 0) ? ui->playlist1Label : (slot == 1) ? ui->playlist2Label : ui->playlist3Label;
+
+    if (slot != 0) {    // the first slot's label keeps the style it has in the .ui file
+#ifndef DEBUG_LIGHT_MODE
+        label->setStyleSheet("font-size: 11pt; background-color: #404040; color: #AAAAAA;");
+#endif
+    }
+    label->setText("<img src=\":/graphics/icons8-menu-64.png\" width=\"10\" height=\"9\">Jokers_2023.09.20");
+    label->setContextMenuPolicy(Qt::CustomContextMenu);
+    connect(label, SIGNAL(customContextMenuRequested(QPoint)), this, SLOT(customPlaylistMenuRequested(QPoint)));
+
+    table->setMainWindow(this);
+    table->setItemDelegateForColumn(COLUMN_NUMBER, new PlaylistNumberDelegate(this)); // tip numbers (issue #1714)
+    table->setItemDelegateForColumn(COLUMN_LEVELS, new PlaylistLevelsDelegate(this)); // current cuesheet level (issue #1803)
+    table->resizeColumnToContents(COLUMN_NUMBER); // number
+    table->horizontalHeader()->setSectionResizeMode(1, QHeaderView::Stretch); // title
+    setPaletteLevelsColumnWidth(table, table->font()); // levels (Issue #1674)
+    table->setColumnWidth(COLUMN_PITCH,20); // pitch
+    table->setColumnWidth(COLUMN_TEMPO,45); // tempo
+    table->setStyleSheet("::section { background-color: #393939; color: #A0A0A0; }");
+    table->horizontalHeaderItem(0)->setTextAlignment( Qt::AlignCenter );
+    table->horizontalHeaderItem(COLUMN_LEVELS)->setTextAlignment( Qt::AlignCenter );
+    table->horizontalHeaderItem(COLUMN_PITCH)->setTextAlignment( Qt::AlignCenter );
+    table->horizontalHeaderItem(COLUMN_TEMPO)->setTextAlignment( Qt::AlignCenter );
+    table->verticalHeader()->setSectionResizeMode(QHeaderView::ResizeToContents);
+    table->verticalHeader()->setMaximumSectionSize(28);
+
+    table->horizontalHeader()->setSectionHidden(COLUMN_PATH, true); // hide fullpath
+    table->horizontalHeader()->setSectionHidden(COLUMN_LOADED, true); // hide loaded
+    table->horizontalHeader()->setSectionHidden(COLUMN_LEVELS, true); // levels column starts out hidden
+    table->horizontalHeader()->setSectionHidden(COLUMN_PITCH, false); // hide pitch
+    table->horizontalHeader()->setSectionHidden(COLUMN_TEMPO, false); // hide tempo
+
+    // WARNING: THIS CODE IS ONLY FOR THE NUMBERS COLUMN OF PLAYLIST TABLES.
+    //  THE NORMAL CONTEXT MENU IS IN PLAYLISTS.CPP SOURCE FILE.
+    //
+    // THIS IS THE CONTEXT MENU FOR THE WHOLE PLAYLIST TABLE (NOT INCLUDING THE TITLE FIELD) -------------
+    table->setContextMenuPolicy(Qt::CustomContextMenu);
+    connect(table, &QTableWidget::customContextMenuRequested,
+            this, [this, slot](QPoint) {
+                showPaletteSlotTableMenu(slot);
+            }
+            );
+}
+
+// The context menu of a palette slot's table (see initializePaletteSlot())
+void MainWindow::showPaletteSlotTableMenu(int slot)
+{
+    QTableWidget *table = getSlotWidgets(slot).first;
+
+    // qDebug() << "***** PLAYLIST" << slot + 1 << "CONTEXT MENU REQUESTED";
+
+    int rowCount = table->selectionModel()->selectedRows().count();
+    if (rowCount < 1) {
+        return;  // if mouse clicked and nothing was selected (this should be impossible)
+    }
+    QMenu *plMenu = new QMenu(this);
+
+    plMenu->setProperty("theme", currentThemeString);
+
+    // can only move slot items if they are playlists, NOT tracks
+    QString plural;
+    if (rowCount == 1) {
+        plural = "item";
+    } else {
+        plural = QString::number(rowCount) + " items";
+    }
+
+    // Move up/down/top/bottom in playlist
+    if (!relPathInSlot[slot].contains("/tracks/")) {
+        addPlaylistEditActions(plMenu, plural);  // #1792: Move/Remove items, with their shortcuts
+    }
+
+    if (rowCount == 1) {
+        // Reveal Audio File and Cuesheet in Finder
+        // #1797: use the selected row, NOT itemAt(q), which is nullptr when right-clicking an empty area
+        int theRow = table->selectionModel()->selectedRows().at(0).row();
+        plMenu->addSeparator();
+        QString fullPath = table->item(theRow, COLUMN_PATH)->text();
+        QString enclosingFolderName = QFileInfo(fullPath).absolutePath();
+        //                        qDebug() << "customContextMenu for playlist table" << fullPath << enclosingFolderName;
+
+        QFileInfo fi(fullPath);
+        QString menuString = "Reveal Audio File In Finder";
+        QString thingToOpen = fullPath;
+
+        if (!fi.exists()) {
+            menuString = "Reveal Enclosing Folder In Finder";
+            thingToOpen = enclosingFolderName;
+        }
+
+        plMenu->addAction(QString(menuString),
+                          [thingToOpen]() {
+// opens either the folder and highlights the file (if file exists), OR
+// opens the folder where the file was SUPPOSED to exist.
+#if defined(Q_OS_MAC)
+                              QStringList args;
+                              args << "-e";
+                              args << "tell application \"Finder\"";
+                              args << "-e";
+                              args << "activate";
+                              args << "-e";
+                              args << "select POSIX file \"" + thingToOpen + "\"";
+                              args << "-e";
+                              args << "end tell";
+
+                              //    QProcess::startDetached("osascript", args);
+
+                              // same as startDetached, but suppresses output from osascript to console
+                              //   as per: https://www.qt.io/blog/2017/08/25/a-new-qprocessstartdetached
+                              QProcess process;
+                              process.setProgram("osascript");
+                              process.setArguments(args);
+                              process.setStandardOutputFile(QProcess::nullDevice());
+                              process.setStandardErrorFile(QProcess::nullDevice());
+                              qint64 pid;
+                              process.startDetached(&pid);
+#endif
+
+                          });
+
+        // if the current song has a cuesheet, offer to show it to the user -----
+        QString fullMP3Path = table->item(theRow, COLUMN_PATH)->text();
+        QString cuesheetPath;
+
+        SongSetting settings1;
+        if (songSettings.loadSettings(fullMP3Path, settings1)) {
+            cuesheetPath = settings1.getCuesheetName();
+        } else {
+            // qDebug() << "Tried to revealAttachedLyricsFile, but could not get settings for: " << currentMP3filenameWithPath;
+        }
+
+        // qDebug() << "convertCuesheetPathNameToCurrentRoot BEFORE:" << cuesheetPath;
+        cuesheetPath = convertCuesheetPathNameToCurrentRoot(cuesheetPath);
+        // qDebug() << "convertCuesheetPathNameToCurrentRoot AFTER:" << cuesheetPath;
+
+        if (cuesheetPath != "") {
+            plMenu->addAction(QString("Reveal Current Cuesheet in Finder"),
+                              [this, cuesheetPath]() {
+                                  showInFinderOrExplorer(cuesheetPath);
+                              }
+                              );
+            plMenu->addAction(QString("Load Cuesheets"),
+                              [this, fullMP3Path, cuesheetPath]() {
+                                  maybeLoadCuesheets(fullMP3Path, cuesheetPath);
+                              }
+                              );
+        }
+    }
+
+    plMenu->popup(QCursor::pos());
+    plMenu->exec();
 }
 
 // ====================================================

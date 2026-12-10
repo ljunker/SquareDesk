@@ -179,6 +179,7 @@
 
 // Forward declaration for debug dialog
 class CuesheetMatchingDebugDialog;
+class PaletteSongTitleLabel;
 
 // Precomputed song/cuesheet info for Levels-column fuzzy matching (defined in mainwindow_cuesheets_internal.h)
 struct LeveledCuesheet;
@@ -1042,10 +1043,25 @@ private:
     // INITIALIZATION METHODS (REFACTORED FROM CONSTRUCTOR)
     // ============================================================================
     void initializeUI(); // general UI init
+    void initializeStatusBar();
+    void initializeHotkeys();
+    void initializeFileWatchers();
+    void initializeSongTypeColors();
+    void readSongTypeNames();
+    void applyTipAndBreakTimerSettings();
 
     // Music tab initialization
     void initializeMusicPlaybackControls();
     void initializeMusicPlaylists();
+    void initializePaletteSlot(int slot);         // part of initializeMusicPlaylists()
+    void showPaletteSlotTableMenu(int slot);      // the context menu of a palette slot's table
+    // the parts of setTitleField(), in playlists.cpp
+    QColor paletteTitleColor(const QString &relativePath, const QString &theRealPath, bool isAppleMusicFile);
+    void markMissingPaletteFile(PaletteSongTitleLabel *title, const QString &absPath, const QString &PlaylistFileName);
+    void showPaletteTitleMenu(QTableWidget *whichTable, bool isPlaylist);
+    void addPaletteTitleSingleSongActions(QMenu *plMenu, QTableWidget *whichTable, bool isPlaylist);
+    void addTagsSubmenuForPath(QMenu *plMenu, const QString &fullPath);
+    void addPaletteTitleMultiSongActions(QMenu *plMenu, QTableWidget *whichTable, int rowCount);
     void initializeMusicSearch();
     void initializeMusicSongTable();
 
@@ -1053,6 +1069,11 @@ private:
     void initializeCuesheetTab();
     void rescanForSDDances();
     void initializeSDTab();
+    void initializeSDMenuActionGroups();
+    void initializeDancerNameFields();
+    void restoreSDDancerSchemes();
+    void restoreSDLevel();
+    void initializeSDMoveSequenceMenu();
     void initializeTaminationsTab();
     void initializeDanceProgramsTab();
     void initializeReferenceTab();
@@ -1190,6 +1211,18 @@ private:
 #endif
 #ifdef NEWAPPLEMUSICINTEGRATION
     void getAppleMusicInfo(); // gets both Apple Music Track Filters AND Apple Music Playlists
+    void clearAppleMusicImportState();
+    void addAppleMusicPlaylistEntry(const PlaylistTrack &t, const QString &absolutePath,
+                                    const AppleMusicTrackMeta &meta, const QString &songType,
+                                    QHash<QString, int> &nextItemNumber,
+                                    const AppleMusicFilter &appleMusicFilter);
+    void migrateAppleMusicSongKeys();
+    void importAppleMusicLastPlayedDates();
+#ifdef DEBUGAPPLEMUSICIMPORT
+    void reportAppleMusicImportDrops(const std::vector<PlaylistTrack> &tracks,
+                                     const QHash<QString, bool> &fileExists,
+                                     const AppleMusicFilter &appleMusicFilter, bool applyFilter);
+#endif
 #endif
     void getLocalPlaylists();
     QList<QStringList> allAppleMusicPlaylists;
@@ -1402,9 +1435,42 @@ private:
     void endStartupBreadcrumb();    // call once, when the MainWindow is fully constructed
     void addFilesToPathStacks(const QStringList &copiedFilePaths); // incremental import, no full rescan needed (Issue #1664)
     void importFilesFromFinder(const QStringList &droppedPaths);   // deferred from dropEvent so the Finder drag session can finish first (Issue #1664)
+    // the parts of importFilesFromFinder(), in mainwindow_importfiles.cpp
+    void addImportTableRow(QTableWidget *table, QPushButton *okButton, int currentItem,
+                           const QString &fileName, const QString &baseName, const QString &extension,
+                           const QSet<QString> &htmlBasenames);
+    QString defaultImportDestination(const QString &baseName, const QString &extension,
+                                     const QString &proposedBaseName, const QSet<QString> &htmlBasenames);
+    QColor importDestinationColor(const QString &destination);
+    void copyImportSelections(QTableWidget *table, const QStringList &pathsInTable,
+                              const QStringList &patterSingingTypes, bool calcSections);
+    bool copyOneImportedFile(const QString &originalPath, const QString &finalPath, bool &cancelAll);
     void updateTreeWidget();
     void filterMusic();
     void loadMusicList(QList<QString> *aPathStack, QString typeFilter, bool forceTypeFilter, bool reloadPaletteSlots, bool suppressSelectionChange = false);
+    // the parts of loadMusicList(), in mainwindow_musiclist.cpp
+    struct SongTableLoadContext;
+    void clearSongTableForReload();
+    QStringList pathStackEntriesOfType(const QList<QString> &aPathStack, const QString &typeFilter, bool takeAll);
+    void warmDurationCacheForSongTable(const QStringList &justMusic);
+    bool fillSongTableRow(int i, const QString &s, SongTableLoadContext &ctx);
+    void applyPlaylistEntryTypeAndTitle(const QString &origPath, bool showingAppleMusic,
+                                        QString &type, QString &title, QString &shortTitle,
+                                        QString &appleMusicType);
+    QColor songTableTextColor(const QString &typeFromPath, const QString &appleMusicType);
+    void addAuditionButtonToSongTableRow(int i, const QString &origPath, const QIcon &auditionIcon);
+    void setSongTablePlaylistCells(int i, const QString &s, const QString &origPath,
+                                   const QHash<QString, QStringList> &playlistsByPath,
+                                   const QBrush &textBrush);
+    void setSongTableMetadataCells(int i, const QString &origPath, const QFont &songTableFont,
+                                   const QBrush &textBrush);
+    void setSongTablePlayHistoryCells(int i, const QString &origPath, const QString &normalizedPath,
+                                      const QString &completeBaseName,
+                                      const SongTableLoadContext &ctx, const QBrush &textBrush);
+    void setSongTablePitchTempoCells(int i, const SongSetting &settings, const QBrush &textBrush);
+    void sizeAndSortSongTableAfterReload();
+    void selectFirstSongTableRowAfterReload();
+    void reloadTracksPaletteSlots();
     QString FormatTitlePlusTags(const QString &title, bool setTags, const QString &strtags, QString titleColor = "");
     void changeTagOnPathToMP3(QString pathToMP3, QString tag, bool add);  // add/remove tag on specific song
     void changeTagOnCurrentSongSelection(QString tag, bool add);
@@ -1590,6 +1656,10 @@ private:
     int selectedSongRow();
 
 private: // SD Engine Implementation
+    // the parts of submit_lineEditSDInput_contents_to_sd(), in mainwindow_sd_input.cpp
+    void submitCallAndRememberForRedo(const QString &cmd);
+    void startSequenceForFirstCall(QString &cmd, int firstCall);
+
     // ============================================================================
     // SD ENGINE CORE
     // ============================================================================

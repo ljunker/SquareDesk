@@ -444,46 +444,7 @@ void MainWindow::setTitleField(QTableWidget *whichTable, int whichRow, QString r
 
     // qDebug() << "setTitleField:" << isPlaylist << whichRow << relativePath << PlaylistFileName << theRealPath << shortTitle;
 
-    // example:
-    // list1[0] = "/singing/BS 2641H - I'm Beginning To See The Light.mp3"
-    // type = "singing"
-    QString cType = relativePath.split('/').at(1).toLower();
-    // qDebug() << "cType:" << cType;
-
-    QColor textCol; // = QColor::fromRgbF(0.0/255.0, 0.0/255.0, 0.0/255.0);  // defaults to Black
-
-    // An Apple Music track whose Type came from its metadata is colored by that Type, exactly as
-    //   loadMusicList() colors it, so the same song doesn't look like patter in the song
-    //   table and like an extra in a palette slot (issue #1740, item 6).  With no Type mapping
-    //   configured there is nothing better to go on, so it falls back to the extras color below,
-    //   the way it always has.
-    const QString appleMusicType = isAppleMusicFile ? appleMusicTypeByPath.value(theRealPath) : QString();
-
-    if (!appleMusicType.isEmpty()) {
-        if (appleMusicType == "patter") {
-            textCol = QColor(patterColorString);
-        } else if (appleMusicType == "singing") {
-            textCol = QColor(singingColorString);
-        } else if (appleMusicType == "called") {
-            textCol = QColor(calledColorString);
-        } else {
-            textCol = QColor(extrasColorString);
-        }
-    }
-    else if (songTypeNamesForExtras.contains(cType) || isAppleMusicFile) {  // special case for Apple Music items
-        textCol = QColor(extrasColorString);
-    }
-    else if (songTypeNamesForPatter.contains(cType)) {
-        textCol = QColor(patterColorString);
-    }
-    else if (songTypeNamesForSinging.contains(cType)) {
-        textCol = QColor(singingColorString);
-    }
-    else if (songTypeNamesForCalled.contains(cType)) {
-        textCol = QColor(calledColorString);
-    } else {
-        textCol = QColor(extrasColorString);
-    }
+    QColor textCol = paletteTitleColor(relativePath, theRealPath, isAppleMusicFile);
 
     // PaletteSongTitleLabel *title = new PaletteSongTitleLabel(this, (MyTableWidget *)whichTable);
     PaletteSongTitleLabel *title = new PaletteSongTitleLabel(this);
@@ -575,23 +536,7 @@ void MainWindow::setTitleField(QTableWidget *whichTable, int whichRow, QString r
     // QFileInfo fi(absPath);
     QFileInfo fi(realPath);
     if (isPlaylist && !fi.exists()) {
-        QFont f = title->font();
-        f.setStrikeOut(true);
-        title->setFont(f); // strikethrough the text until it's fixed
-
-        // set background color of the title portion to RED
-        QString badText = title->text(); // e.g. <span style="color: #a364dc;">ESP 450 - Ricochet2</span>
-
-        int colonLoc = badText.indexOf(":");
-        badText.remove(colonLoc, 10); // <span style="color">ESP 450 - Ricochet2</span>
-        badText.insert(colonLoc, ":black;background-color:red;"); // now: <span style="color:black;background-color:red;">ESP 450 - Ricochet2</span>
-
-        title->setText(badText);
-
-        // title->setBackground(QBrush(Qt::red));  // does not exist, tell the user!  // FIX FIX FIX NEED TO ADD THIS TO OUR WIDGET *******
-        // TODO: provide context menu to get dialog with reasons why
-        QString shortPlaylistName = PlaylistFileName.split('/').last().replace(CSV_FILE_EXTENSION,"");
-        title->setToolTip(QString("File '%1'\nin playlist '%2' does not exist.\n\nFIX: RIGHT CLICK in the playlist header, and select 'Edit %2 in text editor' to edit manually.\nWhen done editing, save it, and then reload the playlist.").arg(absPath, shortPlaylistName));
+        markMissingPaletteFile(title, absPath, PlaylistFileName);
     }
 
     // context menu for the TITLE QLABEL palette slot item that is in a PLAYLIST -----
@@ -599,243 +544,335 @@ void MainWindow::setTitleField(QTableWidget *whichTable, int whichRow, QString r
     connect(title, &QLabel::customContextMenuRequested,
             this, [this, whichTable, isPlaylist](QPoint q) {
                 Q_UNUSED(q)
-                // qDebug() << "PLAYLIST *QLABEL* CONTEXT MENU!";
+                showPaletteTitleMenu(whichTable, isPlaylist);
+            }
+            );
+}
 
-                int rowCount = whichTable->selectionModel()->selectedRows().count();
-                if (rowCount < 1) {
-                    return;  // if mouse clicked and nothing was selected (this should be impossible)
-                }
-                QString plural;
-                if (rowCount == 1) {
-                    plural = "item";
-                } else {
-                    plural = QString::number(rowCount) + " items";
-                }
+// setTitleField(): the text color of a palette slot title, from its Type
+QColor MainWindow::paletteTitleColor(const QString &relativePath, const QString &theRealPath, bool isAppleMusicFile)
+{
+    // example:
+    // list1[0] = "/singing/BS 2641H - I'm Beginning To See The Light.mp3"
+    // type = "singing"
+    QString cType = relativePath.split('/').at(1).toLower();
+    // qDebug() << "cType:" << cType;
 
-                // qDebug() << "QLABEL CONTEXT MENU: " << rowCount;
+    QColor textCol; // = QColor::fromRgbF(0.0/255.0, 0.0/255.0, 0.0/255.0);  // defaults to Black
 
-                QMenu *plMenu = new QMenu(this);
-                plMenu->setProperty("theme", currentThemeString);
+    // An Apple Music track whose Type came from its metadata is colored by that Type, exactly as
+    //   loadMusicList() colors it, so the same song doesn't look like patter in the song
+    //   table and like an extra in a palette slot (issue #1740, item 6).  With no Type mapping
+    //   configured there is nothing better to go on, so it falls back to the extras color below,
+    //   the way it always has.
+    const QString appleMusicType = isAppleMusicFile ? appleMusicTypeByPath.value(theRealPath) : QString();
 
-                // Move up/down/top/bottom in playlist
-                if (isPlaylist) {
-                    addPlaylistEditActions(plMenu, plural);  // #1792: Move/Remove items, with their shortcuts
-                }
+    if (!appleMusicType.isEmpty()) {
+        if (appleMusicType == "patter") {
+            textCol = QColor(patterColorString);
+        } else if (appleMusicType == "singing") {
+            textCol = QColor(singingColorString);
+        } else if (appleMusicType == "called") {
+            textCol = QColor(calledColorString);
+        } else {
+            textCol = QColor(extrasColorString);
+        }
+    }
+    else if (songTypeNamesForExtras.contains(cType) || isAppleMusicFile) {  // special case for Apple Music items
+        textCol = QColor(extrasColorString);
+    }
+    else if (songTypeNamesForPatter.contains(cType)) {
+        textCol = QColor(patterColorString);
+    }
+    else if (songTypeNamesForSinging.contains(cType)) {
+        textCol = QColor(singingColorString);
+    }
+    else if (songTypeNamesForCalled.contains(cType)) {
+        textCol = QColor(calledColorString);
+    } else {
+        textCol = QColor(extrasColorString);
+    }
 
-                if (rowCount == 1) {
-                    // ONLY A SINGLE ROW SELECTED
+    return textCol;
+}
 
-                    // Reveal Audio File and Cuesheet in Finder
-                    // First, let's figure out which row was clicked.  It's the row that is currently selected.
-                    //   NOTE: This is a kludge, but I don't know how better to get the row number of a double-clicked
-                    //   cellWidget inside a QTableWidget.
+// setTitleField(): show a palette slot title whose file does not exist in red, struck out
+void MainWindow::markMissingPaletteFile(PaletteSongTitleLabel *title, const QString &absPath, const QString &PlaylistFileName)
+{
+    QFont f = title->font();
+    f.setStrikeOut(true);
+    title->setFont(f); // strikethrough the text until it's fixed
 
-                    plMenu->addSeparator();
+    // set background color of the title portion to RED
+    QString badText = title->text(); // e.g. <span style="color: #a364dc;">ESP 450 - Ricochet2</span>
 
-                    QItemSelectionModel *selectionModel = whichTable->selectionModel();
-                    QModelIndexList selected = selectionModel->selectedRows();
-                    int theRow = -1;
+    int colonLoc = badText.indexOf(":");
+    badText.remove(colonLoc, 10); // <span style="color">ESP 450 - Ricochet2</span>
+    badText.insert(colonLoc, ":black;background-color:red;"); // now: <span style="color:black;background-color:red;">ESP 450 - Ricochet2</span>
 
-                    if (selected.count() == 1) {
-                        // exactly 1 row was selected (good)
-                        QModelIndex index = selected.at(0);
-                        theRow = index.row();
-                        // qDebug() << "the row was: " << theRow;
-                    }
+    title->setText(badText);
 
-                    QString fullPath = whichTable->item(theRow, COLUMN_PATH)->text();
-                    QString enclosingFolderName = QFileInfo(fullPath).absolutePath();
+    // title->setBackground(QBrush(Qt::red));  // does not exist, tell the user!  // FIX FIX FIX NEED TO ADD THIS TO OUR WIDGET *******
+    // TODO: provide context menu to get dialog with reasons why
+    QString shortPlaylistName = PlaylistFileName.split('/').last().replace(CSV_FILE_EXTENSION,"");
+    title->setToolTip(QString("File '%1'\nin playlist '%2' does not exist.\n\nFIX: RIGHT CLICK in the playlist header, and select 'Edit %2 in text editor' to edit manually.\nWhen done editing, save it, and then reload the playlist.").arg(absPath, shortPlaylistName));
+}
 
-                    // qDebug() << "customContextMenu: " << theRow << fullPath << enclosingFolderName;
+// The context menu of a palette slot title (see setTitleField())
+void MainWindow::showPaletteTitleMenu(QTableWidget *whichTable, bool isPlaylist)
+{
+    // qDebug() << "PLAYLIST *QLABEL* CONTEXT MENU!";
 
-                    QFileInfo fi(fullPath);
-                    QString menuString = "Reveal Audio File In Finder";
-                    QString thingToOpen = fullPath;
+    int rowCount = whichTable->selectionModel()->selectedRows().count();
+    if (rowCount < 1) {
+        return;  // if mouse clicked and nothing was selected (this should be impossible)
+    }
+    QString plural;
+    if (rowCount == 1) {
+        plural = "item";
+    } else {
+        plural = QString::number(rowCount) + " items";
+    }
 
-                    if (!fi.exists()) {
-                        menuString = "Reveal Enclosing Folder In Finder";
-                        thingToOpen = enclosingFolderName;
-                    }
+    // qDebug() << "QLABEL CONTEXT MENU: " << rowCount;
 
-                    plMenu->addAction(QString(menuString),
-                                      [thingToOpen]() {
+    QMenu *plMenu = new QMenu(this);
+    plMenu->setProperty("theme", currentThemeString);
+
+    // Move up/down/top/bottom in playlist
+    if (isPlaylist) {
+        addPlaylistEditActions(plMenu, plural);  // #1792: Move/Remove items, with their shortcuts
+    }
+
+    if (rowCount == 1) {
+        // ONLY A SINGLE ROW SELECTED
+        addPaletteTitleSingleSongActions(plMenu, whichTable, isPlaylist);
+    } else {
+        // MULTIPLE ROWS SELECTED
+        addPaletteTitleMultiSongActions(plMenu, whichTable, rowCount);
+    } // if there's just one row in the selection
+
+    plMenu->popup(QCursor::pos());
+    plMenu->exec();
+}
+
+// showPaletteTitleMenu(): the actions for the one song that is selected
+void MainWindow::addPaletteTitleSingleSongActions(QMenu *plMenu, QTableWidget *whichTable, bool isPlaylist)
+{
+    // Reveal Audio File and Cuesheet in Finder
+    // First, let's figure out which row was clicked.  It's the row that is currently selected.
+    //   NOTE: This is a kludge, but I don't know how better to get the row number of a double-clicked
+    //   cellWidget inside a QTableWidget.
+
+    plMenu->addSeparator();
+
+    QItemSelectionModel *selectionModel = whichTable->selectionModel();
+    QModelIndexList selected = selectionModel->selectedRows();
+    int theRow = -1;
+
+    if (selected.count() == 1) {
+        // exactly 1 row was selected (good)
+        QModelIndex index = selected.at(0);
+        theRow = index.row();
+        // qDebug() << "the row was: " << theRow;
+    }
+
+    QString fullPath = whichTable->item(theRow, COLUMN_PATH)->text();
+    QString enclosingFolderName = QFileInfo(fullPath).absolutePath();
+
+    // qDebug() << "customContextMenu: " << theRow << fullPath << enclosingFolderName;
+
+    QFileInfo fi(fullPath);
+    QString menuString = "Reveal Audio File In Finder";
+    QString thingToOpen = fullPath;
+
+    if (!fi.exists()) {
+        menuString = "Reveal Enclosing Folder In Finder";
+        thingToOpen = enclosingFolderName;
+    }
+
+    plMenu->addAction(QString(menuString),
+                      [thingToOpen]() {
             // opens either the folder and highlights the file (if file exists), OR
             // opens the folder where the file was SUPPOSED to exist.
     #if defined(Q_OS_MAC)
-                                          QStringList args;
-                                          args << "-e";
-                                          args << "tell application \"Finder\"";
-                                          args << "-e";
-                                          args << "activate";
-                                          args << "-e";
-                                          args << "select POSIX file \"" + thingToOpen + "\"";
-                                          args << "-e";
-                                          args << "end tell";
+                          QStringList args;
+                          args << "-e";
+                          args << "tell application \"Finder\"";
+                          args << "-e";
+                          args << "activate";
+                          args << "-e";
+                          args << "select POSIX file \"" + thingToOpen + "\"";
+                          args << "-e";
+                          args << "end tell";
 
-                                          //    QProcess::startDetached("osascript", args);
+                          //    QProcess::startDetached("osascript", args);
 
-                                          // same as startDetached, but suppresses output from osascript to console
-                                          //   as per: https://www.qt.io/blog/2017/08/25/a-new-qprocessstartdetached
-                                          QProcess process;
-                                          process.setProgram("osascript");
-                                          process.setArguments(args);
-                                          process.setStandardOutputFile(QProcess::nullDevice());
-                                          process.setStandardErrorFile(QProcess::nullDevice());
-                                          qint64 pid;
-                                          process.startDetached(&pid);
+                          // same as startDetached, but suppresses output from osascript to console
+                          //   as per: https://www.qt.io/blog/2017/08/25/a-new-qprocessstartdetached
+                          QProcess process;
+                          process.setProgram("osascript");
+                          process.setArguments(args);
+                          process.setStandardOutputFile(QProcess::nullDevice());
+                          process.setStandardErrorFile(QProcess::nullDevice());
+                          qint64 pid;
+                          process.startDetached(&pid);
     #endif
 
-                                      });
+                      });
 
-                    if (isPlaylist) {
-                        // if the current song has a cuesheet, offer to show it to the user -----
-                        // QString fullMP3Path = this->ui->playlist1Table->item(this->ui->playlist1Table->itemAt(q)->row(), 4)->text();
-                        QString fullMP3Path = fullPath;
-                        QString cuesheetPath;
+    if (isPlaylist) {
+        // if the current song has a cuesheet, offer to show it to the user -----
+        // QString fullMP3Path = this->ui->playlist1Table->item(this->ui->playlist1Table->itemAt(q)->row(), 4)->text();
+        QString fullMP3Path = fullPath;
+        QString cuesheetPath;
 
-                        SongSetting settings1;
-                        if (songSettings.loadSettings(fullMP3Path, settings1)) {
-                            // qDebug() << "here are the settings: " << settings1;
-                            cuesheetPath = settings1.getCuesheetName();
-                        } else {
-                            // qDebug() << "Tried to revealAttachedLyricsFile, but could not get settings for: " << fullMP3Path;
-                        }
+        SongSetting settings1;
+        if (songSettings.loadSettings(fullMP3Path, settings1)) {
+            // qDebug() << "here are the settings: " << settings1;
+            cuesheetPath = settings1.getCuesheetName();
+        } else {
+            // qDebug() << "Tried to revealAttachedLyricsFile, but could not get settings for: " << fullMP3Path;
+        }
 
-                        // qDebug() << "cuesheetPath: " << cuesheetPath;
+        // qDebug() << "cuesheetPath: " << cuesheetPath;
 
-                        // qDebug() << "convertCuesheetPathNameToCurrentRoot BEFORE:" << cuesheetPath;
-                        cuesheetPath = convertCuesheetPathNameToCurrentRoot(cuesheetPath);
-                        // qDebug() << "convertCuesheetPathNameToCurrentRoot AFTER:" << cuesheetPath;
+        // qDebug() << "convertCuesheetPathNameToCurrentRoot BEFORE:" << cuesheetPath;
+        cuesheetPath = convertCuesheetPathNameToCurrentRoot(cuesheetPath);
+        // qDebug() << "convertCuesheetPathNameToCurrentRoot AFTER:" << cuesheetPath;
 
-                        if (cuesheetPath != "") {
-                            plMenu->addAction(QString("Reveal Current Cuesheet in Finder"),
-                                              [this, cuesheetPath]() {
-                                                  showInFinderOrExplorer(cuesheetPath);
-                                              }
-                                              );
-                            plMenu->addAction(QString("Load Cuesheets"),
-                                              [this, fullMP3Path, cuesheetPath]() {
-                                                  maybeLoadCuesheets(fullMP3Path, cuesheetPath);
-                                              }
-                                              );
-                        }
-                    }
-
-#if defined(Q_OS_MAC)
-                    // SECTIONS STUFF (single row) ============
-                    plMenu->addSeparator();
-                    plMenu->addAction("Calculate Section Info for this song...",
-                                      [this, fullPath]() {
-                                          EstimateSectionsForThisSong(fullPath);
-                                      });
-                    plMenu->addAction("Remove Section info for this song....",
-                                      [this, fullPath]() {
-                                          RemoveSectionsForThisSong(fullPath);
-                                      });
-#endif
-
-                    // TAGS STUFF (all platforms) ============
-                    plMenu->addSeparator();
-                    plMenu->addAction("Edit Tags...",
-                                      [this, fullPath]() {
-                                          editTagsForPath(fullPath);
-                                      });
-
-                    // Load tags to check if song has any (for "Remove all tags" menu item)
-                    SongSetting settingsForRemove;
-                    bool songHasTags = false;
-                    if (songSettings.loadSettings(fullPath, settingsForRemove)) {
-                        if (settingsForRemove.isSetTags()) {
-                            QString tagsString = settingsForRemove.getTags();
-                            QStringList tagsList = tagsString.split(" ", Qt::SkipEmptyParts);
-                            songHasTags = (tagsList.count() > 0 && !(tagsList.count() == 1 && tagsList[0] == ""));
-                        }
-                    }
-
-                    // Add "Remove all tags" menu item if song has tags
-                    if (songHasTags) {
-                        plMenu->addAction("Remove all Tags from this song",
-                                          [this, fullPath]() {
-                                              removeAllTagsForPath(fullPath);
-                                          });
-                    }
-
-                    // Tags submenu with checkable items
-                    QMenu *tagsMenu(new QMenu("Tags", this));
-                    tagsMenu->setProperty("theme", currentThemeString);
-
-                    // Load tags for the selected song
-                    SongSetting settings1;
-                    QString tagsAsString;
-                    if (songSettings.loadSettings(fullPath, settings1)) {
-                        tagsAsString = settings1.getTags();
-                    }
-                    QStringList currentTags = tagsAsString.split(" ", Qt::SkipEmptyParts);
-
-                    // Get all available tags
-                    QHash<QString,QPair<QString,QString>> tagColors(songSettings.getTagColors());
-                    QStringList tags(tagColors.keys());
-                    tags.sort(Qt::CaseInsensitive);
-
-                    // Create checkable menu items
-                    for (const auto &tagUntrimmed : tags) {
-                        QString tag(tagUntrimmed.trimmed());
-                        if (tag.length() <= 0) continue;
-
-                        // Check if this tag is set on current song
-                        bool set = false;
-                        for (const auto &t : currentTags) {
-                            if (t.compare(tag) == 0) {
-                                set = true;
-                                break;
-                            }
-                        }
-
-                        QAction *action(new QAction(tag));
-                        action->setCheckable(true);
-                        action->setChecked(set);
-                        connect(action, &QAction::triggered,
-                                [this, set, tag, fullPath]() {
-                                    changeTagForPath(fullPath, tag, !set);
-                                });
-                        tagsMenu->addAction(action);
-                    }
-                    plMenu->addMenu(tagsMenu);
-
-                } else {
-                    // MULTIPLE ROWS SELECTED
-                    // Extract all selected file paths
-                    QStringList selectedPaths;
-                    QItemSelectionModel *selectionModel = whichTable->selectionModel();
-                    QModelIndexList selected = selectionModel->selectedRows();
-
-                    for (const auto &index : selected) {
-                        int row = index.row();
-                        QString path = whichTable->item(row, COLUMN_PATH)->text();
-                        selectedPaths.append(path);
-                    }
+        if (cuesheetPath != "") {
+            plMenu->addAction(QString("Reveal Current Cuesheet in Finder"),
+                              [this, cuesheetPath]() {
+                                  showInFinderOrExplorer(cuesheetPath);
+                              }
+                              );
+            plMenu->addAction(QString("Load Cuesheets"),
+                              [this, fullMP3Path, cuesheetPath]() {
+                                  maybeLoadCuesheets(fullMP3Path, cuesheetPath);
+                              }
+                              );
+        }
+    }
 
 #if defined(Q_OS_MAC)
-                    // SECTIONS STUFF (multiple rows) ============
-                    plMenu->addSeparator();
-                    plMenu->addAction("Calculate Section Info for these " + QString::number(rowCount) + " songs...",
-                                      [this, selectedPaths]() {
-                                          EstimateSectionsForThesePaths(selectedPaths);
-                                      });
-                    plMenu->addAction("Remove Section info for these " + QString::number(rowCount) + " songs....",
-                                      [this, selectedPaths]() {
-                                          RemoveSectionsForThesePaths(selectedPaths);
-                                      });
+    // SECTIONS STUFF (single row) ============
+    plMenu->addSeparator();
+    plMenu->addAction("Calculate Section Info for this song...",
+                      [this, fullPath]() {
+                          EstimateSectionsForThisSong(fullPath);
+                      });
+    plMenu->addAction("Remove Section info for this song....",
+                      [this, fullPath]() {
+                          RemoveSectionsForThisSong(fullPath);
+                      });
 #endif
 
-                    // TAGS STUFF (multiple rows, all platforms) ============
-                    addMultiSongTagActions(plMenu, selectedPaths);  // #1782
-                } // if there's just one row in the selection
+    // TAGS STUFF (all platforms) ============
+    plMenu->addSeparator();
+    plMenu->addAction("Edit Tags...",
+                      [this, fullPath]() {
+                          editTagsForPath(fullPath);
+                      });
 
-                plMenu->popup(QCursor::pos());
-                plMenu->exec();
+    // Load tags to check if song has any (for "Remove all tags" menu item)
+    SongSetting settingsForRemove;
+    bool songHasTags = false;
+    if (songSettings.loadSettings(fullPath, settingsForRemove)) {
+        if (settingsForRemove.isSetTags()) {
+            QString tagsString = settingsForRemove.getTags();
+            QStringList tagsList = tagsString.split(" ", Qt::SkipEmptyParts);
+            songHasTags = (tagsList.count() > 0 && !(tagsList.count() == 1 && tagsList[0] == ""));
+        }
+    }
+
+    // Add "Remove all tags" menu item if song has tags
+    if (songHasTags) {
+        plMenu->addAction("Remove all Tags from this song",
+                          [this, fullPath]() {
+                              removeAllTagsForPath(fullPath);
+                          });
+    }
+
+    addTagsSubmenuForPath(plMenu, fullPath);
+}
+
+// addPaletteTitleSingleSongActions(): a Tags submenu, with a checkable item for each tag
+void MainWindow::addTagsSubmenuForPath(QMenu *plMenu, const QString &fullPath)
+{
+    // Tags submenu with checkable items
+    QMenu *tagsMenu(new QMenu("Tags", this));
+    tagsMenu->setProperty("theme", currentThemeString);
+
+    // Load tags for the selected song
+    SongSetting settings1;
+    QString tagsAsString;
+    if (songSettings.loadSettings(fullPath, settings1)) {
+        tagsAsString = settings1.getTags();
+    }
+    QStringList currentTags = tagsAsString.split(" ", Qt::SkipEmptyParts);
+
+    // Get all available tags
+    QHash<QString,QPair<QString,QString>> tagColors(songSettings.getTagColors());
+    QStringList tags(tagColors.keys());
+    tags.sort(Qt::CaseInsensitive);
+
+    // Create checkable menu items
+    for (const auto &tagUntrimmed : tags) {
+        QString tag(tagUntrimmed.trimmed());
+        if (tag.length() <= 0) continue;
+
+        // Check if this tag is set on current song
+        bool set = false;
+        for (const auto &t : currentTags) {
+            if (t.compare(tag) == 0) {
+                set = true;
+                break;
             }
-            );
+        }
+
+        QAction *action(new QAction(tag));
+        action->setCheckable(true);
+        action->setChecked(set);
+        connect(action, &QAction::triggered,
+                [this, set, tag, fullPath]() {
+                    changeTagForPath(fullPath, tag, !set);
+                });
+        tagsMenu->addAction(action);
+    }
+    plMenu->addMenu(tagsMenu);
+}
+
+// showPaletteTitleMenu(): the actions for the several songs that are selected
+void MainWindow::addPaletteTitleMultiSongActions(QMenu *plMenu, QTableWidget *whichTable, int rowCount)
+{
+    Q_UNUSED(rowCount)  // only used on macOS
+    // Extract all selected file paths
+    QStringList selectedPaths;
+    QItemSelectionModel *selectionModel = whichTable->selectionModel();
+    QModelIndexList selected = selectionModel->selectedRows();
+
+    for (const auto &index : selected) {
+        int row = index.row();
+        QString path = whichTable->item(row, COLUMN_PATH)->text();
+        selectedPaths.append(path);
+    }
+
+#if defined(Q_OS_MAC)
+    // SECTIONS STUFF (multiple rows) ============
+    plMenu->addSeparator();
+    plMenu->addAction("Calculate Section Info for these " + QString::number(rowCount) + " songs...",
+                      [this, selectedPaths]() {
+                          EstimateSectionsForThesePaths(selectedPaths);
+                      });
+    plMenu->addAction("Remove Section info for these " + QString::number(rowCount) + " songs....",
+                      [this, selectedPaths]() {
+                          RemoveSectionsForThesePaths(selectedPaths);
+                      });
+#endif
+
+    // TAGS STUFF (multiple rows, all platforms) ============
+    addMultiSongTagActions(plMenu, selectedPaths);  // #1782
 }
 
 void MainWindow::addPlaylistItemAt(int whichSlot, const QString &trackName, const QString &thePitch, const QString &theTempo, const QString &theFullPath, const QString &extra, int insertRowNum) {

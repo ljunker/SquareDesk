@@ -38,8 +38,9 @@
 #include <QTextDocument>
 #include <climits>
 
-// ------------------------
-QString MainWindow::postProcessHTMLtoSemanticHTML(QString cuesheet) {
+// postProcessHTMLtoSemanticHTML(): remove the margins, fonts and other formatting that QTextEdit adds
+static QString removeQtEditorFormatting(QString cuesheet)
+{
 //    qDebug() << "postProcessHTMLtoSemanticHTML";
 
     // margin-top:12px;
@@ -80,6 +81,13 @@ QString MainWindow::postProcessHTMLtoSemanticHTML(QString cuesheet) {
 
     cuesheet3.replace("font-family:'Verdana';", "");  // eliminate all the fonts (CSS will take care of this)
 
+    return cuesheet3;
+}
+
+// postProcessHTMLtoSemanticHTML(): the QTextEdit spans for header, label, artist, title, bold, italic and lyrics become
+//   semantic classes and tags
+static QString spansToSemanticMarkup(QString cuesheet3)
+{
     // now the semantic replacement.
     // assumes that QTextEdit spits out spans in a consistent way
     // TODO: allow embedded NL (due to line wrapping)
@@ -218,7 +226,12 @@ QString MainWindow::postProcessHTMLtoSemanticHTML(QString cuesheet) {
                                     QRegularExpression::InvertedGreedinessOption | QRegularExpression::CaseInsensitiveOption );
     cuesheet3.replace(Lyrics3RegExp, "<SPAN class=\"lyrics3\">");
 
+    return cuesheet3;
+}
 
+// postProcessHTMLtoSemanticHTML(): drop the leftover (black text, empty paragraph) spans and paragraphs
+static QString removeLeftoverSpansAndParagraphs(QString cuesheet3)
+{
     // BLANK STYLES ON <P> --------
 
     QRegularExpression PRegExp("<P style=\"[\\s\n]*\">",
@@ -273,6 +286,12 @@ QString MainWindow::postProcessHTMLtoSemanticHTML(QString cuesheet) {
     // <p style="        background-color:#ffffe0;">
     cuesheet3.replace(QRegularExpression("<P style=\"[\\s\n]*background-color:#ffffe0;\">", QRegularExpression::CaseInsensitiveOption),"<P>");  // background color already defaults via the BODY statement
 
+    return cuesheet3;
+}
+
+// postProcessHTMLtoSemanticHTML(): BODY, HEAD, TITLE and friends in upper case, one per line, without their styles
+static QString normalizeDocumentTags(QString cuesheet3)
+{
     // BODY -----------
     // <body style=" font-family:'.AppleSystemUIFont'; font-size:23pt; font-weight:400; font-style:normal;" bgcolor="#ffffe0">
 //    cuesheet3.replace("<BODY bgcolor=\"#FFFFE0\" style=\"font-family:'.SF NS Text'; font-size:13pt; font-weight:400; font-style:normal;\">","<BODY>");  // must go back to USER'S choices in cuesheet2.css
@@ -335,6 +354,12 @@ QString MainWindow::postProcessHTMLtoSemanticHTML(QString cuesheet) {
     cuesheet3.replace("    <BR>\n</BODY>", "</BODY>"); // cleanup on aisle 7
     cuesheet3.replace("<BR>\n</BODY>", "\n</BODY>"); // get rid of that last NL-equivalent at the end of the file (is this OK?)
 
+    return cuesheet3;
+}
+
+// postProcessHTMLtoSemanticHTML(): the TITLE from the user's title and label, and the SquareDesk version that wrote the file
+static QString updateTitleAndVersion(QString cuesheet3)
+{
     // Let's update the TITLE
     QRegularExpressionMatch match2;
     QRegularExpression oldTitle("<TITLE>(.*)</TITLE>", QRegularExpression::DotMatchesEverythingOption);
@@ -390,6 +415,17 @@ QString MainWindow::postProcessHTMLtoSemanticHTML(QString cuesheet) {
     QString newVersionString = QString("<!-- squaredesk:version = ") + QString(VERSIONSTRING) + QString(" -->");
 //    qDebug() << "newVersionString: " << newVersionString; // current version of SquareDesk
     cuesheet3.replace("<HEAD>", QString("<HEAD> ") + newVersionString); // always write version number
+
+    return cuesheet3;
+}
+
+// ------------------------
+QString MainWindow::postProcessHTMLtoSemanticHTML(QString cuesheet) {
+    QString cuesheet3 = removeQtEditorFormatting(cuesheet);
+    cuesheet3 = spansToSemanticMarkup(cuesheet3);
+    cuesheet3 = removeLeftoverSpansAndParagraphs(cuesheet3);
+    cuesheet3 = normalizeDocumentTags(cuesheet3);
+    cuesheet3 = updateTitleAndVersion(cuesheet3);
 
     // Now, insert the stylesheet into the file, so that it can be viewed standalone in a browser.
     QString cssStylesheet = ui->textBrowserCueSheet->document()->defaultStyleSheet();

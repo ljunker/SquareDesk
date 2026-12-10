@@ -871,30 +871,115 @@ QString dumpLines(const QString &sourceHtml)
     return r;
 }
 
-Result convert(const QString &sourceHtml, Mode mode, const QString &versionString, bool fixCaseOn,
-               const QString &fileName)
+// ---------------------------------------------------------------------------------------------
+// The steps of convert().
+
+namespace {
+
+// Mode::Italic: italic text is lyrics.
+void markItalicAsLyrics(QList<Line> &L)
 {
-    Result res;
+    for (Line &l : L) {
+        for (Seg &x : l.s) {
+            if (x.i && x.ly.isEmpty()) {
+                x.ly = QStringLiteral("lyrics");
+            }
+        }
+    }
+}
 
-    QTextDocument doc;
-    doc.setHtml(prepareSource(sourceHtml));
-    QList<Line> L = rawLines(doc);
+// A line explicitly marked as a heading: the heading, and a note after it.
+void takeMarkedHeading(Line &l)
+{
+    l.isHdr = true;
+    // The heading ends where the text stops looking like it: "OPENER - CLOSER"
+    //   in red, then "Basic" in small black text is a note, not heading.
+    int split = -1, pos = 0;
+    const Seg *firstSeg = nullptr;
+    for (const Seg &x : std::as_const(l.s)) {
+        if (!x.t.trimmed().isEmpty()) {
+            if (!firstSeg) {
+                firstSeg = &x;
+            } else if (x.fg != firstSeg->fg || x.size != firstSeg->size) {
+                split = pos;
+                break;
+            }
+        }
+        pos += x.t.length();
+    }
+    if (split > 0) {
+        l.hdr = normalizeHeading(concatText(segsBefore(l.s, split)));
+        l.rest = segsFrom(l.s, split);
+        // ... shown as "(Basic)", in its own case.
+        while (!l.rest.isEmpty() && l.rest.first().t.trimmed().isEmpty()) {
+            l.rest.removeFirst();
+        }
+        while (!l.rest.isEmpty() && l.rest.last().t.trimmed().isEmpty()) {
+            l.rest.removeLast();
+        }
+        if (!l.rest.isEmpty()) {
+            l.rest.first().t = l.rest.first().t.trimmed();
+            l.rest.last().t = l.rest.last().t.trimmed();
+            if (!(concatText(l.rest).startsWith('(') && concatText(l.rest).endsWith(')'))) {
+                l.rest.first().t.prepend('(');
+                l.rest.last().t.append(')');
+            }
+        }
+        for (Seg &x : l.rest) {
+            x.h = false;
+            x.keepCase = true;
+        }
+        l.restIsNote = true;
+    } else {
+        l.hdr = normalizeHeading(l.txt);
+    }
+}
 
-    if (mode == Mode::Italic) {
-        for (Line &l : L) {
-            for (Seg &x : l.s) {
-                if (x.i && x.ly.isEmpty()) {
-                    x.ly = QStringLiteral("lyrics");
+// A line whose text starts with a heading keyword (see matchHeading()).
+void takeKeywordHeading(Line &l, const QString &text, const HeadingMatch &hm, bool anyH)
+{
+    // The keyword itself must not be sung text; what follows it may be.  Some
+    //   cuesheets highlight their headings instead of their lyrics, so a highlighted
+    //   keyword is still a heading in the stricter forms ("Opener (Basic):",
+    //   "Opener: Circle Left").
+    const bool keywordLyric = hm.matched && anyLyricBefore(l.s, hm.restStart < 0 ? text.length() : hm.restStart);
+    if (keywordLyric && !hm.callAfterCaps) {
+        // Unhighlight the keyword, and a parenthetical after it, but not sung
+        //   text after a colon ("Intro: I'll play for you").
+        const bool parenOnly = hm.rest.isEmpty() || (hm.rest.startsWith('(') && hm.rest.endsWith(')'));
+        const int end = parenOnly ? text.length() : hm.restStart;
+        QList<Seg> head = segsBefore(l.s, end);
+        for (Seg &x : head) {
+            x.ly.clear();
+        }
+        l.s = head + segsFrom(l.s, end);
+    }
+    if (hm.matched && !(keywordLyric && hm.callAfterCaps)) {
+        l.isHdr = true;
+        l.hdr = hm.heading;
+        if (anyH && hm.rest.startsWith('(') && hm.rest.endsWith(')')) {
+            l.hdr = normalizeHeading(l.txt);    // a marked "FIGURE (long note)" stays whole
+        } else if (hm.restStart >= 0) {
+            l.rest = segsFrom(l.s, hm.restStart);
+            l.restIsNote = hm.rest.startsWith('(') && hm.rest.endsWith(')');
+            // "FIGURE (mainstream)" is a note, kept in its own case; but
+            //   "OPENER (circle left)" is a call, so it is capitalized like one.
+            if (l.restIsNote && !isMergeableCall(hm.rest.mid(1, hm.rest.length() - 2))) {
+                for (Seg &x : l.rest) {
+                    x.keepCase = true;
                 }
             }
         }
     }
+}
 
-    // Section headings.  A line explicitly marked as a heading (class hdr, etc.)
-    //   is a heading as-is if it has no lyrics, is short (8 words at most), and is the
-    //   only marked line in its paragraph.  (Some Word files mark a whole paragraph,
-    //   or every line, of calls and lyrics as "hdr".)  Otherwise it must pass the
-    //   keyword detector, and the keyword must not be lyrics.
+// Section headings.  A line explicitly marked as a heading (class hdr, etc.)
+//   is a heading as-is if it has no lyrics, is short (8 words at most), and is the
+//   only marked line in its paragraph.  (Some Word files mark a whole paragraph,
+//   or every line, of calls and lyrics as "hdr".)  Otherwise it must pass the
+//   keyword detector, and the keyword must not be lyrics.
+void findHeadings(QList<Line> &L)
+{
     for (Line &l : L) {
         bool anyH = false, anyLy = false;
         for (const Seg &x : std::as_const(l.s)) {
@@ -904,96 +989,20 @@ Result convert(const QString &sourceHtml, Mode mode, const QString &versionStrin
         const QString text = concatText(l.s);
         const HeadingMatch hm = matchHeading(text);
         if (anyH && !anyLy && l.hdrLinesInBlock == 1 && wordCount(l.txt) <= 8) {
-            l.isHdr = true;
-            // The heading ends where the text stops looking like it: "OPENER - CLOSER"
-            //   in red, then "Basic" in small black text is a note, not heading.
-            int split = -1, pos = 0;
-            const Seg *firstSeg = nullptr;
-            for (const Seg &x : std::as_const(l.s)) {
-                if (!x.t.trimmed().isEmpty()) {
-                    if (!firstSeg) {
-                        firstSeg = &x;
-                    } else if (x.fg != firstSeg->fg || x.size != firstSeg->size) {
-                        split = pos;
-                        break;
-                    }
-                }
-                pos += x.t.length();
-            }
-            if (split > 0) {
-                l.hdr = normalizeHeading(concatText(segsBefore(l.s, split)));
-                l.rest = segsFrom(l.s, split);
-                // ... shown as "(Basic)", in its own case.
-                while (!l.rest.isEmpty() && l.rest.first().t.trimmed().isEmpty()) {
-                    l.rest.removeFirst();
-                }
-                while (!l.rest.isEmpty() && l.rest.last().t.trimmed().isEmpty()) {
-                    l.rest.removeLast();
-                }
-                if (!l.rest.isEmpty()) {
-                    l.rest.first().t = l.rest.first().t.trimmed();
-                    l.rest.last().t = l.rest.last().t.trimmed();
-                    if (!(concatText(l.rest).startsWith('(') && concatText(l.rest).endsWith(')'))) {
-                        l.rest.first().t.prepend('(');
-                        l.rest.last().t.append(')');
-                    }
-                }
-                for (Seg &x : l.rest) {
-                    x.h = false;
-                    x.keepCase = true;
-                }
-                l.restIsNote = true;
-            } else {
-                l.hdr = normalizeHeading(l.txt);
-            }
+            takeMarkedHeading(l);
             continue;
         }
-        // The keyword itself must not be sung text; what follows it may be.  Some
-        //   cuesheets highlight their headings instead of their lyrics, so a highlighted
-        //   keyword is still a heading in the stricter forms ("Opener (Basic):",
-        //   "Opener: Circle Left").
-        const bool keywordLyric = hm.matched && anyLyricBefore(l.s, hm.restStart < 0 ? text.length() : hm.restStart);
-        if (keywordLyric && !hm.callAfterCaps) {
-            // Unhighlight the keyword, and a parenthetical after it, but not sung
-            //   text after a colon ("Intro: I'll play for you").
-            const bool parenOnly = hm.rest.isEmpty() || (hm.rest.startsWith('(') && hm.rest.endsWith(')'));
-            const int end = parenOnly ? text.length() : hm.restStart;
-            QList<Seg> head = segsBefore(l.s, end);
-            for (Seg &x : head) {
-                x.ly.clear();
-            }
-            l.s = head + segsFrom(l.s, end);
-        }
-        if (hm.matched && !(keywordLyric && hm.callAfterCaps)) {
-            l.isHdr = true;
-            l.hdr = hm.heading;
-            if (anyH && hm.rest.startsWith('(') && hm.rest.endsWith(')')) {
-                l.hdr = normalizeHeading(l.txt);    // a marked "FIGURE (long note)" stays whole
-            } else if (hm.restStart >= 0) {
-                l.rest = segsFrom(l.s, hm.restStart);
-                l.restIsNote = hm.rest.startsWith('(') && hm.rest.endsWith(')');
-                // "FIGURE (mainstream)" is a note, kept in its own case; but
-                //   "OPENER (circle left)" is a call, so it is capitalized like one.
-                if (l.restIsNote && !isMergeableCall(hm.rest.mid(1, hm.rest.length() - 2))) {
-                    for (Seg &x : l.rest) {
-                        x.keepCase = true;
-                    }
-                }
-            }
-        }
+        takeKeywordHeading(l, text, hm, anyH);
     }
-    int first = -1;
-    for (int n = 0; n < L.size(); n++) {
-        if (L[n].isHdr) {
-            first = n;
-            break;
-        }
-    }
-    // After the first heading, any short <H1>..<H6> line without lyrics is a heading
-    //   too (e.g. "French Lyrics") -- unless most lines are <H1>..<H6>, as in Word
-    //   files that style every paragraph as "Heading 1".  Long ones are calls.  So is
-    //   one followed by another line of the same tag that isn't a heading, as in
-    //   files that style some paragraphs of a section as "Heading 1" (BS 2623).
+}
+
+// After the first heading, any short <H1>..<H6> line without lyrics is a heading
+//   too (e.g. "French Lyrics") -- unless most lines are <H1>..<H6>, as in Word
+//   files that style every paragraph as "Heading 1".  Long ones are calls.  So is
+//   one followed by another line of the same tag that isn't a heading, as in
+//   files that style some paragraphs of a section as "Heading 1" (BS 2623).
+void findHeadingTaggedHeadings(QList<Line> &L, int first)
+{
     int nHeadingTagged = 0;
     for (int n = qMax(first, 0); n < L.size(); n++) {
         if (L[n].headingLevel > 0) {
@@ -1018,10 +1027,13 @@ Result convert(const QString &sourceHtml, Mode mode, const QString &versionStrin
             }
         }
     }
+}
 
-    // Headings in their standard form ("OPENER/BREAK/CLOSE" -> "OPENER - MIDDLE BREAK
-    //   - CLOSER").  A note or starting call split off the heading goes first in what
-    //   follows it on the line, in its source case.
+// Headings in their standard form ("OPENER/BREAK/CLOSE" -> "OPENER - MIDDLE BREAK
+//   - CLOSER").  A note or starting call split off the heading goes first in what
+//   follows it on the line, in its source case.
+void canonicalizeHeadings(QList<Line> &L)
+{
     for (Line &l : L) {
         QString canon, note, call;
         if (!l.isHdr || !canonicalHeading(l.hdr, canon, note, call)) {
@@ -1056,16 +1068,14 @@ Result convert(const QString &sourceHtml, Mode mode, const QString &versionStrin
         l.restIsNote = call.isEmpty() && (!hadRest || l.restIsNote);
         l.rest = add + l.rest;
     }
+}
 
-    if (first < 0) {
-        res.warnings << QStringLiteral("No section heading (Opener/Figure/...) found.");
-    }
-    QList<Line> head = first < 0 ? L.mid(0, 1) : L.mid(0, first);
-    QList<Line> body = first < 0 ? L.mid(1) : L.mid(first);
-
-    // A colour legend under the title ("...... kiyomi" in pink, "..... both" in yellow,
-    //   ...): at least two short, wholly highlighted lines.  Kept as one line of lyric
-    //   spans, so it shows which singer each lyrics class is.
+// A colour legend under the title ("...... kiyomi" in pink, "..... both" in yellow,
+//   ...): at least two short, wholly highlighted lines.  Kept as one line of lyric
+//   spans, so it shows which singer each lyrics class is.  The legend's lines are
+//   removed from head.
+QList<Seg> takeColourLegend(QList<Line> &head)
+{
     QList<Seg> legend;
     QList<int> legendLines;
     static const QRegularExpression legendTrim(QStringLiteral("^[^\\p{L}\\p{N}(]+|[^\\p{L}\\p{N})]+$"));
@@ -1099,24 +1109,136 @@ Result convert(const QString &sourceHtml, Mode mode, const QString &versionStrin
             head.removeAt(legendLines[k]);
         }
     }
+    return legend;
+}
 
-    if (mode == Mode::NoBold) {
-        for (Line &l : body) {
-            bool anyB = false;
-            for (const Seg &x : std::as_const(l.s)) {
-                anyB = anyB || x.b;
-            }
-            if (!l.isHdr && !anyB) {
-                for (Seg &x : l.s) {
-                    x.ly = QStringLiteral("lyrics");
-                }
+// Mode::NoBold: a body line with no bold text at all is lyrics.
+void markUnboldLinesAsLyrics(QList<Line> &body)
+{
+    for (Line &l : body) {
+        bool anyB = false;
+        for (const Seg &x : std::as_const(l.s)) {
+            anyB = anyB || x.b;
+        }
+        if (!l.isHdr && !anyB) {
+            for (Seg &x : l.s) {
+                x.ly = QStringLiteral("lyrics");
             }
         }
     }
+}
 
-    // Title block.
-    QString title, label, artist;
-    QStringList extraHeadLines;     // head text that isn't title/label/artist, kept verbatim
+// The title block, when its parts are classed (title, label, artist).
+void titleBlockFromClasses(const QList<Line> &head, QString &title, QString &label, QString &artist,
+                           QStringList &extraHeadLines)
+{
+    // Adjacent runs of the same class are one item (Qt may split a run in two);
+    //   separate items are joined, e.g. several artists with ", ".
+    QHash<QString, QStringList> items;
+    for (const Line &l : head) {
+        QString plain;
+        QString prevK;
+        for (const Seg &x : l.s) {
+            const QString k = (x.k == "title" || x.k == "label" || x.k == "artist") ? x.k : QString();
+            if (k.isEmpty()) {
+                plain += x.t;
+                if (!x.t.trimmed().isEmpty()) {
+                    prevK.clear();
+                }
+                continue;
+            }
+            if (k == prevK) {
+                items[k].last() += x.t;
+            } else {
+                items[k] << x.t;
+            }
+            prevK = k;
+        }
+        if (!plain.trimmed().isEmpty()) {
+            extraHeadLines << collapseSpaces(plain).trimmed();
+        }
+    }
+    auto joined = [&](const QString &k, const QString &sep) {
+        QStringList r;
+        for (const QString &t : items.value(k)) {
+            if (!t.trimmed().isEmpty()) {
+                r << t.trimmed();
+            }
+        }
+        return r.join(sep);
+    };
+    title = joined("title", " ");
+    if (title.isEmpty() && !extraHeadLines.isEmpty()) {
+        title = extraHeadLines.takeFirst();     // an unclassed title beside a classed label/artist
+    }
+    label = joined("label", " ");
+    label.remove('(').remove(')');
+    artist = joined("artist", ", ");
+
+    // A classed title with an unclassed "(RIV 287) Ken Bower" beside it.
+    static const QRegularExpression looseLabel(
+        QStringLiteral("^[-\\x{2013}\\s]*\\(?\\s*([A-Z]{2,6}[ -]?\\d{1,5}[A-Za-z]?)\\s*\\)?(?:\\s+|$)"),
+        QRegularExpression::CaseInsensitiveOption);
+    if (label.isEmpty() && !extraHeadLines.isEmpty()) {
+        const QRegularExpressionMatch lm = looseLabel.match(extraHeadLines.first());
+        if (lm.hasMatch()) {
+            label = lm.captured(1);
+            const QString leftover = extraHeadLines.first().mid(lm.capturedEnd()).trimmed();
+            extraHeadLines.removeFirst();
+            if (artist.isEmpty()) {
+                artist = leftover;
+            } else if (!leftover.isEmpty()) {
+                extraHeadLines.prepend(leftover);
+            }
+        }
+    }
+}
+
+// The title block, when nothing in it is classed: worked out from the text.
+void titleBlockFromText(const QList<Line> &head, QString &title, QString &label, QString &artist)
+{
+    QStringList tx;
+    for (const Line &l : head) {
+        tx << l.txt;
+    }
+    const QString l0 = tx.value(0);
+    static const QRegularExpression parenLabel(
+        QStringLiteral("\\(\\s*([A-Z]{2,6}[ -]?\\d{1,5}[A-Za-z]?)\\s*\\)"),
+        QRegularExpression::CaseInsensitiveOption);
+    static const QRegularExpression bareLabel(
+        QStringLiteral("^[-\\x{2013}\\s]*([A-Z]{2,6}[ -]?\\d{1,5}[A-Za-z]?)$"),
+        QRegularExpression::CaseInsensitiveOption);
+    // "E Mau Ke Aloha Pitch:-2 RIV 1097": an upper-case label within the line.
+    static const QRegularExpression inlineLabel(
+        QStringLiteral("(?<![\\w])([A-Z]{2,6}[ -]?\\d{2,5}[A-Za-z]?)(?![\\w])"));
+    QRegularExpressionMatch mm = parenLabel.match(l0);
+    if (!mm.hasMatch()) {
+        mm = inlineLabel.match(l0);
+    }
+    const QRegularExpressionMatch bm = bareLabel.match(tx.value(1));
+    if (bareLabel.match(l0).hasMatch()) {
+        label = bareLabel.match(l0).captured(1);
+        title = tx.value(1);
+        artist = tx.mid(2).join(' ');
+    } else if (mm.hasMatch()) {
+        label = mm.captured(1);
+        title = l0.left(mm.capturedStart()).trimmed();
+        artist = (l0.mid(mm.capturedEnd()) + ' ' + tx.mid(1).join(' ')).trimmed();
+    } else if (bm.hasMatch()) {     // title, then "Riv 785" or "- RIV786" on the next line
+        title = l0;
+        label = bm.captured(1);
+        artist = tx.mid(2).join(' ');
+    } else {
+        title = l0;
+        artist = tx.mid(1).join(' ');
+    }
+}
+
+// Title block: the title, label and artist, in their normalized forms, and any other
+//   head text, kept verbatim.
+void parseTitleBlock(const QList<Line> &head, const QString &fileName,
+                     QString &title, QString &label, QString &artist, QStringList &extraHeadLines)
+{
     bool anyK = false;
     for (const Line &l : head) {
         for (const Seg &x : l.s) {
@@ -1126,102 +1248,9 @@ Result convert(const QString &sourceHtml, Mode mode, const QString &versionStrin
         }
     }
     if (anyK) {
-        // Adjacent runs of the same class are one item (Qt may split a run in two);
-        //   separate items are joined, e.g. several artists with ", ".
-        QHash<QString, QStringList> items;
-        for (const Line &l : head) {
-            QString plain;
-            QString prevK;
-            for (const Seg &x : l.s) {
-                const QString k = (x.k == "title" || x.k == "label" || x.k == "artist") ? x.k : QString();
-                if (k.isEmpty()) {
-                    plain += x.t;
-                    if (!x.t.trimmed().isEmpty()) {
-                        prevK.clear();
-                    }
-                    continue;
-                }
-                if (k == prevK) {
-                    items[k].last() += x.t;
-                } else {
-                    items[k] << x.t;
-                }
-                prevK = k;
-            }
-            if (!plain.trimmed().isEmpty()) {
-                extraHeadLines << collapseSpaces(plain).trimmed();
-            }
-        }
-        auto joined = [&](const QString &k, const QString &sep) {
-            QStringList r;
-            for (const QString &t : items.value(k)) {
-                if (!t.trimmed().isEmpty()) {
-                    r << t.trimmed();
-                }
-            }
-            return r.join(sep);
-        };
-        title = joined("title", " ");
-        if (title.isEmpty() && !extraHeadLines.isEmpty()) {
-            title = extraHeadLines.takeFirst();     // an unclassed title beside a classed label/artist
-        }
-        label = joined("label", " ");
-        label.remove('(').remove(')');
-        artist = joined("artist", ", ");
-
-        // A classed title with an unclassed "(RIV 287) Ken Bower" beside it.
-        static const QRegularExpression looseLabel(
-            QStringLiteral("^[-\\x{2013}\\s]*\\(?\\s*([A-Z]{2,6}[ -]?\\d{1,5}[A-Za-z]?)\\s*\\)?(?:\\s+|$)"),
-            QRegularExpression::CaseInsensitiveOption);
-        if (label.isEmpty() && !extraHeadLines.isEmpty()) {
-            const QRegularExpressionMatch lm = looseLabel.match(extraHeadLines.first());
-            if (lm.hasMatch()) {
-                label = lm.captured(1);
-                const QString leftover = extraHeadLines.first().mid(lm.capturedEnd()).trimmed();
-                extraHeadLines.removeFirst();
-                if (artist.isEmpty()) {
-                    artist = leftover;
-                } else if (!leftover.isEmpty()) {
-                    extraHeadLines.prepend(leftover);
-                }
-            }
-        }
+        titleBlockFromClasses(head, title, label, artist, extraHeadLines);
     } else {
-        QStringList tx;
-        for (const Line &l : head) {
-            tx << l.txt;
-        }
-        const QString l0 = tx.value(0);
-        static const QRegularExpression parenLabel(
-            QStringLiteral("\\(\\s*([A-Z]{2,6}[ -]?\\d{1,5}[A-Za-z]?)\\s*\\)"),
-            QRegularExpression::CaseInsensitiveOption);
-        static const QRegularExpression bareLabel(
-            QStringLiteral("^[-\\x{2013}\\s]*([A-Z]{2,6}[ -]?\\d{1,5}[A-Za-z]?)$"),
-            QRegularExpression::CaseInsensitiveOption);
-        // "E Mau Ke Aloha Pitch:-2 RIV 1097": an upper-case label within the line.
-        static const QRegularExpression inlineLabel(
-            QStringLiteral("(?<![\\w])([A-Z]{2,6}[ -]?\\d{2,5}[A-Za-z]?)(?![\\w])"));
-        QRegularExpressionMatch mm = parenLabel.match(l0);
-        if (!mm.hasMatch()) {
-            mm = inlineLabel.match(l0);
-        }
-        const QRegularExpressionMatch bm = bareLabel.match(tx.value(1));
-        if (bareLabel.match(l0).hasMatch()) {
-            label = bareLabel.match(l0).captured(1);
-            title = tx.value(1);
-            artist = tx.mid(2).join(' ');
-        } else if (mm.hasMatch()) {
-            label = mm.captured(1);
-            title = l0.left(mm.capturedStart()).trimmed();
-            artist = (l0.mid(mm.capturedEnd()) + ' ' + tx.mid(1).join(' ')).trimmed();
-        } else if (bm.hasMatch()) {     // title, then "Riv 785" or "- RIV786" on the next line
-            title = l0;
-            label = bm.captured(1);
-            artist = tx.mid(2).join(' ');
-        } else {
-            title = l0;
-            artist = tx.mid(1).join(' ');
-        }
+        titleBlockFromText(head, title, label, artist);
     }
     static const QRegularExpression quotes(
         QStringLiteral("^[\"'\\x{201C}\\x{201D}\\x{2018}\\x{2019}\\x{201E}]+|[\"'\\x{201C}\\x{201D}\\x{2018}\\x{2019}\\x{201E}]+$"));
@@ -1238,14 +1267,11 @@ Result convert(const QString &sourceHtml, Mode mode, const QString &versionStrin
             label = fm.captured(1).toUpper() + ' ' + fm.captured(2).toUpper();
         }
     }
-    if (title.isEmpty()) {
-        res.warnings << QStringLiteral("No title found.");
-    }
-    if (label.isEmpty()) {
-        res.warnings << QStringLiteral("No label number found.");
-    }
+}
 
-    // Highlight colours become lyrics, lyrics2, lyrics3, in order of first appearance.
+// Highlight colours become lyrics, lyrics2, lyrics3, in order of first appearance.
+QHash<QString, QString> lyricClasses(const QList<Line> &body, const QList<Seg> &legend)
+{
     QHash<QString, QString> lyClass;
     lyClass.insert("lyrics", "lyrics");
     lyClass.insert("lyrics2", "lyrics2");
@@ -1263,10 +1289,14 @@ Result convert(const QString &sourceHtml, Mode mode, const QString &versionStrin
             }
         }
     }
+    return lyClass;
+}
 
-    // A short starting call on the line right after a heading moves up onto the
-    //   heading's line ("OPENER" + "Circle Left" -> "OPENER Circle Left"), after any
-    //   note there ("OPENER - CLOSER Basic Circle Left"), but not after another call.
+// A short starting call on the line right after a heading moves up onto the
+//   heading's line ("OPENER" + "Circle Left" -> "OPENER Circle Left"), after any
+//   note there ("OPENER - CLOSER Basic Circle Left"), but not after another call.
+void mergeStartingCallsIntoHeadings(QList<Line> &body)
+{
     for (int n = 0; n + 1 < body.size(); n++) {
         Line &l = body[n];
         const Line &next = body[n + 1];
@@ -1288,30 +1318,38 @@ Result convert(const QString &sourceHtml, Mode mode, const QString &versionStrin
             body.removeAt(n + 1);
         }
     }
+}
 
-    if (fixCaseOn) {
-        // Are this cuesheet's lyrics written in Title Case or ALL CAPS?
-        int nWords = 0, nCap = 0;
-        for (const Line &l : std::as_const(body)) {
-            const QList<Seg> &segs = l.isHdr ? l.rest : l.s;
-            QString run;
-            for (const Seg &x : segs) {
-                if (!x.ly.isEmpty()) {
-                    run += x.t;
-                } else if (!run.isEmpty()) {
-                    countLyricCaps(run, nWords, nCap);
-                    run.clear();
-                }
+// fixCase for the whole body.
+void fixBodyCase(QList<Line> &body)
+{
+    // Are this cuesheet's lyrics written in Title Case or ALL CAPS?
+    int nWords = 0, nCap = 0;
+    for (const Line &l : std::as_const(body)) {
+        const QList<Seg> &segs = l.isHdr ? l.rest : l.s;
+        QString run;
+        for (const Seg &x : segs) {
+            if (!x.ly.isEmpty()) {
+                run += x.t;
+            } else if (!run.isEmpty()) {
+                countLyricCaps(run, nWords, nCap);
+                run.clear();
             }
-            countLyricCaps(run, nWords, nCap);
         }
-        const bool shouty = nCap * 2 > nWords;
-        for (Line &l : body) {
-            fixCase(l.isHdr ? l.rest : l.s, shouty);
-        }
+        countLyricCaps(run, nWords, nCap);
     }
+    const bool shouty = nCap * 2 > nWords;
+    for (Line &l : body) {
+        fixCase(l.isHdr ? l.rest : l.s, shouty);
+    }
+}
 
-    // Body.
+// The output <BODY>: the title block, then the sections.  Counts the sections and the
+//   lines with lyrics.
+QString renderBody(const QList<Line> &body, const QString &title, const QString &label, const QString &artist,
+                   const QStringList &extraHeadLines, const QList<Seg> &legend,
+                   const QHash<QString, QString> &lyClass, int &nSections, int &nLyricLines)
+{
     QString out = QStringLiteral("<SPAN class=\"title\">%1</SPAN>").arg(esc(title));
     if (!label.isEmpty()) {
         out += QStringLiteral(" <SPAN class=\"label\">(%1)</SPAN>").arg(esc(label));
@@ -1328,7 +1366,8 @@ Result convert(const QString &sourceHtml, Mode mode, const QString &versionStrin
     }
     out += QStringLiteral("    <BR>\n");
 
-    int nSections = 0, nLyricLines = 0;
+    nSections = 0;
+    nLyricLines = 0;
     bool firstH = true;
     for (const Line &l : std::as_const(body)) {
         if (l.isHdr) {
@@ -1363,6 +1402,70 @@ Result convert(const QString &sourceHtml, Mode mode, const QString &versionStrin
         out.chop(5);
         out += '\n';
     }
+    return out;
+}
+
+} // namespace
+
+Result convert(const QString &sourceHtml, Mode mode, const QString &versionString, bool fixCaseOn,
+               const QString &fileName)
+{
+    Result res;
+
+    QTextDocument doc;
+    doc.setHtml(prepareSource(sourceHtml));
+    QList<Line> L = rawLines(doc);
+
+    if (mode == Mode::Italic) {
+        markItalicAsLyrics(L);
+    }
+
+    findHeadings(L);
+    int first = -1;
+    for (int n = 0; n < L.size(); n++) {
+        if (L[n].isHdr) {
+            first = n;
+            break;
+        }
+    }
+    findHeadingTaggedHeadings(L, first);
+    canonicalizeHeadings(L);
+
+    if (first < 0) {
+        res.warnings << QStringLiteral("No section heading (Opener/Figure/...) found.");
+    }
+    QList<Line> head = first < 0 ? L.mid(0, 1) : L.mid(0, first);
+    QList<Line> body = first < 0 ? L.mid(1) : L.mid(first);
+
+    const QList<Seg> legend = takeColourLegend(head);
+
+    if (mode == Mode::NoBold) {
+        markUnboldLinesAsLyrics(body);
+    }
+
+    // Title block.
+    QString title, label, artist;
+    QStringList extraHeadLines;     // head text that isn't title/label/artist, kept verbatim
+    parseTitleBlock(head, fileName, title, label, artist, extraHeadLines);
+    if (title.isEmpty()) {
+        res.warnings << QStringLiteral("No title found.");
+    }
+    if (label.isEmpty()) {
+        res.warnings << QStringLiteral("No label number found.");
+    }
+
+    const QHash<QString, QString> lyClass = lyricClasses(body, legend);
+
+    mergeStartingCallsIntoHeadings(body);
+
+    if (fixCaseOn) {
+        fixBodyCase(body);
+    }
+
+    // Body.
+    int nSections = 0, nLyricLines = 0;
+    const QString out = renderBody(body, title, label, artist, extraHeadLines, legend, lyClass,
+                                   nSections, nLyricLines);
     if (first >= 0 && nLyricLines == 0) {
         res.warnings << QStringLiteral("No lyrics found: try another mode, or mark them by hand.");
     }

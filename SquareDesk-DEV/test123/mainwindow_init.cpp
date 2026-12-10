@@ -253,42 +253,9 @@ MainWindow::MainWindow(SplashScreen *splash, bool dark, QWidget *parent) :
 }
 // END CONSTRUCTOR ---------
 
-// ========================================================================================================
-// ========================================================================================================
-// General UI initialization
-void MainWindow::initializeUI() {
-    oldFocusWidget = nullptr;
-    trapKeypresses = true;
-    totalZoom = 0;
-    // cuesheet zoom accounting (#1682) must be valid before usePersistentFontSize() below, which
-    //   is the first thing to call applyCuesheetZoom()
-    cuesheetFontOffset = 0;
-    cuesheetAppliedZoom = 0;
-    // likewise for auto-scroll (#1724): loadCuesheetSettings() can run before the button is set
-    //   up further down, and effectiveAutoScroll() reads both of these
-    cuesheetAutoScrollState = -1;
-    autoScrollCuesheetsByDefault = prefsManager.Getenableautoscrolllyrics();
-    // darkmode = dark; // true if we're using the new dark UX
-    darkmode = true; // true if we're using the new dark UX
-
-    checkLockFile(); // warn, if some other copy of SquareDesk has database open
-
-    // Disable extra (Native Mac) tab bar
-#if defined(Q_OS_MAC)
-    macUtils.disableWindowTabbing();
-#endif
-
-    prefDialog = nullptr;      // no preferences dialog created yet
-
-    ui->setupUi(this);
-
-    // Manually connect the loop toggle button signal
-    connect(ui->loopToggleButton, &QToolButton::toggled, this, &MainWindow::on_loopToggleButton_toggled);
-
-    // The status bar has 4 parts (issue #1812): temporary messages on the left, the club centered,
-    //   then the SD level and dance (SD tab only) and the audio device on the right.  They all live in
-    //   one full-width permanent widget, which leaves QStatusBar no room to paint its own (plain text)
-    //   message, so showMessage()/clearMessage() keep working everywhere, and show up in our left label.
+// initializeUI(): the 4-part status bar (messages, club, SD level and dance, audio device)
+void MainWindow::initializeStatusBar()
+{
     QWidget *statusParts = new QWidget();
     QGridLayout *statusGrid = new QGridLayout(statusParts);
     statusGrid->setContentsMargins(0, 0, 0, 0);
@@ -330,22 +297,11 @@ void MainWindow::initializeUI() {
         statusMessageLabel->setText(Qt::mightBeRichText(message) ? message : message.toHtmlEscaped());
     });
     ui->statusBar->showMessage("");
+}
 
-    usePersistentFontSize(); // sets the font of the songTable, which is used by adjustFontSizes to scale other font sizes
-
-    // No song is loaded, so there is no document to name -- this is the one place a tagline earns
-    //   its keep, being what shows up on first launch and in screenshots.  "Caller's Workstation"
-    //   rather than a list of file formats: the unifying thing across music, cuesheets, sequences,
-    //   reference materials and Taminations is who it is for, so it won't go stale (issue #1740).
-    this->setWindowTitle(QString("SquareDesk - Square Dance Caller's Workstation"));
-
-    ui->menuFile->addSeparator();
-
-    QAction *aboutAct = new QAction(QIcon(), tr("&About SquareDesk..."), this);
-    aboutAct->setStatusTip(tr("SquareDesk Information"));
-    connect(aboutAct, SIGNAL(triggered()), this, SLOT(aboutBox()));
-    ui->menuFile->addAction(aboutAct);
-
+// initializeUI(): menu actions for key bindings, and the shortcuts for all hotkeys
+void MainWindow::initializeHotkeys()
+{
     keybindingActionToMenuAction[keyActionName_StopSong] = ui->actionStop;
     //   keybindingActionToMenuAction[keyActionName_RestartSong] = ;
     keybindingActionToMenuAction[keyActionName_Forward15Seconds] = ui->actionSkip_Forward;
@@ -399,6 +355,173 @@ void MainWindow::initializeUI() {
 
     SetKeyMappings(hotkeyMappings, hotkeyShortcuts);
     updateHotkeyTooltips(); // tooltips reflect the actual current key bindings (issue #1644)
+}
+
+// initializeUI(): watchers and timers for the music directory, themes and playlist slots
+void MainWindow::initializeFileWatchers()
+{
+    // Only pay the cost of registering all the watch paths (~300ms on a large library)
+    // if the FileWatcher is actually enabled ("Rescan Music Directory when new songs are
+    // added" in Preferences > Experimental). If the user enables it later, the paths get
+    // registered at that time (see the Preferences handling). (Issue #1669)
+    if (prefsManager.GetenableNewFileWatcher()) {
+        initializeMusicRootWatcher();
+    }
+
+    fileWatcherTimer = new QTimer();            // Retriggerable timer for file watcher events
+    QObject::connect(fileWatcherTimer, SIGNAL(timeout()), this, SLOT(fileWatcherTriggered())); // this calls musicRootModified again (one last time!)
+
+    fileWatcherDisabledTimer = new QTimer();    // 5 sec timer for working around the Venture extended attribute problem
+    QObject::connect(fileWatcherDisabledTimer, SIGNAL(timeout()), this, SLOT(fileWatcherDisabledTriggered())); // this calls musicRootModified again (one last time!)
+
+#ifdef DEBUG_LIGHT_MODE
+    QString qssDir = qApp->applicationDirPath() + "/../Resources";
+    // qDebug() << "WATCHING: " << qssDir;
+    lightModeWatcher.addPath(qssDir); // watch for add/deletes for light mode QSS file changing
+
+    QObject::connect(&lightModeWatcher, SIGNAL(directoryChanged(QString)),
+                     this, SLOT(themesFileModified()));
+
+#endif
+
+    playlistSlotWatcherTimer = new QTimer();            // Retriggerable timer for slot watcher events
+    QObject::connect(playlistSlotWatcherTimer, SIGNAL(timeout()),
+                     this, SLOT(playlistSlotWatcherTriggered()));
+
+    // make sure that the "downloaded" directory exists, so that when we sync up with the Cloud,
+    //   it will cause a rescan of the songTable and dropdown
+
+    // QDir dir(musicRootPath + "/lyrics/downloaded");
+    // if (!dir.exists()) {
+    //     dir.mkpath(".");
+    // }
+
+    // ---------------------------------------
+//    qDebug() << "Dirs 1:" << musicRootWatcher.directories();
+//    qDebug() << "Dirs 2:" << lyricsWatcher.directories();
+}
+
+// initializeUI(): song type colors for the songTable and the clock
+void MainWindow::initializeSongTypeColors()
+{
+    // set initial colors for text in songTable, also used for shading the clock
+    patterColorString = prefsManager.GetpatterColorString();
+    singingColorString = prefsManager.GetsingingColorString();
+    calledColorString = prefsManager.GetcalledColorString();
+    extrasColorString = prefsManager.GetextrasColorString();
+
+    // Tell the clock what colors to use for session segments
+    ui->theSVGClock->setColorForType(NONE, QColor(Qt::red));
+    ui->theSVGClock->setColorForType(PATTER, QColor(patterColorString));
+    ui->theSVGClock->setColorForType(SINGING, QColor(singingColorString));
+    ui->theSVGClock->setColorForType(SINGING_CALLED, QColor(calledColorString));
+    ui->theSVGClock->setColorForType(XTRAS, QColor(extrasColorString));
+}
+
+// initializeUI(): the names that mark a song as singing, patter, extras or called
+void MainWindow::readSongTypeNames()
+{
+    // define type names (before reading in the music filenames!) ------------------
+    QString value;
+    value = prefsManager.GetMusicTypeSinging();
+    songTypeNamesForSinging = value.toLower().split(";", Qt::KeepEmptyParts);
+
+    value = prefsManager.GetMusicTypePatter();
+    songTypeNamesForPatter = value.toLower().split(";", Qt::KeepEmptyParts);
+
+    value = prefsManager.GetMusicTypeExtras();
+    songTypeNamesForExtras = value.toLower().split(';', Qt::KeepEmptyParts);
+
+    value = prefsManager.GetMusicTypeCalled();
+    songTypeNamesForCalled = value.toLower().split(';', Qt::KeepEmptyParts);
+
+    value = prefsManager.GetToggleSingingPatterSequence();
+    songTypeToggleList = value.toLower().split(';', Qt::KeepEmptyParts);
+}
+
+// initializeUI(): tip and break timer settings, for MainWindow and the clock
+void MainWindow::applyTipAndBreakTimerSettings()
+{
+    tipLengthTimerEnabled = prefsManager.GettipLengthTimerEnabled();  // save new settings in MainWindow, too
+    tipLength30secEnabled = prefsManager.GettipLength30secEnabled();
+    tipLengthTimerLength = prefsManager.GettipLengthTimerLength();
+    tipLengthAlarmAction = prefsManager.GettipLengthAlarmAction();
+
+    breakLengthTimerEnabled = prefsManager.GetbreakLengthTimerEnabled();
+    breakLengthTimerLength = prefsManager.GetbreakLengthTimerLength();
+    breakLengthAlarmAction = prefsManager.GetbreakLengthAlarmAction();
+
+    ui->theSVGClock->tipLengthTimerEnabled = tipLengthTimerEnabled;
+    ui->theSVGClock->tipLength30secEnabled = tipLength30secEnabled;
+#ifdef DEBUGCLOCK
+    ui->theSVGClock->tipLengthAlarmMinutes = 10; // FIX FIX FIX
+#else
+    ui->theSVGClock->tipLengthAlarmMinutes = tipLengthTimerLength;
+#endif
+    ui->theSVGClock->tipLengthAlarm = tipLengthAlarmAction;
+
+    ui->theSVGClock->breakLengthTimerEnabled = breakLengthTimerEnabled;
+#ifdef DEBUGCLOCK
+    ui->theSVGClock->breakLengthAlarmMinutes = 10; // FIX FIX FIX
+#else
+    ui->theSVGClock->breakLengthAlarmMinutes = breakLengthTimerLength;
+#endif
+}
+
+// ========================================================================================================
+// ========================================================================================================
+// General UI initialization
+void MainWindow::initializeUI() {
+    oldFocusWidget = nullptr;
+    trapKeypresses = true;
+    totalZoom = 0;
+    // cuesheet zoom accounting (#1682) must be valid before usePersistentFontSize() below, which
+    //   is the first thing to call applyCuesheetZoom()
+    cuesheetFontOffset = 0;
+    cuesheetAppliedZoom = 0;
+    // likewise for auto-scroll (#1724): loadCuesheetSettings() can run before the button is set
+    //   up further down, and effectiveAutoScroll() reads both of these
+    cuesheetAutoScrollState = -1;
+    autoScrollCuesheetsByDefault = prefsManager.Getenableautoscrolllyrics();
+    // darkmode = dark; // true if we're using the new dark UX
+    darkmode = true; // true if we're using the new dark UX
+
+    checkLockFile(); // warn, if some other copy of SquareDesk has database open
+
+    // Disable extra (Native Mac) tab bar
+#if defined(Q_OS_MAC)
+    macUtils.disableWindowTabbing();
+#endif
+
+    prefDialog = nullptr;      // no preferences dialog created yet
+
+    ui->setupUi(this);
+
+    // Manually connect the loop toggle button signal
+    connect(ui->loopToggleButton, &QToolButton::toggled, this, &MainWindow::on_loopToggleButton_toggled);
+
+    // The status bar has 4 parts (issue #1812): temporary messages on the left, the club centered,
+    //   then the SD level and dance (SD tab only) and the audio device on the right.  They all live in
+    //   one full-width permanent widget, which leaves QStatusBar no room to paint its own (plain text)
+    //   message, so showMessage()/clearMessage() keep working everywhere, and show up in our left label.
+    initializeStatusBar();
+
+    usePersistentFontSize(); // sets the font of the songTable, which is used by adjustFontSizes to scale other font sizes
+
+    // No song is loaded, so there is no document to name -- this is the one place a tagline earns
+    //   its keep, being what shows up on first launch and in screenshots.  "Caller's Workstation"
+    //   rather than a list of file formats: the unifying thing across music, cuesheets, sequences,
+    //   reference materials and Taminations is who it is for, so it won't go stale (issue #1740).
+    this->setWindowTitle(QString("SquareDesk - Square Dance Caller's Workstation"));
+
+    ui->menuFile->addSeparator();
+
+    QAction *aboutAct = new QAction(QIcon(), tr("&About SquareDesk..."), this);
+    aboutAct->setStatusTip(tr("SquareDesk Information"));
+    connect(aboutAct, SIGNAL(triggered()), this, SLOT(aboutBox()));
+    ui->menuFile->addAction(aboutAct);
+
+    initializeHotkeys();
 
 #if !defined(Q_OS_MAC)
     // disable this menu item for WIN and LINUX, until
@@ -450,60 +573,11 @@ void MainWindow::initializeUI() {
 
 //#define DISABLEFILEWATCHER 1
 #ifndef DISABLEFILEWATCHER
-    // Only pay the cost of registering all the watch paths (~300ms on a large library)
-    // if the FileWatcher is actually enabled ("Rescan Music Directory when new songs are
-    // added" in Preferences > Experimental). If the user enables it later, the paths get
-    // registered at that time (see the Preferences handling). (Issue #1669)
-    if (prefsManager.GetenableNewFileWatcher()) {
-        initializeMusicRootWatcher();
-    }
-
-    fileWatcherTimer = new QTimer();            // Retriggerable timer for file watcher events
-    QObject::connect(fileWatcherTimer, SIGNAL(timeout()), this, SLOT(fileWatcherTriggered())); // this calls musicRootModified again (one last time!)
-
-    fileWatcherDisabledTimer = new QTimer();    // 5 sec timer for working around the Venture extended attribute problem
-    QObject::connect(fileWatcherDisabledTimer, SIGNAL(timeout()), this, SLOT(fileWatcherDisabledTriggered())); // this calls musicRootModified again (one last time!)
-
-#ifdef DEBUG_LIGHT_MODE
-    QString qssDir = qApp->applicationDirPath() + "/../Resources";
-    // qDebug() << "WATCHING: " << qssDir;
-    lightModeWatcher.addPath(qssDir); // watch for add/deletes for light mode QSS file changing
-
-    QObject::connect(&lightModeWatcher, SIGNAL(directoryChanged(QString)),
-                     this, SLOT(themesFileModified()));
+    initializeFileWatchers();
 
 #endif
 
-    playlistSlotWatcherTimer = new QTimer();            // Retriggerable timer for slot watcher events
-    QObject::connect(playlistSlotWatcherTimer, SIGNAL(timeout()),
-                     this, SLOT(playlistSlotWatcherTriggered()));
-
-    // make sure that the "downloaded" directory exists, so that when we sync up with the Cloud,
-    //   it will cause a rescan of the songTable and dropdown
-
-    // QDir dir(musicRootPath + "/lyrics/downloaded");
-    // if (!dir.exists()) {
-    //     dir.mkpath(".");
-    // }
-
-    // ---------------------------------------
-//    qDebug() << "Dirs 1:" << musicRootWatcher.directories();
-//    qDebug() << "Dirs 2:" << lyricsWatcher.directories();
-
-#endif
-
-    // set initial colors for text in songTable, also used for shading the clock
-    patterColorString = prefsManager.GetpatterColorString();
-    singingColorString = prefsManager.GetsingingColorString();
-    calledColorString = prefsManager.GetcalledColorString();
-    extrasColorString = prefsManager.GetextrasColorString();
-
-    // Tell the clock what colors to use for session segments
-    ui->theSVGClock->setColorForType(NONE, QColor(Qt::red));
-    ui->theSVGClock->setColorForType(PATTER, QColor(patterColorString));
-    ui->theSVGClock->setColorForType(SINGING, QColor(singingColorString));
-    ui->theSVGClock->setColorForType(SINGING_CALLED, QColor(calledColorString));
-    ui->theSVGClock->setColorForType(XTRAS, QColor(extrasColorString));
+    initializeSongTypeColors();
     // ----------------------------------------------
     // Save the new settings for experimental break and patter timers --------
     tipLengthTimerEnabled = prefsManager.GettipLengthTimerEnabled();
@@ -523,22 +597,7 @@ void MainWindow::initializeUI() {
 
     SetAnimationSpeed(static_cast<AnimationSpeed>(prefsManager.GetAnimationSpeed()));
 
-    // define type names (before reading in the music filenames!) ------------------
-    QString value;
-    value = prefsManager.GetMusicTypeSinging();
-    songTypeNamesForSinging = value.toLower().split(";", Qt::KeepEmptyParts);
-
-    value = prefsManager.GetMusicTypePatter();
-    songTypeNamesForPatter = value.toLower().split(";", Qt::KeepEmptyParts);
-
-    value = prefsManager.GetMusicTypeExtras();
-    songTypeNamesForExtras = value.toLower().split(';', Qt::KeepEmptyParts);
-
-    value = prefsManager.GetMusicTypeCalled();
-    songTypeNamesForCalled = value.toLower().split(';', Qt::KeepEmptyParts);
-
-    value = prefsManager.GetToggleSingingPatterSequence();
-    songTypeToggleList = value.toLower().split(';', Qt::KeepEmptyParts);
+    readSongTypeNames();
 
     loadChoreographyList();
 
@@ -562,30 +621,7 @@ void MainWindow::initializeUI() {
     // The window geometry is now restored from saved settings in main.cpp via restoreGeometry()
     // This allows proper persistence of user-selected window sizes
 
-    tipLengthTimerEnabled = prefsManager.GettipLengthTimerEnabled();  // save new settings in MainWindow, too
-    tipLength30secEnabled = prefsManager.GettipLength30secEnabled();
-    tipLengthTimerLength = prefsManager.GettipLengthTimerLength();
-    tipLengthAlarmAction = prefsManager.GettipLengthAlarmAction();
-
-    breakLengthTimerEnabled = prefsManager.GetbreakLengthTimerEnabled();
-    breakLengthTimerLength = prefsManager.GetbreakLengthTimerLength();
-    breakLengthAlarmAction = prefsManager.GetbreakLengthAlarmAction();
-
-    ui->theSVGClock->tipLengthTimerEnabled = tipLengthTimerEnabled;
-    ui->theSVGClock->tipLength30secEnabled = tipLength30secEnabled;
-#ifdef DEBUGCLOCK
-    ui->theSVGClock->tipLengthAlarmMinutes = 10; // FIX FIX FIX
-#else
-    ui->theSVGClock->tipLengthAlarmMinutes = tipLengthTimerLength;
-#endif
-    ui->theSVGClock->tipLengthAlarm = tipLengthAlarmAction;
-
-    ui->theSVGClock->breakLengthTimerEnabled = breakLengthTimerEnabled;
-#ifdef DEBUGCLOCK
-    ui->theSVGClock->breakLengthAlarmMinutes = 10; // FIX FIX FIX
-#else
-    ui->theSVGClock->breakLengthAlarmMinutes = breakLengthTimerLength;
-#endif
+    applyTipAndBreakTimerSettings();
 
     ui->warningLabelCuesheet->setText("");
     ui->warningLabelSD->setText("");

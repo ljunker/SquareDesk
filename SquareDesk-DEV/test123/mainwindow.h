@@ -1184,7 +1184,7 @@ private:
     QString loadLyrics(QString MP3FileName);
     static bool isEmbeddedLyricsCuesheet(const QString &cuesheetFilename); // lyrics inside the song file itself
     int lyricsTabNumber;
-    bool hasLyrics;
+    bool hasLyrics = false;
     bool cuesheetIsPeekedFromNextSong; // true when the cuesheet shown belongs to the NEXT song, not this one
     QStringList patterOwnCuesheets;    // the loaded patter's OWN dropdown entries, listed after the peeked ones (issue #1808)
     QString txtToHTMLlyrics(QString text, QString filePathname);
@@ -1303,7 +1303,7 @@ private:
     // ============================================================================
     // MUSIC LIBRARY & FILE MANAGEMENT
     // ============================================================================
-    bool songLoaded;
+    bool songLoaded = false;
     bool fileModified;
     bool lyricsForDifferentSong;
     QString mp3ForDifferentCuesheet;
@@ -1744,7 +1744,7 @@ private: // SD Engine Implementation
     // ============================================================================
     // UI THEME & APPEARANCE
     // ============================================================================
-    bool lastFlashcall;
+    bool lastFlashcall = false;
     QIcon *stopIcon;
     QIcon *playIcon;
     QIcon *pauseIcon;
@@ -1778,7 +1778,7 @@ private: // SD Engine Implementation
     void resetLoudMax();
     void setLoudMaxFromPersistedSettings(QString s);
     void updateFXButtonLED(bool active);
-    bool currentFXButtonLEDState;
+    bool currentFXButtonLEDState = false;
 #endif
 };
 

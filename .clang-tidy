@@ -1,0 +1,31 @@
+# clang-tidy settings for SquareDesk's own code (issue #9).
+#
+#   A small, low-noise set: likely bugs, and two modernizations that catch real mistakes
+#   (a missing override; 0 or NULL where a pointer is meant).  The noisy checks of these
+#   groups are turned off below.  CI runs clang-tidy on the files a pull request changes and
+#   reports what it finds, without failing the build (yet).
+#
+#   Run it locally from a build directory that has compile_commands.json, e.g.:
+#       run-clang-tidy -p <build dir> 'test123/.*\.cpp$'
+Checks: >
+  -*,
+  bugprone-*,
+  -bugprone-easily-swappable-parameters,
+  -bugprone-narrowing-conversions,
+  -bugprone-implicit-widening-of-multiplication-result,
+  -bugprone-integer-division,
+  -bugprone-branch-clone,
+  -bugprone-reserved-identifier,
+  -bugprone-macro-parentheses,
+  -bugprone-suspicious-include,
+  -bugprone-switch-missing-default-case,
+  -bugprone-unchecked-optional-access,
+  performance-*,
+  -performance-unnecessary-value-param,
+  -performance-enum-size,
+  -performance-avoid-endl,
+  modernize-use-override,
+  modernize-use-nullptr
+WarningsAsErrors: ''
+HeaderFilterRegex: '.*/SquareDesk-DEV/test123/[^/]*\.h$'
+FormatStyle: file

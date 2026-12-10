@@ -95,7 +95,7 @@ void MainWindow::initialize_internal_sd_tab()
 
     ui->lineEditSDInput->setMainWindow(this);
 
-    sdLastLineWasResolve = false;
+    sdOutput->clearPendingResolve();
     static QAction *danceProgramActionsStatic[] = {
         ui->actionSDDanceProgramMainstream,
         ui->actionSDDanceProgramPlus,

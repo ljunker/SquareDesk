@@ -295,6 +295,10 @@ OBJECTIVE_SOURCES += \
     macUtils.mm \
     mainwindow_applemusic.mm
 
+!macx {
+SOURCES += mainwindow_applemusic_other.cpp
+}
+
 !contains(DEFINES, USE_QWEBENGINE) {
 OBJECTIVE_SOURCES += sdwebview.mm
 }

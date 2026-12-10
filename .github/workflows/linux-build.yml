@@ -132,7 +132,9 @@ jobs:
       - name: Build
         env:
           KFR_PREFIX: ${{ runner.temp }}/kfr
-        run: bear --output "$BUILD_DIR/compile_commands.json" -- SquareDesk-DEV/ci/build-linux.sh "$BUILD_DIR"
+        run: |
+          mkdir -p "$BUILD_DIR"
+          bear --output "$BUILD_DIR/compile_commands.json" -- SquareDesk-DEV/ci/build-linux.sh "$BUILD_DIR"
 
       - name: Smoke test (start without a display, run 20s)
         run: SquareDesk-DEV/ci/smoke-test.sh "$BUILD_DIR/test123/SquareDesk" 20

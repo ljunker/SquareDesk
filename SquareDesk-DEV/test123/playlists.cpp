@@ -39,6 +39,7 @@
 #include "playlistnumberdelegate.h"
 #include "songtitlelabel.h"
 #include "playlist_constants.h"
+#include "playlistcsv.h"
 #include "playlistexport.h"
 #include "playlistprinter.h"
 #include "mytreewidget.h"
@@ -66,68 +67,9 @@ extern QString getTitleColTitle(MyTableWidget *songTable, int row);
 
 extern flexible_audio *cBass;  // make this accessible to PreferencesDialog
 
-// CSV parsing (used only here) -----------------------------------------
-// Adapted from: https://github.com/hnaohiro/qt-csv/blob/master/csv.cpp
 QStringList MainWindow::parseCSV(const QString &string)
 {
-    enum State {Normal, Quote} state = Normal;
-    QStringList fields;
-    QString value;
-
-    for (int i = 0; i < string.size(); i++)
-    {
-        QChar current = string.at(i);
-
-        // Normal state
-        if (state == Normal)
-        {
-            // Comma
-            if (current == ',' || current == ';') // semicolon may be used in non-en_us locales
-            {
-                // Save field
-                fields.append(value);
-                value.clear();
-            }
-
-            // Double-quote
-            else if (current == '"')
-                state = Quote;
-
-            // Other character
-            else
-                value += current;
-        }
-
-        // In-quote state
-        else if (state == Quote)
-        {
-            // Another double-quote
-            if (current == '"')
-            {
-                if (i+1 < string.size())
-                {
-                    QChar next = string.at(i+1);
-
-                    // A double double-quote?
-                    if (next == '"')
-                    {
-                        value += '"';
-                        i++;
-                    }
-                    else
-                        state = Normal;
-                }
-            }
-
-            // Other character
-            else
-                value += current;
-        }
-    }
-    if (!value.isEmpty())
-        fields.append(value);
-
-    return fields;
+    return parseCsvLine(string);
 }
 
 // ----------------------------------------------------------------------

@@ -39,6 +39,8 @@
 
 #include <QString>
 
+#include "common_enums.h"
+
 // Some real record labels contain dashes: "4-Bar-B", "Circle-D", "Jay-Bar-Kay".  Every label
 //   regex here treats a dash as a separator, so those names have to be hidden behind a
 //   dash-free stand-in for the duration of the match and put back afterwards.
@@ -79,5 +81,19 @@ private:
 //   pointed us at: they said this field holds the label, so show it rather than discarding it.
 bool parseLabelFieldIntoParts(const QString &s,
                               QString &label, QString &labelnum, QString &labelnum_extra);
+
+// Splits an audio filename (complete base name, no folder, no extension) into its parts:
+//   "RIV 307 - Going to Ceili"          -> label "RIV", labelnum "307", title "Going to Ceili"
+//   "Play It Cool - BS 2534a"           -> label "BS",  labelnum "2534a", title "Play It Cool"
+//   "SIR 705b - Papa Was A Rollin Stone (Instrumental)"
+//                                       -> label "SIR", labelnum "705", labelnum_extra "b"
+//
+// songFilenameFormat is Preferences > Music > "Music file name format": label first, title
+//   first, or a best guess.  shortTitle is the title without any extra part that a rule adds.
+//
+// Returns false when no rule matched; then label is empty and title is the whole input.
+bool breakFilenameIntoParts(const QString &s, SongFilenameMatchingType songFilenameFormat,
+                            QString &label, QString &labelnum, QString &labelnum_extra,
+                            QString &title, QString &shortTitle);
 
 #endif // LABELPARSER_H

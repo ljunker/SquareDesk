@@ -37,6 +37,7 @@
 #include "utility.h"
 #include "playlistnumberdelegate.h"
 #include "playlist_constants.h"
+#include "playlistcsv.h"
 #include "playlistprinter.h"
 #include <algorithm>
 #include <functional>
@@ -51,8 +52,7 @@
 // ========================
 // Shared CSV row writer, used by saveSlotAsPlaylist, saveSlotNow, and saveSlotAsTemplate
 void MainWindow::writePlaylistRowsToStream(QTextStream &stream, QTableWidget *theTableWidget) {
-    stream << CSV_HEADER_STRING << ENDL;  // NOTE: This is a RELATIVE PATH, and "relpath" is used to detect that.
-
+    QList<PlaylistCsvRow> rows;
     for (int i = 0; i < theTableWidget->rowCount(); i++) {
         // A row with no PATH item is not a song, so there's nothing to write out for it.  This should
         //   never happen, but saving a playlist must never be able to take the app down (issue #1701).
@@ -63,15 +63,15 @@ void MainWindow::writePlaylistRowsToStream(QTextStream &stream, QTableWidget *th
         }
 
         QString path = pathItem->text();
-        path = path.replace(musicRootPath,"").replace("\"","\"\""); // if path contains a QUOTE, it needs to be changed to DOUBLE QUOTE in CSV
+        path = path.replace(musicRootPath,"");  // relative path
 
         QTableWidgetItem *pitchItem = theTableWidget->item(i, COLUMN_PITCH);
         QTableWidgetItem *tempoItem = theTableWidget->item(i, COLUMN_TEMPO);
         QString pitch = (pitchItem == nullptr ? "0" : pitchItem->text()); // "0" is the same default the CSV loader uses
         QString tempo = (tempoItem == nullptr ? "0" : tempoItem->text());
-        // qDebug() << path + "," + pitch + "," + tempo;
-        stream << "\"" + path + "\"," + pitch + "," + tempo << ENDL; // relative path with quotes, then pitch then tempo (% or bpm)
+        rows.append({path, pitch, tempo});
     }
+    writePlaylistCsv(stream, rows);
 }
 
 // ========================

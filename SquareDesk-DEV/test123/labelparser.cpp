@@ -135,53 +135,50 @@ struct FilenameMatchers {
 static struct FilenameMatchers *getFilenameMatchersForType(enum SongFilenameMatchingType songFilenameFormat)
 {
     static struct FilenameMatchers best_guess_matches[] = {
-        { QRegularExpression("^([A-Za-z]{1,9})[\\- ]?(\\d{3,5}[A-Za-z]{0,3})\\s*-\\s*(.*[^0-9]\\d{1,2})$"), 3, 1, 2, -1, -1}, // e.g. "ARROW 946 - Studio 54.mp3"
-                                                                                                            // ambiguity breaker: LABEL + 3-5 digit number on the left,
-                                                                                                            //   title ending in a 1-2 digit number on the right (numbers
-                                                                                                            //   in titles are short; label numbers are 3+ digits)
-        { QRegularExpression("^(.*) - ([A-Za-z]{1,9})[\\- ]?([0-9]{1,5}[A-Za-z]{0,3})$"), 1, 2, 3, -1, -1}, // e.g. "Play It Cool - BS 2534a.mp3"
-                                                                                                            // e.g. "Strings Galore - Chaparral 117b.mp3"
-        { QRegularExpression("^([Oo][Gg][Rr][Mm][Pp]3\\s*\\d{1,5})\\s*-\\s*(.*)$"), 2, 1, -1, -1, -1 },    // e.g. "OGRMP3 04 - Addam's Family.mp3"
-        { QRegularExpression("^(4-[Bb][Aa][Rr]-[Bb]\\s*\\d{1,5})\\s*-\\s*(.*)$"), 2, 1, -1, -1, -1 },    // e.g. "4-bar-b 123 - Chicken Plucker"
-        { QRegularExpression("^(.*) - ([A-Za-z]+[\\- ]\\d+)( *-?[VMA-C]|\\-\\d+)?$"), 1, 2, -1, 3, -1 },
-        { QRegularExpression("^([A-Za-z]+[\\- ]\\d+)(-?[VvMA-C]?) - (.*)$"), 3, 1, -1, 2, -1 },
-        { QRegularExpression("^([A-Za-z]+ ?\\d+)([MVmv]?)[ -]+(.*)$/"), 3, 1, -1, 2, -1 },
-        { QRegularExpression("^([A-Za-z]?[0-9][A-Z]+[\\- ]?\\d+)([MVmv]?)[ -]+(.*)$"), 3, 1, -1, 2, -1 },
-        { QRegularExpression("^(.*) - ([A-Za-z]{1,5}+)[\\- ](\\d+)( .*)?$"), 1, 2, 3, -1, 4 },
-        { QRegularExpression("^([A-Za-z]+ ?\\d+)([ABab])?[ -]+(.*)$/"), 3, 1, -1, 2, -1 },
-        { QRegularExpression("^([A-Za-z]+\\-\\d+)\\-(.*)/"), 2, 1, -1, -1, -1 },
-//    { QRegularExpression("^(\\d+) - (.*)$"), 2, -1, -1, -1, -1 },         // first -1 prematurely ended the search (typo?)
-//    { QRegularExpression("^(\\d+\\.)(.*)$"), 2, -1, -1, -1, -1 },         // first -1 prematurely ended the search (typo?)
-        { QRegularExpression("^(\\d+)\\s*-\\s*(.*)$"), 2, 1, -1, -1, -1 },  // e.g. "123 - Chicken Plucker"
-        { QRegularExpression("^(\\d+\\.)(.*)$"), 2, 1, -1, -1, -1 },            // e.g. "123.Chicken Plucker"
-//        { QRegularExpression("^(.*?) - (.*)$"), 2, 1, -1, -1, -1 },           // ? is a non-greedy match (So that "A - B - C", first group only matches "A")
-        { QRegularExpression("^([A-Za-z]{1,5}+[\\- ]*\\d+[A-Za-z]*)\\s*-\\s*(.*)$"), 2, 1, -1, -1, -1 }, // e.g. "ABC 123-Chicken Plucker"
-        { QRegularExpression("^([A-Za-z]{1,5}+[\\- ]*\\d+[A-Za-z0-9]*)\\s*-\\s*(.*)$"), 2, 1, -1, -1, -1 }, // e.g. "ABC 123h1-Chicken Plucker"
-        { QRegularExpression("^([A-Za-z0-9]{1,5}+)\\s*(\\d+)([A-Za-z]{1,2})?\\s*-\\s*(.*?)\\s*(\\(.*\\))?$"), 4, 1, 2, 3, 5 }, // SIR 705b - Papa Was A Rollin Stone (Instrumental).mp3
-        { QRegularExpression("^([A-Za-z0-9]{1,5}+)\\s*-\\s*(.*)$"), 2, 1, -1, -1, -1 },    // e.g. "POP - Chicken Plucker" (if it has a dash but fails all other tests,
-        { QRegularExpression("^(.*?)\\s*\\-\\s*([A-Za-z]{1,5})(\\d{1,5})\\s*(\\(.*\\))?$"), 1, 2, 3, -1, 4 },    // e.g. "A Summer Song - CHIC3002 (female vocals)
-        { QRegularExpression("^(.*?)\\s*\\-\\s*([A-Za-z]{1,7}|4-[Bb][Aa][Rr]-[Bb])-(\\d{1,5})(\\-?([ABab]))?$"), 1, 2, 3, 5, -1 },    // e.g. "Paper Doll - Windsor-4936B"
-        { QRegularExpression("^(.*?)\\s*\\-\\s*([A-Za-z]{1,7}|4-[Bb][Aa][Rr]-[Bb]) (\\d{1,5})(\\-?([ABab]))?$"), 1, 2, 3, 5, -1 },    // e.g. "Paper Doll - Windsor 4936B"
-        { QRegularExpression("^(.*)\\s*\\-\\s*([A-Za-z ]+)\\s*([0-9]{1,5}[A-Za-z]{0,3})$"), 1, 2, 3, -1, -1}, // e.g. "Streets of London - New Beat 203a.mp3"
+        {QRegularExpression("^([A-Za-z]{1,9})[\\- ]?(\\d{3,5}[A-Za-z]{0,3})\\s*-\\s*(.*[^0-9]\\d{1,2})$"), 3, 1, 2, -1, -1}, // e.g. "ARROW 946 - Studio 54.mp3"
+        // ambiguity breaker: LABEL + 3-5 digit number on the left,
+        //   title ending in a 1-2 digit number on the right (numbers
+        //   in titles are short; label numbers are 3+ digits)
+        {QRegularExpression("^(.*) - ([A-Za-z]{1,9})[\\- ]?([0-9]{1,5}[A-Za-z]{0,3})$"), 1, 2, 3, -1, -1}, // e.g. "Play It Cool - BS 2534a.mp3"
+        // e.g. "Strings Galore - Chaparral 117b.mp3"
+        {QRegularExpression("^([Oo][Gg][Rr][Mm][Pp]3\\s*\\d{1,5})\\s*-\\s*(.*)$"), 2, 1, -1, -1, -1}, // e.g. "OGRMP3 04 - Addam's Family.mp3"
+        {QRegularExpression("^(4-[Bb][Aa][Rr]-[Bb]\\s*\\d{1,5})\\s*-\\s*(.*)$"), 2, 1, -1, -1, -1}, // e.g. "4-bar-b 123 - Chicken Plucker"
+        {QRegularExpression("^(.*) - ([A-Za-z]+[\\- ]\\d+)( *-?[VMA-C]|\\-\\d+)?$"), 1, 2, -1, 3, -1},
+        {QRegularExpression("^([A-Za-z]+[\\- ]\\d+)(-?[VvMA-C]?) - (.*)$"), 3, 1, -1, 2, -1},
+        {QRegularExpression("^([A-Za-z]+ ?\\d+)([MVmv]?)[ -]+(.*)$/"), 3, 1, -1, 2, -1},
+        {QRegularExpression("^([A-Za-z]?[0-9][A-Z]+[\\- ]?\\d+)([MVmv]?)[ -]+(.*)$"), 3, 1, -1, 2, -1},
+        {QRegularExpression("^(.*) - ([A-Za-z]{1,5}+)[\\- ](\\d+)( .*)?$"), 1, 2, 3, -1, 4},
+        {QRegularExpression("^([A-Za-z]+ ?\\d+)([ABab])?[ -]+(.*)$/"), 3, 1, -1, 2, -1},
+        {QRegularExpression("^([A-Za-z]+\\-\\d+)\\-(.*)/"), 2, 1, -1, -1, -1},
+        //    { QRegularExpression("^(\\d+) - (.*)$"), 2, -1, -1, -1, -1 },         // first -1 prematurely ended the search (typo?)
+        //    { QRegularExpression("^(\\d+\\.)(.*)$"), 2, -1, -1, -1, -1 },         // first -1 prematurely ended the search (typo?)
+        {QRegularExpression("^(\\d+)\\s*-\\s*(.*)$"), 2, 1, -1, -1, -1}, // e.g. "123 - Chicken Plucker"
+        {QRegularExpression("^(\\d+\\.)(.*)$"), 2, 1, -1, -1, -1}, // e.g. "123.Chicken Plucker"
+        //        { QRegularExpression("^(.*?) - (.*)$"), 2, 1, -1, -1, -1 },           // ? is a non-greedy match (So that "A - B - C", first group only matches "A")
+        {QRegularExpression("^([A-Za-z]{1,5}+[\\- ]*\\d+[A-Za-z]*)\\s*-\\s*(.*)$"), 2, 1, -1, -1, -1}, // e.g. "ABC 123-Chicken Plucker"
+        {QRegularExpression("^([A-Za-z]{1,5}+[\\- ]*\\d+[A-Za-z0-9]*)\\s*-\\s*(.*)$"), 2, 1, -1, -1, -1}, // e.g. "ABC 123h1-Chicken Plucker"
+        {QRegularExpression("^([A-Za-z0-9]{1,5}+)\\s*(\\d+)([A-Za-z]{1,2})?\\s*-\\s*(.*?)\\s*(\\(.*\\))?$"), 4, 1, 2, 3, 5}, // SIR 705b - Papa Was A Rollin Stone (Instrumental).mp3
+        {QRegularExpression("^([A-Za-z0-9]{1,5}+)\\s*-\\s*(.*)$"), 2, 1, -1, -1, -1}, // e.g. "POP - Chicken Plucker" (if it has a dash but fails all other tests,
+        {QRegularExpression("^(.*?)\\s*\\-\\s*([A-Za-z]{1,5})(\\d{1,5})\\s*(\\(.*\\))?$"), 1, 2, 3, -1, 4}, // e.g. "A Summer Song - CHIC3002 (female vocals)
+        {QRegularExpression("^(.*?)\\s*\\-\\s*([A-Za-z]{1,7}|4-[Bb][Aa][Rr]-[Bb])-(\\d{1,5})(\\-?([ABab]))?$"), 1, 2, 3, 5, -1}, // e.g. "Paper Doll - Windsor-4936B"
+        {QRegularExpression("^(.*?)\\s*\\-\\s*([A-Za-z]{1,7}|4-[Bb][Aa][Rr]-[Bb]) (\\d{1,5})(\\-?([ABab]))?$"), 1, 2, 3, 5, -1}, // e.g. "Paper Doll - Windsor 4936B"
+        {QRegularExpression("^(.*)\\s*\\-\\s*([A-Za-z ]+)\\s*([0-9]{1,5}[A-Za-z]{0,3})$"), 1, 2, 3, -1, -1}, // e.g. "Streets of London - New Beat 203a.mp3"
 
-        { QRegularExpression(), -1, -1, -1, -1, -1 }
-    };
+        {QRegularExpression(), -1, -1, -1, -1, -1}};
     static struct FilenameMatchers label_first_matches[] = {
-        { QRegularExpression("^(.*)\\s*-\\s*(.*)$"), 2, 1, -1, -1, -1 },    // e.g. "ABC123X - Chicken Plucker"
-        { QRegularExpression(), -1, -1, -1, -1, -1 }
-    };
+        {QRegularExpression("^(.*)\\s*-\\s*(.*)$"), 2, 1, -1, -1, -1}, // e.g. "ABC123X - Chicken Plucker"
+        {QRegularExpression(), -1, -1, -1, -1, -1}};
     static struct FilenameMatchers filename_first_matches[] = {
-        { QRegularExpression("^(.*)\\s*-\\s*(.*)$"), 1, 2, -1, -1, -1 },    // e.g. "Chicken Plucker - ABC123X"
-        { QRegularExpression(), -1, -1, -1, -1, -1 }
-    };
+        {QRegularExpression("^(.*)\\s*-\\s*(.*)$"), 1, 2, -1, -1, -1}, // e.g. "Chicken Plucker - ABC123X"
+        {QRegularExpression(), -1, -1, -1, -1, -1}};
 
     switch (songFilenameFormat) {
-        case SongFilenameNameDashLabel :
+        case SongFilenameNameDashLabel:
             return filename_first_matches;
-        case SongFilenameBestGuess :
+        case SongFilenameBestGuess:
             return best_guess_matches;
-        case SongFilenameLabelDashName :
-//        default:  // all the cases are covered already (default is not needed here)
+        case SongFilenameLabelDashName:
+            //        default:  // all the cases are covered already (default is not needed here)
             return label_first_matches;
     }
     // Shut up the warnings, all the returns happen in the switch above
@@ -206,8 +203,7 @@ bool breakFilenameIntoParts(const QString &s, SongFilenameMatchingType songFilen
     QString s2 = dashMask.apply(s);
 
     for (match_num = 0;
-         matches[match_num].label_match >= 0
-             && matches[match_num].title_match >= 0;
+         matches[match_num].label_match >= 0 && matches[match_num].title_match >= 0;
          ++match_num) {
         QRegularExpressionMatch match = matches[match_num].regex.match(s2);
         if (match.hasMatch()) {
@@ -225,17 +221,15 @@ bool breakFilenameIntoParts(const QString &s, SongFilenameMatchingType songFilen
             if (matches[match_num].additional_label_match >= 0) {
                 labelnum_extra = match.captured(matches[match_num].additional_label_match);
             }
-            if (matches[match_num].additional_title_match >= 0
-                && !match.captured(matches[match_num].additional_title_match).isEmpty()) {
+            if (matches[match_num].additional_title_match >= 0 && !match.captured(matches[match_num].additional_title_match).isEmpty()) {
                 title += " " + match.captured(matches[match_num].additional_title_match);
             }
             break;
         } else {
-//                qDebug() << s << "didn't match" << matches[match_num].regex;
+            //                qDebug() << s << "didn't match" << matches[match_num].regex;
         }
     }
-    if (!(matches[match_num].label_match >= 0
-          && matches[match_num].title_match >= 0)) {
+    if (!(matches[match_num].label_match >= 0 && matches[match_num].title_match >= 0)) {
         label = "";
         title = s;
         foundParts = false;
@@ -256,8 +250,7 @@ bool breakFilenameIntoParts(const QString &s, SongFilenameMatchingType songFilen
             if (labelnum_extra.length() == 0)
             {
                 labelnum_extra = match.captured(3);
-            }
-            else
+            } else
             {
                 labelnum = labelnum + match.captured(3);
             }

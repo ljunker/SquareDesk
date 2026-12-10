@@ -31,7 +31,8 @@
 // Adapted from: https://github.com/hnaohiro/qt-csv/blob/master/csv.cpp
 QStringList parseCsvLine(const QString &string)
 {
-    enum State {Normal, Quote} state = Normal;
+    enum State { Normal,
+                 Quote } state = Normal;
     QStringList fields;
     QString value;
 
@@ -65,17 +66,16 @@ QStringList parseCsvLine(const QString &string)
             // Another double-quote
             if (current == '"')
             {
-                if (i+1 < string.size())
+                if (i + 1 < string.size())
                 {
-                    QChar next = string.at(i+1);
+                    QChar next = string.at(i + 1);
 
                     // A double double-quote?
                     if (next == '"')
                     {
                         value += '"';
                         i++;
-                    }
-                    else
+                    } else
                         state = Normal;
                 }
             }
@@ -94,13 +94,13 @@ QStringList parseCsvLine(const QString &string)
 QString playlistCsvLine(const PlaylistCsvRow &row)
 {
     QString path = row.path;
-    path.replace("\"", "\"\"");  // a QUOTE in the path becomes a DOUBLE QUOTE in CSV
+    path.replace("\"", "\"\""); // a QUOTE in the path becomes a DOUBLE QUOTE in CSV
     return "\"" + path + "\"," + row.pitch + "," + row.tempo;
 }
 
 void writePlaylistCsv(QTextStream &out, const QList<PlaylistCsvRow> &rows)
 {
-    out << CSV_HEADER_STRING << Qt::endl;  // NOTE: This is a RELATIVE PATH, and "relpath" is used to detect that.
+    out << CSV_HEADER_STRING << Qt::endl; // NOTE: This is a RELATIVE PATH, and "relpath" is used to detect that.
     for (const PlaylistCsvRow &row : rows) {
         out << playlistCsvLine(row) << Qt::endl;
     }
@@ -109,7 +109,7 @@ void writePlaylistCsv(QTextStream &out, const QList<PlaylistCsvRow> &rows)
 QList<PlaylistCsvRow> readPlaylistCsv(QTextStream &in)
 {
     QList<PlaylistCsvRow> rows;
-    in.readLine();  // the header, should be "relpath,pitch,tempo"
+    in.readLine(); // the header, should be "relpath,pitch,tempo"
     while (!in.atEnd()) {
         const QString line = in.readLine();
         if (line.isEmpty()) {
@@ -117,7 +117,7 @@ QList<PlaylistCsvRow> readPlaylistCsv(QTextStream &in)
         }
         const QStringList fields = parseCsvLine(line);
         if (fields.length() != 3) {
-            continue;  // skip lines that don't have exactly 3 fields
+            continue; // skip lines that don't have exactly 3 fields
         }
         rows.append({fields[0], fields[1], fields[2]});
     }

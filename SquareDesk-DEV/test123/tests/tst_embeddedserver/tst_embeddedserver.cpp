@@ -13,7 +13,7 @@ namespace {
 
 struct Reply {
     int status = 0;
-    QMap<QByteArray, QByteArray> headers;  // lower-case names
+    QMap<QByteArray, QByteArray> headers; // lower-case names
     QByteArray body;
 };
 
@@ -99,7 +99,7 @@ private slots:
 
 private:
     QTemporaryDir m_root;
-    QTemporaryDir m_sibling;  // outside the web root
+    QTemporaryDir m_sibling; // outside the web root
     EmbeddedServer *m_server = nullptr;
     quint16 m_port = 0;
     QByteArray host() const { return "localhost:" + QByteArray::number(m_port); }

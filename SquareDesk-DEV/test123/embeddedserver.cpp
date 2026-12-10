@@ -323,7 +323,7 @@ QHttpServerResponse EmbeddedServer::serveFile(const QString &filePath)
     //   this server, so it needs no CORS.  Sending "Access-Control-Allow-Origin: *" would let any
     //   web page open in the user's browser read our responses.
     headers.append("X-Content-Type-Options", "nosniff");
-    
+
     response.setHeaders(headers);
     
     return response;
@@ -375,7 +375,5 @@ bool EmbeddedServer::isAllowedHost(const QByteArray &host) const
     }
     const QByteArray port = QByteArray::number(m_port);
     const QByteArray h = host.trimmed().toLower();
-    return h == "localhost:" + port
-        || h == "127.0.0.1:" + port
-        || h == "[::1]:" + port;
+    return h == "localhost:" + port || h == "127.0.0.1:" + port || h == "[::1]:" + port;
 }

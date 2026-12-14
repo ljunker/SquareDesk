@@ -10,7 +10,7 @@ SquareDesk is a modern cross-platform application for Western Square Dance calle
 
 ### Prerequisites
 - **macOS**: Qt 6 (latest), Xcode (latest), macOS Big Sur or later
-- **Linux**: Qt 6, build-essential, cmake, various dev packages (see `Linux.md`)
+- **Linux**: Qt 6.8, build-essential, cmake, JUCE and various dev packages (see `Linux.md` and `.github/workflows/linux-build.yml`)
 
 ### Essential Build Commands
 
@@ -29,13 +29,9 @@ make -j
 # Configure project for desired architecture (ARM/x86)
 # Build with Cmd+B or run with Cmd+R
 
-# Linux build
-cd SquareDesk-DEV
-qmake SquareDesk.pro
-make
-cd third_party/sdlib && qmake && make
-cd ../../test123 && make
-./SquareDesk
+# Linux build (see Linux.md; the same script runs in .github/workflows/linux-build.yml)
+SquareDesk-DEV/ci/build-linux.sh ../build-squaredesk
+../build-squaredesk/test123/SquareDesk
 ```
 
 ### Platform-Specific Build Notes

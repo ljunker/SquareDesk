@@ -1,115 +1,74 @@
-WARNING: This document is incomplete, I still need to wipe a machine
-and verify that from a clean install of some distribution, we can get
-a working build.
+# Building SquareDesk on Linux
 
-Continuous integration: `.github/workflows/linux-build.yml` builds and links
-SquareDesk on Ubuntu 24.04 with Qt 6.8 on each push and pull request, starts it
-once without a display as a smoke test, and runs the unit tests in
-`SquareDesk-DEV/test123/tests`. The build is `SquareDesk-DEV/ci/build-linux.sh`,
-which also works by hand (`ci/build-linux.sh <build dir>`), and the workflow is
-the most up-to-date list of the packages it needs. JUCE goes in
-`/usr/share/juce/modules` (a symlink to a JUCE checkout is enough), because that
-is the path in the Projucer-generated Linux makefile for libJUCEstatic. Note
-that Ubuntu's own Qt packages (6.4) are too old: SquareDesk uses Qt 6.8 APIs, so
-install Qt with the online installer or `aqtinstall`.
+The Linux build lives in one place:
 
-Building SquareDesk on a Debian-style Linux (eg: Ubuntu). Initial
-revision by Tim Schares, revisions for Qt6 and clang-built processing
-by Dan Lyke
+- [`SquareDesk-DEV/ci/build-linux.sh`](SquareDesk-DEV/ci/build-linux.sh) does the
+  build: KFR, sdlib, TagLib, libJUCEstatic and the app, each in its own folder under
+  a build directory of your choice.
+- [`.github/workflows/linux-build.yml`](.github/workflows/linux-build.yml) runs that
+  script on Ubuntu 24.04 with Qt 6.8 on every push and pull request, starts the app
+  once without a display as a smoke test, and runs the unit tests in
+  `SquareDesk-DEV/test123/tests`. Its install steps are the up-to-date list of the
+  packages the build needs.
+
+If this file and the workflow disagree, the workflow is right.
 
 ## Prerequisites
 
-I don't think this is a complete list of packages. I tried to stay
-current, but lost track:
+- **Qt 6.8** with the modules `qthttpserver qtwebsockets qtmultimedia qtwebengine
+  qtwebchannel qtpositioning`. Ubuntu's own Qt packages (6.4) are too old, so install
+  Qt with the online installer or `aqtinstall`, and put its `bin` folder (with `qmake`)
+  on your `PATH`.
+- **The system packages** from the "Install system packages" step of the `build` job
+  in the workflow (compilers, cmake, ninja, clang for KFR, and the `-dev` packages that
+  JUCE and the app link against).
+- **JUCE** in `/usr/share/juce/modules`, the path in the Projucer-generated Linux
+  makefile for libJUCEstatic. A symlink to the `modules` folder of a JUCE checkout is
+  enough. Use the version that `SquareDesk-DEV/juce-install` names:
 
-`sudo apt install build-essential git g++ qt6-base-dev qt6-multimedia-dev libtag1-dev cmake libsqlite3-dev sqlite3 xsltproc libqt6svg6-dev qt6-webengine-dev ninja-build clang`
+  ```
+  JUCE_VERSION=$(sed -n 's/^JUCE_VERSION=\${JUCE_VERSION:-\(.*\)}$/\1/p' SquareDesk-DEV/juce-install)
+  git clone --depth 1 --branch "$JUCE_VERSION" https://github.com/juce-framework/JUCE.git ~/code/JUCE
+  sudo mkdir -p /usr/share/juce
+  sudo ln -sfn ~/code/JUCE/modules /usr/share/juce/modules
+  ```
 
-Get the libraries we build from source:
+KFR, sdlib and TagLib come from `SquareDesk-DEV/third_party` and are built by the
+script; nothing else needs to be cloned.
 
-```
-mkdir -p ~/code/vendor
-pushd ~/code/vendor
-git clone git@github.com:kfrlib/kfr.git
-git clone git@github.com:breakfastquay/minibpm.git
-git clone https://codeberg.org/soundtouch/soundtouch.git
-popd
-```
-
-Build them:
-
-```mkdir -p $HOME/local
-pushd kfr
-cmake -DCMAKE_INSTALL_PREFIX:PATH=$HOME/local -G"Unix Makefiles" -DENABLE_CAPI_BUILD=ON -DCMAKE_BUILD_TYPE=Release -DKFR_ENABLE_MULTIARCH=OFF -DCMAKE_CXX_COMPILER=g++ .
-make && make install
-popd
-pushd soundtouch
-cmake -DCMAKE_INSTALL_PREFIX:PATH=$HOME/local && make && make all && make install
-popd
-```
-
-# Main Instructions
-```
-# this'll reset you to /home/<your_username>
-cd
-# make sure we have a 'code' directory
-mkdir -p code
-# change into it:
-cd code
-# checkout the source code
-git clone https://github.com/mpogue2/SquareDesk.git
-# Go to the working directory
-cd SquareDesk/SquareDesk-DEV
-# create the build environment from the specification files
-qmake SquareDesk.pro
-# do the build
-make
-cd ~/code/SquareDesk/SquareDesk-DEV/third_party/sdlib
-qmake
-make
-~/code/SquareDesk/SquareDesk-DEV/test123
-make && ./SquareDesk
-```
-
-And SquareDesk will run
-
-
-## Creating a desktop link in xfce (lxde?)
-
-SquareDesk needs to run from the directory it's built in in order to
-find the sd_calls.dat file.
-
-One way to do this is to create a "SquareDesk.sh" file that
-contains:
+## Build
 
 ```
-#!/bin/bash
-cd ~/code/SquareDesk/SquareDesk-DEV/test123
-./SquareDesk
+git clone https://github.com/ljunker/SquareDesk.git ~/code/SquareDesk
+cd ~/code/SquareDesk
+SquareDesk-DEV/ci/build-linux.sh ~/code/build-squaredesk
 ```
 
-*Make sure that file is executable (from the command-line,
+The app ends up in `~/code/build-squaredesk/test123/SquareDesk`, and the script copies
+`sd_calls.dat` to `~/code/build-squaredesk/Resources/`, where the app looks for it.
+See the comment at the top of the script for extra qmake arguments (for example
+`CONFIG+=asan`), `KFR_PREFIX` and `CCACHE=0`.
 
-`chmod +x SquareDesk.sh`
+## Run
 
-Then make your link to that, and everything should be groovy, and we'll
-sort out the rest as we get closer to packaging.
+```
+~/code/build-squaredesk/test123/SquareDesk
+```
 
-(You could even create this file in ~/Desktop and then it'd just be
-sitting on your desktop and you wouldn't need to link it...)
+Because the app finds `sd_calls.dat` relative to its own binary, it can be started
+from any directory.
 
-## Creating a desktop link in GNOME3
+## Desktop launcher (GNOME, Xfce, ...)
 
-Got it!  In ubuntu (GNOME3), you can create an executable shell, but it has the extension of ".desktop" instead of ".sh", and then make it executable.  Here is the script I use:
+Create `~/.local/share/applications/squaredesk.desktop`:
 
 ```
 [Desktop Entry]
-Encoding=UTF-8
+Type=Application
 Name=SquareDesk
 Comment=Launch SquareDesk
-Exec=gnome-terminal -e /home/tj/code/SquareDesk/SquareDesk-DEV/test123/SquareDesk
-Icon=/home/tj/code/SquareDesk/SquareDesk-DEV/test123/desk1d.icns
-Type=Application
-Name[en_US]=New SqDesk
+Exec=/home/<you>/code/build-squaredesk/test123/SquareDesk
+Icon=/home/<you>/code/SquareDesk/SquareDesk-DEV/test123/desk1d.icns
 ```
 
-When I double click on the icon, it opens the terminal window, and then runs the program.
+Replace `<you>` with your user name; `.desktop` files do not expand `~`.

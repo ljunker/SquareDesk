@@ -20,7 +20,7 @@ INCLUDEPATH += $$JUCE_ROOT/JuceLibraryCode $$JUCE_MODULES/modules
 unix:!macx {
 DEFINES += JUCE_DEBUG
 LIBS += -L$$OUT_PWD/../third_party/libJUCEstatic/Builds/LinuxMakefile/build -lJUCEstatic 
-LIBS += -lz -ljpeg -lcurl
+LIBS += -lz -ljpeg -lcurl -lfontconfig -ldl -lpthread
 LIBS += -L$$OUT_PWD/../third_party/taglib -ltaglib -lz -lfreetype -lpng
 INCLUDEPATH += /usr/share/juce/modules
 INCLUDEPATH += /usr/include/freetype2
@@ -30,8 +30,13 @@ INCLUDEPATH += $$PWD/../third_party/taglib/taglib/toolkit
 INCLUDEPATH += $$PWD/../third_party/taglib/taglib/mpeg/id3v2
 INCLUDEPATH += $$PWD/ $$PWD/../local/include $$(HOME)/local/include $$(HOME)/local/include/soundtouch 
 DEPENDPATH += $$PWD/ $$PWD/../local/include
-LIBS += -L$$PWD/../third_party/sdlib -lsdlib
-LIBS += -L$$(HOME)/local/lib -lkfr_dsp -lkfr_io
+LIBS += -L$$OUT_PWD/../third_party/sdlib -lsdlib
+
+# KFR for filters: build it from ../third_party/kfr with CMake (see .github/workflows/linux-build.yml)
+#   and pass KFR_PREFIX=<its install prefix> to qmake.  Defaults to ~/local.
+isEmpty(KFR_PREFIX): KFR_PREFIX = $$(HOME)/local
+INCLUDEPATH += $$PWD/../third_party/kfr/include
+LIBS += -L$$KFR_PREFIX/lib -lkfr_dsp -lkfr_io
 
 QT += multimedia httpserver concurrent
 
@@ -43,7 +48,7 @@ INCLUDEPATH += $$PWD/third_party/soundtouch/include
 
 }
 
-unix:!macx: LIBS += -L$$PWD/ -L$$PWD/../local/lib -ltag -lsqlite3
+unix:!macx: LIBS += -lsqlite3
 
 # macOS ***********************************************************************
 #   NOTE: the order of the LIBS lines below is the link order.  Leave it alone unless

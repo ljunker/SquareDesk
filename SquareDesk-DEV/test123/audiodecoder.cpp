@@ -112,7 +112,10 @@ void AudioDecoder::newSystemAudioOutputDevice() {
     QString defaultADName = QMediaDevices::defaultAudioOutput().description();
 //    qDebug() << "newSystemAudioOutputDevice -- LAST AUDIO OUTPUT DEVICE NAME" << m_currentAudioOutputDeviceName << ", CURRENT AUDIO OUTPUT DEVICE NAME: " << defaultADName;
 
-    if (defaultADName != m_currentAudioOutputDeviceName) {
+    // Also when there is no sink yet: on a machine with no audio output at all (a server, CI), the
+    //   default device's name is "", the same as m_currentAudioOutputDeviceName starts out, and
+    //   without a sink the state() call below dereferences nullptr.
+    if (m_audioSink == nullptr || defaultADName != m_currentAudioOutputDeviceName) {
         if (m_audioSink != 0) {
             // if we already have an AudioSink, make a new one
 

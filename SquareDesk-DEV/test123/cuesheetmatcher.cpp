@@ -41,7 +41,8 @@
 //   is safe to do from several threads at once, which buildCuesheetSearchIndex() relies on.
 
 // Helper function to calculate Levenshtein distance
-static int levenshteinDistance(const QString &s1, const QString &s2) {
+static int levenshteinDistance(const QString &s1, const QString &s2)
+{
     const int len1 = s1.size();
     const int len2 = s2.size();
 
@@ -55,26 +56,27 @@ static int levenshteinDistance(const QString &s1, const QString &s2) {
 
     for (int i = 1; i <= len1; i++) {
         for (int j = 1; j <= len2; j++) {
-            int cost = (s1[i-1].toLower() == s2[j-1].toLower()) ? 0 : 1;
+            int cost = (s1[i - 1].toLower() == s2[j - 1].toLower()) ? 0 : 1;
 
             d[i][j] = qMin(qMin(
-                d[i-1][j] + 1,     // deletion
-                d[i][j-1] + 1),    // insertion
-                d[i-1][j-1] + cost // substitution
+                               d[i - 1][j] + 1, // deletion
+                               d[i][j - 1] + 1), // insertion
+                           d[i - 1][j - 1] + cost // substitution
             );
 
             // Check for transposition (adjacent character swap)
             if (i > 1 && j > 1 &&
-                s1[i-1].toLower() == s2[j-2].toLower() &&
-                s1[i-2].toLower() == s2[j-1].toLower()) {
-                d[i][j] = qMin(d[i][j], d[i-2][j-2] + cost);
+                s1[i - 1].toLower() == s2[j - 2].toLower() &&
+                s1[i - 2].toLower() == s2[j - 1].toLower()) {
+                d[i][j] = qMin(d[i][j], d[i - 2][j - 2] + cost);
             }
         }
     }
     return d[len1][len2];
 }
 
-static bool containsDigit(const QString &w) {
+static bool containsDigit(const QString &w)
+{
     for (const QChar c : w) {
         if (c.isDigit())
             return true;
@@ -85,7 +87,8 @@ static bool containsDigit(const QString &w) {
 // A word with a digit in it, normalized for comparing label numbers (issue #16):
 //   - a trailing letter suffix is dropped: "103B" (B side, flip version) -> "103", "RR103B" -> "RR103"
 //   - leading zeros of a bare number are dropped: "0103" -> "103"
-static QString normalizedNumberWord(const QString &w) {
+static QString normalizedNumberWord(const QString &w)
+{
     qsizetype end = w.size();
     while (end > 0 && w[end - 1].isLetter())
         end--;
@@ -107,7 +110,8 @@ static QString normalizedNumberWord(const QString &w) {
 }
 
 // Helper function to check if words are "fuzzy equal"
-static bool fuzzyWordEqual(const QString &w1, const QString &w2) {
+static bool fuzzyWordEqual(const QString &w1, const QString &w2)
+{
     // First check exact match
     if (w1.compare(w2, Qt::CaseInsensitive) == 0)
         return true;
@@ -128,8 +132,8 @@ static bool fuzzyWordEqual(const QString &w1, const QString &w2) {
             QString transposed = w1;
             // Swap adjacent characters
             QChar temp = transposed[i];
-            transposed[i] = transposed[i+1];
-            transposed[i+1] = temp;
+            transposed[i] = transposed[i + 1];
+            transposed[i + 1] = temp;
 
             if (transposed.compare(w2, Qt::CaseInsensitive) == 0)
                 return true;
@@ -144,13 +148,14 @@ static bool fuzzyWordEqual(const QString &w1, const QString &w2) {
 }
 
 // Helper function to check if two labels are "fuzzy equal", using the labelName <-> labelID map
-static bool labelWordEqual(const QMultiMap<QString, QString> &labelName2labelID, const QString &w1, const QString &w2) {
+static bool labelWordEqual(const QMultiMap<QString, QString> &labelName2labelID, const QString &w1, const QString &w2)
+{
     // check it both ways
     // qDebug() << "labelWordEqual" << w1 << w2;
     // qDebug() << "labelName2labelID" << labelName2labelID;
 
     if (w1 == w2) {
-        return(true); // if both are two-word label names, they DO match
+        return (true); // if both are two-word label names, they DO match
     }
 
     // way 1:
@@ -169,7 +174,8 @@ static bool labelWordEqual(const QMultiMap<QString, QString> &labelName2labelID,
 }
 
 // Function to filter words that are 1-2 characters long
-static QStringList filterShortWords(const QStringList &words) {
+static QStringList filterShortWords(const QStringList &words)
+{
     QStringList filtered;
     for (const QString &word : words) {
         if (word.length() > 2) {
@@ -180,7 +186,8 @@ static QStringList filterShortWords(const QStringList &words) {
 }
 
 // Remove text in parentheses
-static QString removeParentheses(QString str) {
+static QString removeParentheses(QString str)
+{
     static const QRegularExpression regex("\\([^()]*\\)");
     QRegularExpressionMatch match;
     while ((match = regex.match(str)).hasMatch()) {
@@ -370,16 +377,17 @@ struct ParsedName {
 };
 }
 
-static ParsedName parseFilenameForScore(const QString &name, QStringList *debugOut) {
+static ParsedName parseFilenameForScore(const QString &name, QStringList *debugOut)
+{
     ParsedName result;
 
     // Try standard format: LABEL NUM[EXTRA] - TITLE
     static const QRegularExpression stdFormat("^([A-Za-z ]{1,20})\\s*([0-9]{1,5})([A-Za-z]{0,4})?\\s*-\\s*(.+)$",
-                                QRegularExpression::CaseInsensitiveOption);
+                                              QRegularExpression::CaseInsensitiveOption);
 
     // Try reversed format: TITLE - LABEL NUM[EXTRA]
     static const QRegularExpression revFormat("^(.+)\\s*-\\s*([A-Za-z ]{1,20})\\s*([0-9]{1,5})([A-Za-z]{0,4})?$",
-                                QRegularExpression::CaseInsensitiveOption);
+                                              QRegularExpression::CaseInsensitiveOption);
 
     QRegularExpressionMatch match = stdFormat.match(name);
     if (match.hasMatch()) {
@@ -520,8 +528,8 @@ static int titleMatchScore(const ParsedName &mp3Parsed, const ParsedName &cueshe
 
     for (int i = 1; i <= mp3TitleWords.size(); i++) {
         for (int j = 1; j <= cuesheetTitleWords.size(); j++) {
-            if (fuzzyWordEqual(mp3TitleWords[i-1], cuesheetTitleWords[j-1])) {
-                lcs[i][j] = lcs[i-1][j-1] + 1;
+            if (fuzzyWordEqual(mp3TitleWords[i - 1], cuesheetTitleWords[j - 1])) {
+                lcs[i][j] = lcs[i - 1][j - 1] + 1;
                 maxLength = qMax(maxLength, lcs[i][j]);
             } else {
                 lcs[i][j] = 0;
@@ -609,15 +617,15 @@ int cuesheetMatchScore(const QString &fn, const QString &cn, const QMultiMap<QSt
     auto mp3Parsed = parseFilenameForScore(mp3Name, debugOut);
     auto cuesheetParsed = parseFilenameForScore(cuesheetName, debugOut);
 
-    mp3Parsed.label = mp3Parsed.label.simplified();             // simplify whitespace
-    cuesheetParsed.label = cuesheetParsed.label.simplified();   // simplify whitespace
+    mp3Parsed.label = mp3Parsed.label.simplified(); // simplify whitespace
+    cuesheetParsed.label = cuesheetParsed.label.simplified(); // simplify whitespace
 
     if (debugOut != nullptr) {
         debugOut->append("");
         debugOut->append(QString("  MP3 parsed - Label: '%1', Number: '%2', Title: '%3'")
-                         .arg(mp3Parsed.label, mp3Parsed.labelNum, mp3Parsed.title));
+                             .arg(mp3Parsed.label, mp3Parsed.labelNum, mp3Parsed.title));
         debugOut->append(QString("  Cuesheet parsed - Label: '%1', Number: '%2', Title: '%3'")
-                         .arg(cuesheetParsed.label, cuesheetParsed.labelNum, cuesheetParsed.title));
+                             .arg(cuesheetParsed.label, cuesheetParsed.labelNum, cuesheetParsed.title));
         debugOut->append("");
         debugOut->append("Step 6: Calculate score based on matching components");
     }
@@ -647,9 +655,8 @@ int cuesheetMatchScore(const QString &fn, const QString &cn, const QMultiMap<QSt
     }
 
     if (debugOut != nullptr) {
-            debugOut->append("✓ MATCH (score > 35)");
+        debugOut->append("✓ MATCH (score > 35)");
     }
 
     return score;
 }
-

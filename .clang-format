@@ -1,0 +1,52 @@
+# clang-format settings for SquareDesk's own code (issue #9).
+#
+#   Chosen to change as little of the existing code as possible: 4-space indents, function
+#   braces on their own line, control-statement braces on the same line, no column limit,
+#   includes left in the order they were written.
+#
+#   SquareDesk-DEV/third_party/ has its own .clang-format that turns formatting off.
+#
+#   Format what you change before committing:
+#       git clang-format            (only the lines you changed)
+#   CI runs the same check on every pull request.
+BasedOnStyle: LLVM
+IndentWidth: 4
+ColumnLimit: 0
+AccessModifierOffset: -4
+PointerAlignment: Right
+BreakBeforeBraces: Custom
+BraceWrapping:
+  AfterFunction: true
+  AfterClass: true
+  AfterStruct: false
+  AfterNamespace: false
+  AfterControlStatement: MultiLine
+  AfterEnum: false
+  BeforeElse: false
+  BeforeCatch: false
+  SplitEmptyFunction: true
+SortIncludes: Never
+IncludeBlocks: Preserve
+AllowShortFunctionsOnASingleLine: Inline
+AllowShortIfStatementsOnASingleLine: Never
+AllowShortBlocksOnASingleLine: Never
+AlignTrailingComments: false
+ReflowComments: false
+SpaceAfterCStyleCast: false
+KeepEmptyLinesAtTheStartOfBlocks: true
+MaxEmptyLinesToKeep: 3
+IndentCaseLabels: true
+NamespaceIndentation: None
+FixNamespaceComments: false
+AlignConsecutiveMacros: None
+AlignEscapedNewlines: DontAlign
+AlignOperands: DontAlign
+AlignAfterOpenBracket: Align
+ContinuationIndentWidth: 4
+BinPackArguments: true
+BinPackParameters: true
+BreakConstructorInitializers: BeforeComma
+ConstructorInitializerIndentWidth: 4
+Cpp11BracedListStyle: true
+SpaceBeforeCpp11BracedList: false
+InsertBraces: false

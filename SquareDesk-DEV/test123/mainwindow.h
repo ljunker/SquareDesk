@@ -1665,7 +1665,7 @@ private: // SD Engine Implementation
     // SD ENGINE CORE
     // ============================================================================
     SDThread *sdthread;
-    SDOutputParser *sdOutput = new SDOutputParser(this);  // what SD prints, sorted out (issue #6)
+    SDOutputParser *sdOutput = new SDOutputParser(this); // what SD prints, sorted out (issue #6)
     void connectSDOutputParser();
     void sd_show_move(int line, const QString &theCall);
     QGraphicsScene sd_animation_scene;

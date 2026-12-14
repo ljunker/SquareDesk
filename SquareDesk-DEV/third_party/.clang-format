@@ -1,0 +1,3 @@
+# Vendored code keeps its own style: never reformat it (issue #9).
+DisableFormat: true
+SortIncludes: Never

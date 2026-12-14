@@ -64,7 +64,7 @@ private:
     QString getMimeType(const QString &fileName);
     bool isValidRequest(const QHttpServerRequest &request) const;
     bool isAllowedHost(const QByteArray &host) const;
-    
+
     QHttpServer *m_server;
     QTcpServer *m_tcpServer;
     QString m_webRoot;

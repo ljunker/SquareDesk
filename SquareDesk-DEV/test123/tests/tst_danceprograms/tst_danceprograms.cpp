@@ -52,7 +52,7 @@ void TestDancePrograms::addPrograms()
 {
     QTest::addColumn<void *>("program");
     QTest::addColumn<int>("minimumSize");
-    QTest::addColumn<bool>("current");  // a 2026 program, see danceprograms.h
+    QTest::addColumn<bool>("current"); // a 2026 program, see danceprograms.h
     QTest::newRow("basic1") << (void *)danceprogram_basic1 << 40 << false;
     QTest::newRow("basic2") << (void *)danceprogram_basic2 << 15 << false;
     QTest::newRow("SSD") << (void *)danceprogram_SSD << 60 << false;

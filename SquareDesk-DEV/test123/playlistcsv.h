@@ -42,7 +42,7 @@
 #include <QTextStream>
 
 struct PlaylistCsvRow {
-    QString path;   // relative to the music folder (or absolute, in old playlists)
+    QString path; // relative to the music folder (or absolute, in old playlists)
     QString pitch;
     QString tempo;
 

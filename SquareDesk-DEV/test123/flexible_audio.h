@@ -91,7 +91,7 @@ public:
 //    bool                    Stream_Mono;
     double                  Stream_BPM;
 
-    bool                    bPaused;
+    bool                    bPaused = true;  // nothing is playing until Play()
 
     // LOOP stuff...
     double                  loopFromPoint_sec;

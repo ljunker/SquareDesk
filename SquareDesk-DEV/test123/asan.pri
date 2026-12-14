@@ -38,3 +38,26 @@ asan {
     # so code can tell (e.g. to skip a known-noisy path) that it is an ASan build
     DEFINES += SQUAREDESK_ASAN
 }
+
+# =========================================================================================
+# UNDEFINED BEHAVIOR SANITIZER (issue #10)
+#
+#   Off by default; CONFIG+=ubsan turns it on, usually together with CONFIG+=asan (the Linux
+#   CI does both).  It reports signed overflow, bad shifts, misaligned or null pointers, and
+#   the like, as "runtime error:" lines.  With UBSAN_OPTIONS=halt_on_error=1 the first one
+#   stops the program.
+#
+ubsan {
+    message("*** UNDEFINED BEHAVIOR SANITIZER BUILD ENABLED (CONFIG+=ubsan) ***")
+
+    # -fno-sanitize-recover is NOT used: UBSAN_OPTIONS decides whether to stop.  vptr checks
+    #   need RTTI across every library, and JUCE and Qt are not built with UBSan, so leave
+    #   them out.
+    UBSAN_FLAGS = -fsanitize=undefined -fno-sanitize=vptr -fno-omit-frame-pointer -g
+
+    QMAKE_CFLAGS   += $$UBSAN_FLAGS
+    QMAKE_CXXFLAGS += $$UBSAN_FLAGS
+    QMAKE_LFLAGS   += -fsanitize=undefined
+
+    DEFINES += SQUAREDESK_UBSAN
+}

@@ -293,3 +293,24 @@ bug was. Only the "freed by" stack identified the real culprit.
 - **Don't ship an ASan build.** It is for diagnosis only — no notarization, no DMG.
 - **Ignore leak-shaped complaints.** We are hunting a use-after-free. SquareDesk
   intentionally leaves some objects alive until exit.
+
+## In CI (Linux)
+
+The `ASan + UBSan` job in `.github/workflows/linux-build.yml` (issue #10) builds the app with
+`CONFIG+=debug CONFIG+=asan CONFIG+=ubsan` through `ci/build-linux.sh`, runs the unit tests built with the
+same sanitizers, and starts the app once without a display (`ci/smoke-test.sh`). It runs with
+
+```sh
+ASAN_OPTIONS=abort_on_error=1:malloc_context_size=50:detect_leaks=0
+UBSAN_OPTIONS=print_stacktrace=1:halt_on_error=1
+```
+
+so the first report fails the job, with the stacks in the log. To reproduce it on Linux:
+
+```sh
+SquareDesk-DEV/ci/build-linux.sh ~/build-asan CONFIG+=debug CONFIG+=asan CONFIG+=ubsan
+ASAN_OPTIONS=... UBSAN_OPTIONS=... SquareDesk-DEV/ci/smoke-test.sh ~/build-asan/test123/SquareDesk 40
+```
+
+`CONFIG+=ubsan` (UndefinedBehaviorSanitizer) is defined next to `asan` in `test123/asan.pri`
+and works on macOS as well.

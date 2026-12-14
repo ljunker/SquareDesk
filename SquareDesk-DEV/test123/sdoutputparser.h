@@ -56,7 +56,11 @@ public:
     void endAvailableCalls() { m_outputtingAvailableCalls = false; }
 
     // Forget that the previous line was "resolve is:" (e.g. after an undo).
-    void clearPendingResolve() { m_lastLineWasResolve = false; }
+    void clearPendingResolve()
+    {
+        m_lastLineWasResolve = false;
+        m_resolveLines.clear();
+    }
 
     // The number of the latest sequence line ("3:   swing thru" -> 3); -1 before any.
     int lastLine() const { return m_lastLine; }
@@ -69,8 +73,9 @@ public:
     void setFormation(const QStringList &formation) { m_formation = formation; }
 
     // The short form of a resolve hint, so it fits the resolve label:
-    //   "reverse promenade  (1/8 promenade, or couples 1/2" -> "rev promenade or COUPLES 1/2 circ, BTL, HOME"
-    //   "left allemande (at home)"                          -> "AL, HOME"
+    //   "reverse promenade  (1/8 promenade, or couples 1/2 circulate, bend the line, you're home)"
+    //                               -> "rev prom or COUPLES 1/2 circ, BTL, HOME"
+    //   "left allemande  (at home)" -> "AL, HOME"
     static QString abbreviateResolve(QString resolve);
 
 signals:
@@ -96,6 +101,10 @@ private:
     bool m_wasNotDrawingPicture = true;
     bool m_hasSubsidiaryCallContinuation = false;
     bool m_lastLineWasResolve = false;
+    // The lines of the resolve after "resolve is:" so far; SD wraps long ones.
+    QStringList m_resolveLines;
+    // A resolve that never closes its parenthesis must not swallow the rest of the output.
+    static constexpr int kMaxResolveLines = 3;
     bool m_outputtingAvailableCalls = false;
     QStringList m_formation;
 };

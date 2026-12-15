@@ -1,3 +1,36 @@
+[![Linux build](https://github.com/ljunker/SquareDesk/actions/workflows/linux-build.yml/badge.svg?branch=master)](https://github.com/ljunker/SquareDesk/actions/workflows/linux-build.yml)
+
+# About this fork
+This is a fork of [mpogue2/SquareDesk](https://github.com/mpogue2/SquareDesk), the
+SquareDesk app by Mike Pogue and Dan Lyke. The app and its features are theirs; this
+fork works on the engineering around it:
+
+- a Linux build that CI compiles, links and starts on every push and pull request,
+  also under AddressSanitizer and UndefinedBehaviorSanitizer,
+- unit tests (Qt Test) for the logic that does not need the main window, with some of
+  that logic moved out of `MainWindow` into classes of its own,
+- clang-format and clang-tidy checks, and a CMake build next to the qmake one,
+- fixes found along the way (cuesheet downloads, cuesheet matching, the embedded
+  Taminations server, SD resolve hints).
+
+Changes here are made on branches and merged into `master` through pull requests. Upstream
+changes come in by merging `mpogue2/SquareDesk`'s `master`; changes from here that make
+sense upstream can be offered there as pull requests.
+
+# Building
+On macOS, follow [`SquareDesk-DEV/README.txt`](SquareDesk-DEV/README.txt): Qt 6 with
+QtCreator, Xcode, `juce-install`, then open `SquareDesk-DEV/SquareDesk.pro`.
+
+On Linux, with the prerequisites from [`Linux.md`](Linux.md):
+
+```
+SquareDesk-DEV/ci/build-linux.sh ~/build-squaredesk
+~/build-squaredesk/test123/SquareDesk
+```
+
+[`CONTRIBUTING.md`](CONTRIBUTING.md) covers the rest: the CMake build, where things are
+in the code, tests, debugging and conventions.
+
 # Introduction
 SquareDesk is a super-powerful Open Source tool for for Modern Western Square 
 Dance callers with MacOS computers.  It includes a music player, 
@@ -7,7 +40,8 @@ And, SquareDesk is under an Open Source license, so any programmer can modify
 SquareDesk itself to add cool new features or fix bugs!
 
 # How to get it
-Check out the Quick Reference Manual, that has info on how to get started!
+Released versions come from upstream: the Quick Reference Manual in the upstream wiki
+explains how to get started.
 https://github.com/mpogue2/SquareDesk/wiki/SquareDesk-Quick-Reference-Manual
 
 # Music playback tab

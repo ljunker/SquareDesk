@@ -85,6 +85,10 @@ otool -L "$CLEAN_DIR/vamp-simple-host" | grep -v "/usr/lib"
 echo "  Checking libsndfile.1.dylib dependencies:"
 otool -L "$CLEAN_DIR/libsndfile.1.dylib" | grep -v "/usr/lib"
 
+# The checksums of what gets bundled, so a change to any of these binaries shows up in review.
+echo "Writing vamp-standalone.sha256..."
+(cd "$CLEAN_DIR" && shasum -a 256 * > "$DIR/vamp-standalone.sha256")
+
 echo "Self-contained VAMP environment successfully created!"
 echo ""
 echo "All files are now in: $CLEAN_DIR"

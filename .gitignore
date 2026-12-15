@@ -54,3 +54,8 @@ compile_commands.json
 # Scratch commit message written by third_party/sdlib/update_sd.sh on every
 #   run, for the user to pass to `git commit -F` afterwards. Not source.
 /SquareDesk-DEV/third_party/sdlib/.update_sd_commit_msg.txt
+
+# The unprocessed VAMP inputs that local_macosx/vamp/getnewVAMPfiles copies in; only
+#   the processed vamp-standalone/ folder is committed (issue #12).
+/SquareDesk-DEV/local_macosx/vamp/cleanVAMPfiles/*.dylib
+/SquareDesk-DEV/local_macosx/vamp/cleanVAMPfiles/vamp-simple-host

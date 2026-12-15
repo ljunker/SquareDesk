@@ -436,7 +436,7 @@ void MainWindow::loadDanceProgramList(QString lastDanceProgram)
     //   checks to see if a program with that name exists,
     //     and if not, it creates it and adds it to the list
     //
-    // As of the Sept 2026 Callerlab definitions, these are the only Dance Programs that we create.
+    // As of the Sept 2026 Callerlab definitions, these (and C1) are the only Dance Programs that we create.
     //   The old ones (basic1, basic2, SSD, NEW mainstream teaching order, mainstream, plus, a1, a2)
     //   are deprecated.  We no longer create them, but any that are already in the user's
     //   reference folder are still found by the scan above, and still appear in the pulldown,
@@ -449,6 +449,8 @@ void MainWindow::loadDanceProgramList(QString lastDanceProgram)
     addToProgramsAndWriteTextFile(programs, outputDir, "041.Plus26.txt",       danceprogram_plus26);
     addToProgramsAndWriteTextFile(programs, outputDir, "050.A1-26.txt",        danceprogram_a1_26);
     addToProgramsAndWriteTextFile(programs, outputDir, "060.A2-26.txt",        danceprogram_a2_26);
+    // C1 is new in issue #18; the same list colors C1 calls on the SD tab (translateCallToLevel()).
+    addToProgramsAndWriteTextFile(programs, outputDir, "070.C1.txt", danceprogram_c1);
 
     programs.sort(Qt::CaseInsensitive);
     programs.removeDuplicates();  // belt-and-suspenders: never show the same file twice in the pulldown

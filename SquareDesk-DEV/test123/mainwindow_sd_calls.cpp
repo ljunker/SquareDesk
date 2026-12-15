@@ -111,110 +111,100 @@ QString MainWindow::translateCallToLevel(QString thePrettifiedCall) {
 //    QString strDanceLevel = sdLevelEnumsToStrings[iDanceLevel];      //  human-readable name for the level
 //    qDebug() << "translateCallToLevel: " << theCall << strDanceLevel;
 
-    QString allPlusCallsString = makeLevelString(danceprogram_plus);    // make big long string
-    QString allA1CallsString   = makeLevelString(danceprogram_a1);      // make big long string
-    QString allA2CallsString   = makeLevelString(danceprogram_a2);      // make big long string
+    // The level lists don't change, so build them once (issue #18).
+    static const QString allPlusCallsString = makeLevelString(danceprogram_plus);
+    static const QString allA1CallsString = makeLevelString(danceprogram_a1);
+    static const QString allA2CallsString = makeLevelString(danceprogram_a2);
+    static const QString allC1CallsString = makeLevelString(danceprogram_c1);
 
-    QString allC1CallsString = ";ah so;alter the wave;chase your neighbor;checkover;cross and turn;cross by;";
-//    allC1CallsString += "";
-
-    // TODO: not handled yet:
-    // circle by (because that requires numbers, i.e. QRegularExpression
-
-    // ***** TODO: only makeLevelString once at startup for each level
-    // ***** TODO: make a C1 level string, AND stick it into a Dance Programs file
-
-//    qDebug() << "******** CHECKING: " << theCall;
-//    qDebug() << "AGAINST PLUS: " << allPlusCallsString;
-//    qDebug() << "AGAINST A1: " << allA1CallsString;
-//    qDebug() << "AGAINST A2: " << allA2CallsString;
+    //    qDebug() << "******** CHECKING: " << theCall;
+    //    qDebug() << "AGAINST PLUS: " << allPlusCallsString;
+    //    qDebug() << "AGAINST A1: " << allA1CallsString;
+    //    qDebug() << "AGAINST A2: " << allA2CallsString;
 
     // must go from highest level to lowest!
     if (theCall.contains("alter") ||
         theCall.contains("block") ||
         theCall.contains("butterfly") ||
-            theCall.contains("but ") ||  // NOTE: intentional space after "but"
-            theCall.contains("cast back") ||
-            theCall.contains("circle by") ||
-            theCall.contains("concentric") ||
-            (theCall.contains("counter rotate") && !theCall.contains("split counter rotate") && !theCall.contains("box counter rotate")) ||
-            theCall.contains("cross chain") ||
-            theCall.contains("cross extend") ||
-            theCall.contains("cross roll") ||
-            theCall.contains("cross your neighbor") ||
-            theCall.contains("pass and roll your cross neighbor") ||
-            (theCall.contains("chain thru") && !theCall.contains("spin chain") &&
-             !theCall.contains("scoot chain") && !theCall.contains("diamond chain thru")
-             && !theCall.contains("square chain thru")
-             ) ||
-            theCall.contains("dixie diamond") ||
-            theCall.contains("dixie sashay") ||
-            (theCall.contains("flip") && !theCall.contains("hourglass") && (!theCall.contains("diamond"))) ||
-            theCall.contains("follow thru") ||
-            theCall.contains("galaxy") ||
-            theCall.contains("interlocked") ||
-            theCall.contains("jaywalk") ||
-            theCall.contains("jay walk") ||
-            theCall.contains("linear action") ||
-            theCall.contains("magic") ||
-            theCall.contains("O ") || // NOTE: Intentional space after "O"
-            theCall.contains("the axle") ||
-            theCall.contains("percolate") ||
-            theCall.contains("phantom") ||
-            theCall.contains("press ahead") ||
-            theCall.contains("2/3") ||
-            theCall.contains("box recycle") ||
-            theCall.contains("regroup") ||
-            theCall.contains("relay the shadow") ||
-            theCall.contains("relay the top") ||
-            theCall.contains("reverse explode") ||
-            theCall.contains("rotary spin") ||
-            (theCall.contains("rotate")  && (!theCall.contains("counter rotate"))) ||
-            theCall.contains("scatter") ||
-            theCall.contains("little") ||
-            theCall.contains("plenty") ||
-            theCall.contains("ramble") ||
-            theCall.contains("shakedown") ||
-            theCall.contains("siamese") ||
-            (theCall.contains("the windmill") && !theCall.contains("spin the windmill")) ||
-            theCall.contains("square chain the top") ||
-            theCall.contains("split dixie style to a wave") ||
-            theCall.contains("square the bases") ||
-            theCall.contains("squeeze") ||
-            theCall.contains("step and flip") ||
-            theCall.contains("step and fold") ||
-            theCall.contains("stretch") ||
-            theCall.contains("substitute") ||
-            theCall.contains("swing and circle") ||
-            theCall.contains("fractions") ||
-            theCall.contains("switch the line") ||
-            theCall.contains("t-bone") ||
-            theCall.contains("back to a wave") ||
-            theCall.contains("tally ho") ||
-            theCall.contains("tandem") ||
-            theCall.contains("3 by 2") ||
-            theCall.contains("Track 0") ||
-            theCall.contains("Track 1") ||
-            theCall.contains("Track 3") ||
-            theCall.contains("Track 4") ||
-            theCall.contains("triangle") ||
-            theCall.contains("triple box") ||
-            theCall.contains("triple column") ||
-            theCall.contains("triple wave") ||
-            theCall.contains("twist") ||
-            theCall.contains("vertical") ||
-            (theCall.contains("to a wave") &&
-             !theCall.contains("single circle") &&
-             !theCall.contains("step to a") &&
-             !theCall.contains("roll to a") &&
-             !theCall.contains("dixie style to a wave")) ||
-            (theCall.contains("weave") && !theCall.contains("the ring") && !theCall.contains("scoot and weave")) ||
-            (theCall.contains("wheel and") && !theCall.contains("deal")) ||
-            theCall.contains("wheel fan thru") ||
-            theCall.contains("with the flow") ||
-            theCall.contains("zing") ||
-            allC1CallsString.contains(";" + theCall + ";")
-            ) {
+        theCall.contains("but ") || // NOTE: intentional space after "but"
+        theCall.contains("cast back") ||
+        theCall.contains("circle by") ||
+        theCall.contains("concentric") ||
+        (theCall.contains("counter rotate") && !theCall.contains("split counter rotate") && !theCall.contains("box counter rotate")) ||
+        theCall.contains("cross chain") ||
+        theCall.contains("cross extend") ||
+        theCall.contains("cross roll") ||
+        theCall.contains("cross your neighbor") ||
+        theCall.contains("pass and roll your cross neighbor") ||
+        (theCall.contains("chain thru") && !theCall.contains("spin chain") &&
+         !theCall.contains("scoot chain") && !theCall.contains("diamond chain thru") && !theCall.contains("square chain thru")) ||
+        theCall.contains("dixie diamond") ||
+        theCall.contains("dixie sashay") ||
+        (theCall.contains("flip") && !theCall.contains("hourglass") && (!theCall.contains("diamond"))) ||
+        theCall.contains("follow thru") ||
+        theCall.contains("galaxy") ||
+        theCall.contains("interlocked") ||
+        theCall.contains("jaywalk") ||
+        theCall.contains("jay walk") ||
+        theCall.contains("linear action") ||
+        theCall.contains("magic") ||
+        theCall.contains("O ") || // NOTE: Intentional space after "O"
+        theCall.contains("the axle") ||
+        theCall.contains("percolate") ||
+        theCall.contains("phantom") ||
+        theCall.contains("press ahead") ||
+        theCall.contains("2/3") ||
+        theCall.contains("box recycle") ||
+        theCall.contains("regroup") ||
+        theCall.contains("relay the shadow") ||
+        theCall.contains("relay the top") ||
+        theCall.contains("reverse explode") ||
+        theCall.contains("rotary spin") ||
+        (theCall.contains("rotate") && (!theCall.contains("counter rotate"))) ||
+        theCall.contains("scatter") ||
+        theCall.contains("little") ||
+        theCall.contains("plenty") ||
+        theCall.contains("ramble") ||
+        theCall.contains("shakedown") ||
+        theCall.contains("siamese") ||
+        (theCall.contains("the windmill") && !theCall.contains("spin the windmill")) ||
+        theCall.contains("square chain the top") ||
+        theCall.contains("split dixie style to a wave") ||
+        theCall.contains("square the bases") ||
+        theCall.contains("squeeze") ||
+        theCall.contains("step and flip") ||
+        theCall.contains("step and fold") ||
+        theCall.contains("stretch") ||
+        theCall.contains("substitute") ||
+        theCall.contains("swing and circle") ||
+        theCall.contains("fractions") ||
+        theCall.contains("switch the line") ||
+        theCall.contains("t-bone") ||
+        theCall.contains("back to a wave") ||
+        theCall.contains("tally ho") ||
+        theCall.contains("tandem") ||
+        theCall.contains("3 by 2") ||
+        theCall.contains("track 0") ||
+        theCall.contains("track 1") ||
+        theCall.contains("track 3") ||
+        theCall.contains("track 4") ||
+        theCall.contains("triangle") ||
+        theCall.contains("triple box") ||
+        theCall.contains("triple column") ||
+        theCall.contains("triple wave") ||
+        theCall.contains("twist") ||
+        theCall.contains("vertical") ||
+        (theCall.contains("to a wave") &&
+         !theCall.contains("single circle") &&
+         !theCall.contains("step to a") &&
+         !theCall.contains("roll to a") &&
+         !theCall.contains("dixie style to a wave")) ||
+        (theCall.contains("weave") && !theCall.contains("the ring") && !theCall.contains("scoot and weave")) ||
+        (theCall.contains("wheel and") && !theCall.contains("deal")) ||
+        theCall.contains("wheel fan thru") ||
+        theCall.contains("with the flow") ||
+        theCall.contains("zing") ||
+        allC1CallsString.contains(";" + theCall + ";")) {
 #ifdef DEBUGCALLCOLORS
        qDebug() << theCall << "is C1.";
 #endif
@@ -227,8 +217,8 @@ QString MainWindow::translateCallToLevel(QString thePrettifiedCall) {
                theCall.contains("counter rotate") ||
                theCall.contains("remake") ||
                theCall.startsWith("all 8") ||
-               theCall.contains("motivate")                // takes care of "motivate, turn the star 1/4"
-               ) {
+               theCall.contains("motivate") // takes care of "motivate, turn the star 1/4"
+    ) {
 #ifdef DEBUGCALLCOLORS
        qDebug() << theCall << "is A2.";
 #endif
@@ -248,7 +238,7 @@ QString MainWindow::translateCallToLevel(QString thePrettifiedCall) {
                theCall.contains("transfer and") ||
                theCall.contains("1/4 in") ||
                theCall.contains("1/4 out") ||
-               theCall.contains("chain reaction") ||    // takes care of "chain reaction, turn the star 1/2"
+               theCall.contains("chain reaction") || // takes care of "chain reaction, turn the star 1/2"
                theCall.contains("wheel thru") ||
                allA1CallsString.contains(";" + theCall + ";")) {
 #ifdef DEBUGCALLCOLORS

@@ -375,7 +375,7 @@ public:
     bool checkSDforErrors();
     QString translateCall(QString call);
     QString translateCallToLevel(QString thePrettifiedCall);
-    QString makeLevelString(const char *levelCalls[]);
+    static QString makeLevelString(const char *levelCalls[]);
 
     // ============================================================================
     // PLAYLIST MANAGEMENT

@@ -42,6 +42,8 @@ extern const char *danceprogram_mainstream26[];
 extern const char *danceprogram_plus26[];
 extern const char *danceprogram_a1_26[];
 extern const char *danceprogram_a2_26[];
+// written to the reference folder as 070.C1.txt (issue #18)
+extern const char *danceprogram_c1[];
 
 struct DanceProgramCallInfo {
     const char * program;

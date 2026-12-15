@@ -51,14 +51,14 @@ COMPILING AND BUILDING SQUAREDESK
 		should look something like these:
 			/Users/mpogue/clean3/SquareDesk/build-SquareDesk-Qt_6_9_2_for_macOS-Debug
 			/Users/mpogue/clean3/SquareDesk/build-SquareDesk-Qt_6_9_2_for_macOS-Release
-	* Figure out which SDK version you have, using:
-		ls /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs
-		For example, this might return: "MacOSX.sdk MacOSX26.0.sdk MacOSX26.sdk"
-	* If that SDK is not the default in test123/test123.pro (look for MAC_SDK there), do NOT edit
+	* The macOS SDK is the one of the active Xcode (what "xcrun --sdk macosx --show-sdk-version"
+		reports), so a new Xcode needs no change.  To build against another SDK, do NOT edit
 		test123.pro.  Instead, in QtCreator go to Projects > Build & Run > Build > qmake step >
 		"Additional arguments" and add, for example:
 			MAC_SDK=macosx26.0
 		The value must be all lower case and fully spelled out ("macosx26.0", not "macosx26").
+		The installed SDKs are in:
+			ls /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs
 		After changing it, delete the stale .qmake.stash file at the top of the build directory.
 		Other machine-specific paths (JUCE_ROOT, JUCE_MODULES, CODESIGN_ID, ...) can be
 		overridden the same way; see the top of test123/test123.pro.

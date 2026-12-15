@@ -51,8 +51,7 @@ using namespace std;
 void MainWindow::on_actionImport_triggered()
 {
     RecursionGuard dialog_guard(inPreferencesDialog);
-    // qDebug() << "IMPORT TRIGGERED";
- 
+
     ImportDialog *importDialog = new ImportDialog();
     setDynamicPropertyRecursive(importDialog, "theme", currentThemeString);
 
@@ -124,7 +123,6 @@ void MainWindow::on_actionExport_Current_Song_List_triggered()
                 SongSetting settings;
                 songSettings.loadSettings(pathToMP3, settings);
 
-                // qDebug() << songTitle << songType << songLabel << pathToMP3 << settings.getTags();
 
                 const QString dq = "\""; // double quote
 

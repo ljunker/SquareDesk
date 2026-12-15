@@ -262,7 +262,6 @@ int main(int argc, char *argv[])
 
         QString program = qApp->arguments()[0];
         QStringList arguments = qApp->arguments().mid(1);
-//        qDebug() << "Restarting: " << program << ";" << arguments;
         QProcess::startDetached(program, arguments);
 
         // NOTE: This will NOT work from within QtCreator (for some unknown reason), but it does work

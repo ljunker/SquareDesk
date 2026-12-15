@@ -230,7 +230,6 @@ bool GlobalEventFilter::handleOptionAndShiftKeys(QObject *Object, QEvent *Event,
         }
         if (keyEvent->key() == Qt::Key_Alt) {
             maybeMainWindow->optionCurrentlyPressed = (Event->type() == QEvent::KeyPress);
-            // qDebug() << "optionCurrentlyPressed:" << maybeMainWindow->optionCurrentlyPressed;
         }
 
         // while OPTION is held, the Lyrics button previews the alternate "lyrics2" highlight color;
@@ -260,7 +259,6 @@ bool GlobalEventFilter::handleKeyRelease(QObject *Object, QEvent *Event)
     MainWindow *maybeMainWindow = dynamic_cast<MainWindow *>((dynamic_cast<QApplication *>(Object))->activeWindow());
     if (maybeMainWindow == nullptr) {
         // if the PreferencesDialog is open, for example, do not dereference the NULL pointer (duh!).
-//            qDebug() << "QObject::eventFilter()";
         return QObject::eventFilter(Object,Event);
     }
 
@@ -272,17 +270,14 @@ bool GlobalEventFilter::handleKeyRelease(QObject *Object, QEvent *Event)
     // Qt::AltModifier     == OPT on MacOS
     // Qt::ShiftModifier   == SHIFT on MacOS
 
-    // qDebug() << "Release: " << theKey << KeyEvent->nativeVirtualKey() << KeyEvent->nativeScanCode();
 
     if (maybeMainWindow->auditionPlaying && (KeyEvent->modifiers() & Qt::AltModifier)) {
-        // qDebug() << "KeyRelease OPTION stopped Audition playback";
         maybeMainWindow->auditionPlaying = false;
         maybeMainWindow->auditionByKeyRelease(); // stop audition playback
         return true;
     }
 
     if (maybeMainWindow->auditionPlaying && theKey == Qt::Key_Slash) {
-        // qDebug() << "KeyRelease SLASH stopped Audition playback";
         maybeMainWindow->auditionPlaying = false;
         maybeMainWindow->auditionByKeyRelease(); // stop audition playback
         return true;
@@ -327,9 +322,8 @@ bool GlobalEventFilter::handleSDTabKeyPress(QObject *Object, QEvent *Event, Main
     QKeyEvent *KeyEvent = dynamic_cast<QKeyEvent *>(Event);
     int theKey = KeyEvent->key();
 
-//            qDebug() << "eventFilter: " << ui->tableWidgetCurrentSequence->hasFocus() << (theKey == Qt::Key_Left);
 
-    // TODO: Move this stuff to handleSDFunctionKey()....
+    // TODO(#35): Move this stuff to handleSDFunctionKey()....
     if (ui->lineEditSDInput->hasFocus() && theKey == Qt::Key_Tab) {
         maybeMainWindow->do_sd_tab_completion();
         return true;
@@ -365,7 +359,7 @@ bool GlobalEventFilter::handleSDTabKeyPress(QObject *Object, QEvent *Event, Main
                ) {
         // Handles TAB from field to field.
         // Arrows won't work (they move from sequence to sequence)
-        // TODO: If ENTER is pressed, move to the next field in order.
+        // TODO(#35): If ENTER is pressed, move to the next field in order.
         if (theKey == Qt::Key_Return) {
             // ENTER moves between fields in TAB order, in a ring (Girl4 goes back to Boy1)
             // Note: This is hard-coded, so TAB order and this code must be manually matched.
@@ -441,13 +435,10 @@ bool GlobalEventFilter::handleKeyPress(QObject *Object, QEvent *Event)
     QKeyEvent *KeyEvent = dynamic_cast<QKeyEvent *>(Event);
     int theKey = KeyEvent->key();
 
-    // qDebug() << "Press: " << theKey << KeyEvent->nativeVirtualKey() << KeyEvent->nativeScanCode();
 
-    // qDebug() << "eventFilter: theKey is " << theKey;
     MainWindow *maybeMainWindow = dynamic_cast<MainWindow *>((dynamic_cast<QApplication *>(Object))->activeWindow());
     if (maybeMainWindow == nullptr) {
         // if the PreferencesDialog is open, for example, do not dereference the NULL pointer (duh!).
-//            qDebug() << "QObject::eventFilter()";
         return QObject::eventFilter(Object,Event);
     }
 
@@ -460,7 +451,6 @@ bool GlobalEventFilter::handleKeyPress(QObject *Object, QEvent *Event)
         if (KeyEvent->isAutoRepeat()) {
             return true;  // ignore auto-repeated slashes
         } else if ((KeyEvent->modifiers() & Qt::AltModifier) && !(KeyEvent->modifiers() & Qt::ControlModifier)) {
-            // qDebug() << "KeyPress OPTION Slash started Audition playback";
             maybeMainWindow->auditionPlaying = true;
             maybeMainWindow->auditionByKeyPress(); // start audition playback
             return true;  // was exactly OPT-SLASH.
@@ -468,7 +458,6 @@ bool GlobalEventFilter::handleKeyPress(QObject *Object, QEvent *Event)
         // else do regular processing with /, e.g. CMD-/, CMD-SHIFT-/, CMD-OPT-/
     }
 
-//        qDebug() << "Key event: " << KeyEvent->key() << KeyEvent->modifiers() << ui->tableWidgetCurrentSequence->hasFocus();
 
     int cindex = ui->tabWidget->currentIndex();  // get index of tab, so we can see which it is
     bool tabIsCuesheet = (ui->tabWidget->tabText(cindex) == CUESHEET_TAB_NAME);
@@ -478,8 +467,6 @@ bool GlobalEventFilter::handleKeyPress(QObject *Object, QEvent *Event)
 
     bool cmdC_KeyPressed = (KeyEvent->modifiers() & Qt::ControlModifier) && KeyEvent->key() == Qt::Key_C;
 
-//        qDebug() << "tabIsCuesheet: " << tabIsCuesheet << ", cmdC_KeyPressed: " << cmdC_KeyPressed <<
-//                    "lyricsCopyIsAvailable: " << maybeMainWindow->lyricsCopyIsAvailable << "has focus: " << ui->textBrowserCueSheet->hasFocus();
 
     // if any of these widgets has focus, let them process the key
     //  otherwise, we'll process the key
@@ -493,7 +480,6 @@ bool GlobalEventFilter::handleKeyPress(QObject *Object, QEvent *Event)
     } else if (tabIsTaminations) {
         if (!(KeyEvent->modifiers() & Qt::ControlModifier)) {
             // if it's NOT a CMD key, let it go through to Taminations
-            // qDebug() << "Letting it go thru to Taminations:" << theKey;
             return QObject::eventFilter(Object,Event); // let the lineEditWidget handle it normally
         }
     }    else if (tabIsCuesheet &&  // we're on the Lyrics editor tab
@@ -522,11 +508,9 @@ bool GlobalEventFilter::handleKeyPress(QObject *Object, QEvent *Event)
     }
     else if (keyGoesToMainWindow(theKey, maybeMainWindow)) {
         // call handleKeypress on the Applications's active window ONLY if this is a MainWindow
-//            qDebug() << "eventFilter SPECIAL KEY:" << ui << maybeMainWindow << theKey << KeyEvent->text();
         // THEN HANDLE IT AS A SPECIAL KEY
 
         if ((KeyEvent->modifiers() & Qt::ControlModifier) && (KeyEvent->modifiers() & Qt::ShiftModifier)) {
-            // qDebug() << "Control + Shift:  theKey = " << theKey;
             switch (theKey) {
                 case Qt::Key_Up:        maybeMainWindow->PlaylistItemsMoveUp();           return true; break;
                 case Qt::Key_Down:      maybeMainWindow->PlaylistItemsMoveDown();         return true; break;
@@ -539,7 +523,6 @@ bool GlobalEventFilter::handleKeyPress(QObject *Object, QEvent *Event)
                 default: break;
             }
         }
-        // qDebug() << "KeyEvent->text() is " << KeyEvent->text();
         return (maybeMainWindow->handleKeypress(KeyEvent->key(), KeyEvent->text()));
     }
     return QObject::eventFilter(Object,Event);
@@ -745,11 +728,9 @@ bool MainWindow::handleKeypress(int key, QString text)
     Q_UNUSED(text)
     QString tabTitle;
 
-//    qDebug() << "handleKeypress(" << key << ")";
     if (inPreferencesDialog || !trapKeypresses || (prefDialog != nullptr)) {
         return false;
     }
-//    qDebug() << "YES: handleKeypress(" << key << ")";
 
     QTreeWidgetItem *trackItem = treeWidgetTrackItem();
 
@@ -848,7 +829,6 @@ bool MainWindow::handleKeypress(int key, QString text)
 
         case Qt::Key_Down:
         case Qt::Key_Up:
-//            qDebug() << "Key up/down detected.";
             if (ui->search->hasFocus() || ui->songTable->hasFocus()) {
                 bool searchHasFocus = ui->search->hasFocus();
                 if (key == Qt::Key_Up) {
@@ -874,7 +854,6 @@ bool MainWindow::handleKeypress(int key, QString text)
                 }
 
             } else if (ui->playlist1Table->hasFocus() || ui->playlist2Table->hasFocus() || ui->playlist3Table->hasFocus()) {
-//                qDebug() << "PLAYLIST HAS FOCUS, and UP/DOWN pressed...";
                 if (key == Qt::Key_Up) {
                     ui->playlist1Table->moveSelectionUp();  // if this slot doesn't have anything selected, this call will be ignored.
                     ui->playlist2Table->moveSelectionUp();  // if this slot doesn't have anything selected, this call will be ignored.
@@ -894,14 +873,13 @@ bool MainWindow::handleKeypress(int key, QString text)
     //    https://pqrs.org/osx/karabiner/
 
     default:
-//        default:
-//            auto keyMapping = hotkeyMappings.find((Qt::Key)(key));
-//            if (keyMapping != hotkeyMappings.end())
-//            {
-//                keyMapping.value()->doAction(this);
-//            }
-//            qDebug() << "unhandled key:" << key;
-            break;
+        //        default:
+        //            auto keyMapping = hotkeyMappings.find((Qt::Key)(key));
+        //            if (keyMapping != hotkeyMappings.end())
+        //            {
+        //                keyMapping.value()->doAction(this);
+        //            }
+        break;
     }
 
     Info_Seekbar(true);

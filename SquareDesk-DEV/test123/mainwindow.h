@@ -373,9 +373,8 @@ public:
     void writeMetadata(int userID, int nextSequenceID, QString authorID);
     void debugCSDSfile(QString frameName);
     bool checkSDforErrors();
-    QString translateCall(QString call);
     QString translateCallToLevel(QString thePrettifiedCall);
-    QString makeLevelString(const char *levelCalls[]);
+    static QString makeLevelString(const char *levelCalls[]);
 
     // ============================================================================
     // PLAYLIST MANAGEMENT

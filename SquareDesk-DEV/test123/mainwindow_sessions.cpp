@@ -72,7 +72,6 @@ QString MainWindow::ageToIntString(QString ageString, const QDateTime &lastPlaye
                         static_cast<int>(qMax(qint64(0), lastPlayed.toLocalTime().date().daysTo(QDate::currentDate()))) :
                         static_cast<int>(ageString.toFloat()));
     QString ageAsIntString(QString("%1").arg(ageAsInt, 3).trimmed());
-//    qDebug() << "ageString: " << ageString << ", ageAsInt: " << ageAsInt << ", ageAsIntString: " << ageAsIntString;
     return(ageAsIntString);
 }
 
@@ -84,8 +83,7 @@ QString MainWindow::ageToRecent(QString ageInDaysFloatString) {
         qint64 ageInSecs = static_cast<qint64>(60.0*60.0*24.0*ageInDaysFloatString.toDouble());
         bool newerThanFence = now.addSecs(-ageInSecs) > recentFenceDateTime;
         if (newerThanFence) {
-//            qDebug() << "recent fence: " << recentFenceDateTime << ", now: " << now << ", ageInSecs: " << ageInSecs;
-//            recentString = "🔺";  // this is a nice compromise between clearly visible and too annoying
+            //            recentString = "🔺";  // this is a nice compromise between clearly visible and too annoying
             recentString = "*";  // this is a nice compromise between clearly visible and too annoying
         } // else it will be ""
     }
@@ -95,7 +93,6 @@ QString MainWindow::ageToRecent(QString ageInDaysFloatString) {
 // SONGTABLEREFACTOR
 void MainWindow::reloadSongAges()  // also reloads Recent columns entries
 {
-    // qDebug() << "================ reloadSongAges" << songSettings.getCurrentSession();
     PerfTimer t("reloadSongAges", __LINE__);
     t.start(__LINE__);
 
@@ -103,10 +100,8 @@ void MainWindow::reloadSongAges()  // also reloads Recent columns entries
     QHash<QString,QDateTime> lastPlayed;   // issue #1783
     songSettings.getSongAges(ages, &lastPlayed);   // for the club in the Clubs menu (issue #1721)
 
-    // qDebug() << "***** ages *****";
     // for (auto [key, value] : ages.asKeyValueRange()) {
     //     if (key.contains("Ireland")) {
-    //         qDebug() << qPrintable(key) << ": " << value;
     //     }
     // }
 
@@ -145,8 +140,7 @@ void MainWindow::reloadSongAges()  // also reloads Recent columns entries
     ui->songTable->setSortingEnabled(true);
 
     // now that we know what's strikethrough and what's not, update the palette slots, too
-    // TODO: THIS IS DUPLICATED CODE, FACTOR IT OUT
-    // qDebug() << "TIMERTICK pathsOfCalledSongs:" << pathsOfCalledSongs;
+    // TODO(#40): THIS IS DUPLICATED CODE, FACTOR IT OUT
     // for (int r = 0; r < ui->playlist1Table->rowCount(); r++) {
     //     if (ui->playlist1Table->item(r,4) != nullptr) {
     //         QString pathToMP3 = ui->playlist1Table->item(r,4)->text();
@@ -174,7 +168,6 @@ void MainWindow::setCurrentSessionIdReloadSongAges(int id)
 {
     setCurrentSessionId(id);
     lastSessionID = id;
-    // qDebug() << "***** manual change of session id to:" << id;
     reloadSongAges();
     on_comboBoxCallListProgram_currentIndexChanged(ui->comboBoxCallListProgram->currentIndex()); // this tab is gone now
     microphoneStatusUpdate();   // the "Session: ..." in the status bar, now rather than at the next unrelated update
@@ -414,8 +407,7 @@ void MainWindow::chooseClubForAges(int clubID)
 void MainWindow::on_actionClear_Recent_triggered()
 {
     // QString nowISO8601 = QDateTime::currentDateTime().toTimeSpec(Qt::OffsetFromUTC).toString(Qt::ISODate);  // add days is for later <-- deprecated soon
-    QString nowISO8601 = QDateTime::currentDateTime().toTimeZone(QTimeZone::UTC).toString(Qt::ISODate);  // add days is for later
-//    qDebug() << "Setting fence to: " << nowISO8601;
+    QString nowISO8601 = QDateTime::currentDateTime().toTimeZone(QTimeZone::UTC).toString(Qt::ISODate); // add days is for later
 
     prefsManager.SetrecentFenceDateTime(nowISO8601);  // e.g. "2018-01-01T01:23:45Z"
     recentFenceDateTime = QDateTime::fromString(prefsManager.GetrecentFenceDateTime(),

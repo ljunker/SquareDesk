@@ -46,8 +46,19 @@ macx {
 #   so that nobody has to edit this file just to build on their own machine.
 #
 macx {
-    # Apple SDK to build against.  See the NOTE in the next block before changing it.
-    isEmpty(MAC_SDK):      MAC_SDK = macosx27.2
+    # Apple SDK to build against: by default the one the active Xcode has (issue #20).
+    #   See the NOTE in the next block before overriding it.
+    isEmpty(MAC_SDK) {
+        MAC_SDK_VERSION = $$system(/usr/bin/xcrun --sdk macosx --show-sdk-version 2>/dev/null)
+        !isEmpty(MAC_SDK_VERSION) {
+            # "27" -> "27.0": the name must be fully spelled out (see the NOTE).
+            !contains(MAC_SDK_VERSION, .*\\..*): MAC_SDK_VERSION = $${MAC_SDK_VERSION}.0
+            MAC_SDK = macosx$$MAC_SDK_VERSION
+        } else {
+            MAC_SDK = macosx27.2
+            warning("xcrun found no macOS SDK; using $$MAC_SDK.  Set MAC_SDK=... to choose one.")
+        }
+    }
 
     # Where ../juce-install puts the static JUCE library, and where the JUCE modules live.
     isEmpty(JUCE_ROOT):    JUCE_ROOT = $$(HOME)/JUCEProjects/libJUCEstatic
@@ -86,7 +97,9 @@ macx {
   #   issues, "/usr/bin/xcrun --sdk macosx27.0 --show-sdk-version", fails with:
   #   "Could not resolve SDK SDKVersion for 'MacOSX27.0' using --show-sdk-version"
   #
-  # When Apple ships a new SDK, make this match the latest version in:
+  # MAC_SDK defaults to what "xcrun --sdk macosx --show-sdk-version" reports, i.e. the SDK of
+  #   the Xcode that xcode-select points at.  To build against another one, pass e.g.
+  #   MAC_SDK=macosx26.0; the installed ones are in
   #   ls /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs
   #
   # NOTE: when this changes, you must delete the stale .qmake.stash in the BUILD directory by

@@ -75,7 +75,6 @@ updateID3TagsDialog::updateID3TagsDialog(QWidget *parent) :
 
     mw->readID3Tags(mw->currentMP3filenameWithPath, &currentBPM, &currentTBPM, &currentLoopStart, &currentLoopLength);
 
-    // qDebug() << "updateID3TagsDialog constructor:" << mw->currentMP3filenameWithPath << currentBPM << currentTBPM << currentLoopStart << currentLoopLength;
 
     QString modifyFileName = mw->currentMP3filenameWithPath;
     modifyFileName.replace(mw->musicRootPath + "/", "");
@@ -141,7 +140,6 @@ updateID3TagsDialog::updateID3TagsDialog(QWidget *parent) :
     // double introTime = ((MainWindow *)mw)->ui->seekBar->getIntro();
     // double outroTime = ((MainWindow *)mw)->ui->seekBar->getOutro();
 
-    // qDebug() << "introTime/outroTime:" << introTime << outroTime;
 
     QTime currentIntroTime = mw->ui->startLoopTime->time();
     double currentIntroTimeSec = 60.0*currentIntroTime.minute() + currentIntroTime.second() + currentIntroTime.msec()/1000.0;
@@ -151,13 +149,11 @@ updateID3TagsDialog::updateID3TagsDialog(QWidget *parent) :
 
     // int sampleRate = mw->getMP3SampleRate(mw->currentMP3filenameWithPath);
 
-    // qDebug() << "introTime/outroTime:" << currentIntroTimeSec << currentOutroTimeSec << sampleRate;
 
     if (sampleRate != -1) {
         uint32_t newIntroTimeSamples = currentIntroTimeSec * sampleRate;
         uint32_t newOutroTimeSamples = currentOutroTimeSec * sampleRate;
 
-        // qDebug() << "introTimeSamples/outroTimeSamples:" << newIntroTimeSamples << newOutroTimeSamples;
 
         ui->newLoopStartEditBox->setText(QString::number(newIntroTimeSamples));
         on_newLoopStartEditBox_textChanged(QString::number(newIntroTimeSamples));
@@ -171,17 +167,13 @@ updateID3TagsDialog::updateID3TagsDialog(QWidget *parent) :
         on_newLoopLengthEditBox_textChanged("-");
     }
 
-    // qDebug() << "TEMPO SLIDER DEFAULT VALUE: " << mw->ui->tempoSlider->getDefaultValue();
     // QString newTempo = mw->ui->tempoLabel->text();
     QString newTempo = QString::number(mw->ui->tempoSlider->getDefaultValue());
-    // qDebug() << "newTempo: " << newTempo;
 
     if (mw->ui->tempoLabel->text().endsWith("%")) {
-        // qDebug() << "NEW TEMPO ENDS IN %" << newTempo;
         ui->newTBPMEditBox->setText(ui->currentTBPMLabel->text()); // use same as old
         on_newTBPMEditBox_textChanged(ui->currentTBPMLabel->text());
     } else {
-        // qDebug() << "SETTING NEW TEMPO TO: " << newTempo;
         ui->newTBPMEditBox->setText(newTempo);
         on_newTBPMEditBox_textChanged(newTempo);
     }
@@ -200,7 +192,6 @@ void updateID3TagsDialog::on_newTBPMEditBox_textChanged(const QString &arg1)
     int16_t proposedTBPM = arg1.toInt(&newTBPMValid);
     uint8_t allowedBPMspread = 15; // needs to match mainWindow.cpp:10487
 
-    // qDebug() << "newTBPMValid: " << arg1 << proposedTBPM << newTBPMValid;
 
     newTBPM = proposedTBPM; // VALID
 
@@ -226,7 +217,6 @@ void updateID3TagsDialog::on_newLoopStartEditBox_textChanged(const QString &arg1
     uint32_t sampleRate = mw->currentSongMP3SampleRate;
     int32_t songLength_samples = (int32_t)(cBass->FileLength * sampleRate);
 
-    // qDebug() << "STARTLOOP:" << startPoint_samples << sampleRate << songLength_samples;
 
     newLoopStart = startPoint_samples; // VALID
 
@@ -266,7 +256,6 @@ void updateID3TagsDialog::on_newLoopLengthEditBox_textChanged(const QString &arg
     double loopEnd_seconds = (double)loopEnd_samples / (double)sampleRate;
     int32_t songLength_samples = (uint32_t)(cBass->FileLength * sampleRate);
 
-    // qDebug() << "LENGTHLOOP:" << loopLength_samples << sampleRate << songLength_samples;
 
     newLoopLength = loopLength_samples; // VALID
 

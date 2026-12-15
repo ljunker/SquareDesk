@@ -6,4 +6,4 @@
 
 ---
 
-**For detailed workflows and advanced features, see [AGENTS.md](../AGENTS.md)**
+**For building, code layout, tests and conventions, see [CONTRIBUTING.md](../../CONTRIBUTING.md)**

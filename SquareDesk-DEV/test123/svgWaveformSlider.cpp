@@ -88,7 +88,6 @@ svgWaveformSlider::~svgWaveformSlider()
 void svgWaveformSlider::paintEvent(QPaintEvent *pe)
 {
     Q_UNUSED(pe)
-    // qDebug() << "paintEvent()" << pe->rect() << bgColor();
     // QSlider::paintEvent(pe);
 
 #ifdef DEBUG_LIGHT_MODE
@@ -108,7 +107,6 @@ void svgWaveformSlider::paintEvent(QPaintEvent *pe)
 void svgWaveformSlider::resizeEvent(QResizeEvent *re)
 {
     Q_UNUSED(re)
-//    qDebug() << "RESIZE:" << re->size().width() << re->size().height();
 
     updateBgPixmap((float*)1, 1); // stretch/squish the bgPixmap, using cached values
     
@@ -131,15 +129,13 @@ void svgWaveformSlider::setFloatValue(float val) {
 
     currentPos->setPos(currentPositionX, 0);
 
-    // TODO: factor this out *******************
+    // TODO(#38): factor this out *******************
     // Iterate over the items in the group, set their pen to the new color
-    QList<QGraphicsItem*> items = currentPos->childItems();
-    // qDebug() << "setFloatValue ***** Number of items in group:" << items.size() << currentPositionColor();
+    QList<QGraphicsItem *> items = currentPos->childItems();
 
     for (QGraphicsItem* item : items) {
         QGraphicsLineItem* line = qgraphicsitem_cast<QGraphicsLineItem*>(item);
         if (line) {
-            // qDebug() << "Line Item:" << line;
             QPen currentPosPen(currentPositionColor(), CURRENTPOSPENWIDTH);
             line->setPen(currentPosPen);
         } else {
@@ -162,15 +158,13 @@ void svgWaveformSlider::setValue(int val) {
 
     currentPos->setPos(currentPositionX, 0);
 
-    // TODO: factor this out *******************
+    // TODO(#38): factor this out *******************
     // Iterate over the items in the group, set their pen to the new color
-    QList<QGraphicsItem*> items = currentPos->childItems();
-    // qDebug() << "setValue ***** Number of items in group:" << items.size() << currentPositionColor();
+    QList<QGraphicsItem *> items = currentPos->childItems();
 
     for (QGraphicsItem* item : items) {
         QGraphicsLineItem* line = qgraphicsitem_cast<QGraphicsLineItem*>(item);
         if (line) {
-            // qDebug() << "Line Item:" << line;
             QPen currentPosPen(currentPositionColor(), CURRENTPOSPENWIDTH);
             line->setPen(currentPosPen);
         } else {
@@ -192,9 +186,7 @@ void svgWaveformSlider::mousePressEvent(QMouseEvent* e) {
             // val = this->maximum() * (fmax(0,(e->pos().rx() - 6))/(width()-4));
             val = this->maximum() * (fmax(0,(e->pos().rx()-XADJUST))/(width()));
             val = round(val);
-            // qDebug() << "LEFT BUTTON:" << e->pos().rx() << width()-4 << this->maximum() << val;
             this->setValue(val);
-            // qDebug() << "* mousePressEvent, set to:" << val;
             emit sliderMoved(val);
             break;
         case Qt::MiddleButton:
@@ -210,13 +202,11 @@ void svgWaveformSlider::mouseMoveEvent(QMouseEvent* e) {
     double val = this->maximum() * (fmax(0,(e->pos().rx()-XADJUST))/(width()));
     val = round(val);
     this->setValue(val);
-    // qDebug() << "* mouseMoveEvent, set to:" << val;
     emit sliderMoved(val);
 }
 
 void svgWaveformSlider::mouseDoubleClickEvent(QMouseEvent* e) {
     Q_UNUSED(e)
-    // qDebug() << "mouseDoubleClickEvent: " << e;
 }
 
 void svgWaveformSlider::mouseReleaseEvent(QMouseEvent* e) {
@@ -224,7 +214,6 @@ void svgWaveformSlider::mouseReleaseEvent(QMouseEvent* e) {
     double val = this->maximum() * (fmax(0,(e->pos().rx()-XADJUST))/(width()));
     val = round(val);
     this->setValue(val);
-    // qDebug() << "* mouseReleaseEvent, set to:" << val << e->pos().rx();
     emit sliderMoved(val);
 }
 
@@ -294,7 +283,6 @@ void svgWaveformSlider::finishInit() {
     // LOOP INDICATORS -------
     QPen currentLoopPen(QColor("#26A4ED"), 2);
 
-    // qDebug() << "finishInit() darkeningColor:" << darkeningColor();
 
 #ifndef DEBUG_LIGHT_MODE
     QBrush loopDarkeningBrush(QColor("#80000000"));
@@ -380,7 +368,6 @@ void svgWaveformSlider::refreshViewGeometry() {
 bool svgWaveformSlider::eventFilter(QObject *obj, QEvent *event)
 {
     Q_UNUSED(obj)
-//    qDebug() << "obj: " << obj << ", event: " << event->type();
 
     if (event->type() == QEvent::Wheel || event->type() == QEvent::Scroll) {
         // eat wheel and scroll events
@@ -396,7 +383,6 @@ void svgWaveformSlider::SetDefaultIntroOutroPositions(bool tempoIsBPM, double es
     double loopStart_frac;
     double loopEnd_frac;
 
-    // qDebug() << "svgWaveformSlider::SetDefaultIntroOutroPositions" << songIsSingerType;
 
     if (!tempoIsBPM) {
         // if we don't have an estimatedBPM at all, we have to guess
@@ -415,7 +401,6 @@ void svgWaveformSlider::SetDefaultIntroOutroPositions(bool tempoIsBPM, double es
         outroFrac = outroPosition;
     } else {
         if (songIsSingerType) {
-            // qDebug() << "songIsSingerType";
             // it's SINGER or VOCAL type, so let's estimate using BPM
             // we are using BPM (not %)
             //        double songLength_beats = (songEnd_sec - songStart_sec)/60.0 * estimatedBPM;
@@ -429,7 +414,6 @@ void svgWaveformSlider::SetDefaultIntroOutroPositions(bool tempoIsBPM, double es
             loopEnd_frac = loopEnd_sec/songLength_sec;  // 0.0 - 1.0
 
         } else {
-            // qDebug() << "songIsPatterType";
             // it's PATTER type, so let's estimate using BPM
             // we are using BPM (not %)
             //        double songLength_beats = (songEnd_sec - songStart_sec)/60.0 * estimatedBPM;
@@ -446,12 +430,9 @@ void svgWaveformSlider::SetDefaultIntroOutroPositions(bool tempoIsBPM, double es
             if (songLength_sec - loopEnd_sec < 7) {
                 // if too close to the end of the song (because an integer number of phrases just happens to fit)
                 //  average phrase is about 15 sec, so 7 is a little less than 1/2 of a phrase
-                // qDebug() << "TOO CLOSE:" << loopStart_sec << numPhrasesThatFit << loopEnd_sec;
                 loopEnd_sec -= phraseLength_sec;  // go back one
-                loopEnd_frac = loopEnd_sec/songLength_sec;  // and recalculate it
-                // qDebug() << "TOO CLOSE TRIGGERED!";
+                loopEnd_frac = loopEnd_sec / songLength_sec; // and recalculate it
             }
-            // qDebug() << "PATTER:" << loopStart_sec << numPhrasesThatFit << loopEnd_sec;
         }
         // we need to keep both updated, updateBgPixmap uses Frac's
         introFrac = loopStart_frac;
@@ -466,7 +447,6 @@ void svgWaveformSlider::SetDefaultIntroOutroPositions(bool tempoIsBPM, double es
 void svgWaveformSlider::updateBgPixmap(float *f, size_t t) {
     Q_UNUSED(t)
 
-    // qDebug() << "updateBgPixmap" << f;
 
     // Normalization
     double normalizationScaleFactor = 1.0;
@@ -474,7 +454,6 @@ void svgWaveformSlider::updateBgPixmap(float *f, size_t t) {
         normalizationScaleFactor = 1.0/wholeTrackPeak; // 1.0 = disabled, else > 1.0
     }
 
-    // qDebug() << "normalizationScaleFactor:" << normalizationScaleFactor;
 
     // let's make a new pixmap to draw on
     if (bgPixmap) {
@@ -484,14 +463,12 @@ void svgWaveformSlider::updateBgPixmap(float *f, size_t t) {
     if (f != nullptr && f != (float*)1) {
         cachedWaveform = f;  // squirrel this away (but we don't own it, so do NOT delete it in the destructor!)
     }
-    // qDebug() << "updatePixmap" << width();
     // Make pixmap fill the entire widget area
     int waveformSliderWidth = fmin(width(), 784);
     int waveformSliderHeight = height();
 
-    // qDebug() << "DIMENSIONS: " << waveformSliderWidth << waveformSliderHeight;
 
-    bgPixmap = new QPixmap(waveformSliderWidth, waveformSliderHeight); // TODO: get size from current size of widget
+    bgPixmap = new QPixmap(waveformSliderWidth, waveformSliderHeight); // TODO(#38): get size from current size of widget
     QPainter *paint = new QPainter(bgPixmap);
 
 #ifndef DEBUG_LIGHT_MODE
@@ -545,7 +522,6 @@ void svgWaveformSlider::updateBgPixmap(float *f, size_t t) {
         if (loadingMessage != nullptr) loadingMessage->setVisible(false);
 
         if (singingCall) {
-            // qDebug() << "IT IS A SINGING CALL";
             // Singing call ---------------------
             int whichColor = 0;
             int currentWidth = width();
@@ -582,7 +558,6 @@ void svgWaveformSlider::updateBgPixmap(float *f, size_t t) {
                paint->drawLine(i,30.0 + h,i,30.0 - h);
             }
 
-            // qDebug() << "TURNING OFF THE MARKERS";  // NOTE: THIS IS WRONG. DO NOT TURN OFF THE MARKERS FOR SINGERS, IT COULD HAPPEN.
             // singing calls don't show the loop markers, because intro/outro in a singing call are not loop start/end
             // if (leftLoopMarker != nullptr) leftLoopMarker->setVisible(false);
             // if (rightLoopMarker != nullptr) rightLoopMarker->setVisible(false);
@@ -590,11 +565,10 @@ void svgWaveformSlider::updateBgPixmap(float *f, size_t t) {
             // if (rightLoopCover != nullptr) rightLoopCover->setVisible(false);
         } else {
             // Patter, etc. ----------------------
-//            qDebug() << "updateBgPixmap 9" << WAVEFORMSAMPLES << width() << normalizationScaleFactor << fullScaleInPixels << f;
 
-            // TODO: actually calculate the power by each 1/481 of the duration in seconds (1 pixel at a time)
+            // TODO(#38): actually calculate the power by each 1/481 of the duration in seconds (1 pixel at a time)
             //  by peeking at the actual data.
-            // TODO: Make L and R go up and down respectively?  Or, should all samples go just UP?
+            // TODO(#38): Make L and R go up and down respectively?  Or, should all samples go just UP?
 
             // PATTER colors:
 #define SET 1
@@ -668,7 +642,6 @@ void svgWaveformSlider::updateBgPixmap(float *f, size_t t) {
                             section = "N";  // all "N"s have the same color
                         }
 
-                        // qDebug() << "LINE:" << line << "startTime/duration/section: " << startTime << duration << section << MapSectionNameToInt[section] << segmentColors[MapSectionNameToInt[section]];
                         sectionEntry s;
                         s.startTime_sec = startTime;
                         s.duration_sec = duration;
@@ -677,9 +650,7 @@ void svgWaveformSlider::updateBgPixmap(float *f, size_t t) {
                         sections.append(s);
                     }
 
-                    // qDebug() << "sections:";
                     // for (int i = 0; i < sections.count(); i++) {
-                    //     qDebug() << "section[" << i << "] = " << sections.at(i).startTime_sec << "," << sections.at(i).startTime_sec << " : "<< sections.at(i).sectionName << " : " << sections.at(i).sectionColor;
                     // }
                 }
             }
@@ -687,7 +658,6 @@ void svgWaveformSlider::updateBgPixmap(float *f, size_t t) {
             if (sections.count() >= 2) {
                 int currentSegment = 0;  // starts out with the first segment
                 double songLength_sec = sections.last().startTime_sec + sections.last().duration_sec;
-                // qDebug() << "songLength_sec:" << songLength_sec;
                 bool firstLineInSection = true;
 
                 float currentRatio = (float)WAVEFORMSAMPLES/(float)width();
@@ -740,7 +710,6 @@ void svgWaveformSlider::updateBgPixmap(float *f, size_t t) {
         }
     } else {
         // show just bg, centerline, and loading message ----
-        // qDebug() << "just show LOADING message";
         if (currentPos != nullptr) currentPos->setVisible(false);
         if (leftLoopMarker != nullptr) leftLoopMarker->setVisible(false);
         if (rightLoopMarker != nullptr) rightLoopMarker->setVisible(false);
@@ -762,8 +731,8 @@ void svgWaveformSlider::updateBgPixmap(float *f, size_t t) {
 }
 
 // ----------------------
-void svgWaveformSlider::setSingingCall(bool b) {
-    // qDebug() << "*** svgWaveformSlider::setSingingCall:" << b;
+void svgWaveformSlider::setSingingCall(bool b)
+{
     singingCall = b;
 }
 
@@ -772,9 +741,8 @@ void svgWaveformSlider::setOrigin(int i) {
 }
 
 // LOOPS -------
-void svgWaveformSlider::setLoop(bool b) {
-    // qDebug() << "svgWaveformSlider::setLoop" << b << (leftLoopCover != nullptr) << (leftLoopMarker != nullptr)
-    //          << (rightLoopCover != nullptr) << (rightLoopMarker != nullptr);
+void svgWaveformSlider::setLoop(bool b)
+{
 
     drawLoopPoints = b;
 
@@ -823,7 +791,6 @@ void svgWaveformSlider::setIntro(double frac) {
     introPosition = frac * width();
     introFrac = frac;
 
-    // qDebug() << "*** svgWaveformSlider::setIntro:" << introPosition << (leftLoopMarker != nullptr) << (leftLoopCover != nullptr);
     if (leftLoopMarker != nullptr && leftLoopCover != nullptr) {
         leftLoopMarker->setX(introPosition);
         applyColorToLoopMarker(leftLoopMarker, introColor);  // #1604: alignment color (or default loopColor)
@@ -831,15 +798,12 @@ void svgWaveformSlider::setIntro(double frac) {
         leftLoopCover->setBrush(QBrush(darkeningColor()));
         leftLoopCover->setRect(-3,0, introPosition+3,61); // -3 is to cover up bugs on left hand side
     }
-
-    // qDebug() << "*** setIntro darkeningColor" << darkeningColor();
 }
 
 void svgWaveformSlider::setOutro(double frac) {
     outroPosition = frac * width();
     outroFrac = frac;
 
-    // qDebug() << "*** svgWaveformSlider::setOutro:" << outroPosition;
     if (rightLoopMarker != nullptr && rightLoopCover != nullptr) {
         rightLoopMarker->setX(outroPosition - 3); // 3 is to compensate for the width of the green bracket
         applyColorToLoopMarker(rightLoopMarker, outroColor);  // #1604: alignment color (or default loopColor)
@@ -848,7 +812,6 @@ void svgWaveformSlider::setOutro(double frac) {
         rightLoopCover->setBrush(QBrush(darkeningColor()));
         rightLoopCover->setPen(QPen(darkeningColor()));
     }
-    // qDebug() << "*** setOutro darkeningColor" << darkeningColor();
 }
 
 double svgWaveformSlider::getIntro() {
@@ -867,12 +830,12 @@ double svgWaveformSlider::getOutroFrac() {
     return(outroFrac);
 }
 
-void svgWaveformSlider::setWholeTrackPeak(double p) {
-    // qDebug() << "wholeTrackPeak is now:" << p;
+void svgWaveformSlider::setWholeTrackPeak(double p)
+{
     wholeTrackPeak = p;
 }
 
-void svgWaveformSlider::setAbsolutePathToSegmentFile(QString s) {
-    // qDebug() << "absolutePathToSegmentFile: " << absolutePathToSegmentFile;
+void svgWaveformSlider::setAbsolutePathToSegmentFile(QString s)
+{
     absolutePathToSegmentFile = s;
 }

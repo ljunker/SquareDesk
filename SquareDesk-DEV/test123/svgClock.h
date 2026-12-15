@@ -94,9 +94,9 @@ public:
     bool tipLengthAlarm;
     bool breakLengthAlarm;
 
-    bool tipLengthTimerEnabled;  // TODO: rename to patterLengthTimerEnabled
-    bool tipLength30secEnabled;  // TODO: rename
-    int tipLengthAlarmMinutes;   // TODO: rename to patterLengthAlarmMinutes
+    bool tipLengthTimerEnabled; // TODO(#39): rename to patterLengthTimerEnabled
+    bool tipLength30secEnabled; // TODO(#39): rename
+    int tipLengthAlarmMinutes; // TODO(#39): rename to patterLengthAlarmMinutes
     bool breakLengthTimerEnabled;
     int breakLengthAlarmMinutes;
 

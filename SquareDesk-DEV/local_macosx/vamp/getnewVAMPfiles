@@ -2,20 +2,25 @@
 # Get all new VAMP files (ARM64) from /opt/homebrew
 # See Issue #1039
 #
-# ****** MODIFY LINE 7 FOR YOUR SETUP ******
+# The inputs land in cleanVAMPfiles/, which is not committed (issue #12); run
+#   cleanVAMPfiles/doit2 afterwards to turn them into the committed vamp-standalone/.
+#   See README.md.
+#
+# Set VAMPPLUGINSDKDIR (a built vamp-plugin-sdk checkout) and VAMPPLUGINDIR (where the Queen
+#   Mary plugins and Segmentino are installed) if yours differ from the defaults below.
 
-export VAMPPLUGINSDKDIR=/Users/mpogue/Downloads/vamp-plugin-sdk-master
-export DEVROOTDIR=/Users/mpogue/clean3/SquareDesk/SquareDesk-DEV
-export VAMPDIR=${DEVROOTDIR}/local_macosx/vamp
+export VAMPPLUGINSDKDIR=${VAMPPLUGINSDKDIR:-$HOME/Downloads/vamp-plugin-sdk-master}
+export VAMPPLUGINDIR=${VAMPPLUGINDIR:-$HOME/Library/Audio/Plug-Ins/Vamp}
+export VAMPDIR=$(cd "$(dirname "$0")" && pwd)
 export CLEANFILESDIR=${VAMPDIR}/cleanVAMPfiles
 
 echo "======================="
 echo Getting a new copy of vamp-simple-host from ${VAMPPLUGINSDKDIR}....
-rm ${CLEANFILESDIR}/vamp-simple-host
+rm -f ${CLEANFILESDIR}/vamp-simple-host
 cp ${VAMPPLUGINSDKDIR}/build/vamp-simple-host ${CLEANFILESDIR}
 
 echo Getting new copies of the dependent dylibs from /opt/homebrew/opt....
-rm ${CLEANFILESDIR}/*.dylib
+rm -f ${CLEANFILESDIR}/*.dylib
 
 cp /opt/homebrew/opt/libsndfile/lib/libsndfile.1.dylib ${CLEANFILESDIR}
 cp /opt/homebrew/opt/flac/lib/libFLAC.14.dylib ${CLEANFILESDIR}
@@ -29,8 +34,8 @@ cp /opt/homebrew/opt/libvorbis/lib/libvorbisenc.2.dylib ${CLEANFILESDIR}
 echo "====================="
 echo Getting Queen Mary plugins and segmentino...
 
-cp /Users/mpogue/Library/Audio/Plug-Ins/Vamp/segmentino.dylib ${CLEANFILESDIR}
-cp /Users/mpogue/Library/Audio/Plug-Ins/Vamp/qm-vamp-plugins.dylib ${CLEANFILESDIR}
+cp ${VAMPPLUGINDIR}/segmentino.dylib ${CLEANFILESDIR}
+cp ${VAMPPLUGINDIR}/qm-vamp-plugins.dylib ${CLEANFILESDIR}
 
 echo "====================="
 echo DONE.

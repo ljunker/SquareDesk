@@ -208,10 +208,9 @@ QHttpServerResponse EmbeddedServer::handleRequest(const QHttpServerRequest &requ
                    << "for Host" << request.value("Host");
         return serveForbidden();
     }
-    
+
     QString path = request.url().path();
-    // qDebug() << "Request for path:" << path;  // Debug all requests
-    
+
     // Handle root requests with query parameters
     if (path == "/" || path.isEmpty()) {
         QString queryString = request.url().query();
@@ -227,9 +226,7 @@ QHttpServerResponse EmbeddedServer::handleRequest(const QHttpServerRequest &requ
                 QHttpHeaders headers;
                 headers.append("Location", redirectUrl.toUtf8());
                 response.setHeaders(headers);
-                
-                // qDebug() << "Redirecting to preserve query params:" << redirectUrl;
-                // qDebug() << "Original query string was:" << queryString;
+
                 return response;
             }
         }
@@ -279,8 +276,7 @@ QHttpServerResponse EmbeddedServer::handleRequest(const QHttpServerRequest &requ
 
 QHttpServerResponse EmbeddedServer::serveFile(const QString &filePath)
 {
-    // qDebug() << "Attempting to serve file:" << filePath;
-    
+
     QFile file(filePath);
     
     if (!file.exists()) {
@@ -291,7 +287,6 @@ QHttpServerResponse EmbeddedServer::serveFile(const QString &filePath)
         QString dirPath = fileInfo.absolutePath();
         QDir dir(dirPath);
         if (dir.exists()) {
-            // qDebug() << "Directory" << dirPath << "contents:";
             QStringList files = dir.entryList(QDir::Files | QDir::Dirs | QDir::NoDotAndDotDot);
             for (const QString &fileName : files) {
                 qDebug() << "  " << fileName;
@@ -299,7 +294,7 @@ QHttpServerResponse EmbeddedServer::serveFile(const QString &filePath)
         } else {
             qDebug() << "Directory does not exist:" << dirPath;
         }
-        
+
         return serveNotFound();
     }
     

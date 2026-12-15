@@ -87,7 +87,6 @@ using namespace TagLib;
 //
 int MainWindow::readID3Tags(QString fileName, double *bpm, double *tbpm, uint32_t *loopStartSamples, uint32_t *loopLengthSamples) {
 
-    // qDebug() << "readID3Tags:" << fileName << *bpm << *tbpm << *loopStartSamples << *loopLengthSamples;
 
     if (!fileName.endsWith(".mp3", Qt::CaseInsensitive)) {
         return(-1);
@@ -122,28 +121,22 @@ int MainWindow::readID3Tags(QString fileName, double *bpm, double *tbpm, uint32_
         }
 
         QString theValue((*it)->toString().toCString());
-        // qDebug() << "DEBUG: " << b.size() << theKey << ":" << theValue;
 
         if (theKey == "TXXX") // User Text frame <-- use these for LOOPSTART/LOOPLENGTH
         {
             TagLib::ID3v2::UserTextIdentificationFrame *tf = (TagLib::ID3v2::UserTextIdentificationFrame *)(*it);
             QString description = tf->description().toCString();
-            // qDebug() << "DESCRIPTION:" << description;
             if (description == "LOOPSTART") {
-                // qDebug() << "TXXX:" << description << ":" << tf->fieldList()[1].toCString();
                 QString strValue = tf->fieldList()[1].toCString();
                 uint32_t theLoopStart = strValue.toInt();
                 if (loopStartSamples != nullptr) {
                     *loopStartSamples = theLoopStart;
-                    // qDebug() << "found LOOPSTART:" << *loopStartSamples;
                 }
             } else if (description == "LOOPLENGTH") {
-                // qDebug() << "TXXX:" << description << ":" << tf->fieldList()[1].toCString();
                 QString strValue = tf->fieldList()[1].toCString();
                 uint32_t theLoopLength = strValue.toInt();
                 if (loopLengthSamples != nullptr) {
                     *loopLengthSamples = theLoopLength;
-                    // qDebug() << "found LOOPLENGTH:" << *loopLengthSamples;
                 }
             } else {
                 // IGNORE OTHER TXXX FRAMES
@@ -153,14 +146,12 @@ int MainWindow::readID3Tags(QString fileName, double *bpm, double *tbpm, uint32_
             double theTBPM = TBPM.toDouble();
             if (tbpm != nullptr) {
                 *tbpm = theTBPM;
-                // qDebug() << "TBPM:" << *tbpm;
             }
         } else if ((*it)->frameID() == "BPM") {
             QString BPM((*it)->toString().toCString());
             double theBPM = BPM.toDouble();
             if (bpm != nullptr) {
                 *bpm = theBPM;
-                // qDebug() << "BPM:" << *bpm;
             }
         }
     }
@@ -402,7 +393,6 @@ void MainWindow::on_actionUpdate_ID3_Tags_triggered()
             (updateDialog->newLoopLengthValid)) {
             // then all 3 are valid, and the file still exists (just checking!)
 
-            // qDebug() << "File valid, and all 3 parameters are valid.";
 
             if (MAKEBACKUPFILE) {
 
@@ -438,7 +428,6 @@ void MainWindow::on_actionUpdate_ID3_Tags_triggered()
                 }
 
                 filewatcherShouldIgnoreOneFileSave = true; // don't reload songTable just because we made a backup audio file
-                // qDebug() << "***** COPYING:" << MODIFYFILE << " to " << BACKUPFILE;
 
                 QFile mfile(MODIFYFILE);
 
@@ -456,7 +445,6 @@ void MainWindow::on_actionUpdate_ID3_Tags_triggered()
             // NOTE: these two sets-to-true should work to stop the FileWatcher, which should only NOT wake up once,
             //   since both the COPY and the WRITE ID3v2 should occur before we get back to the main loop
 
-            // qDebug() << "***** WRITE ID3v2 TAG TO:" << MODIFYFILE << ", with:" << TBPM << START << LENGTH;
 
             TagLib::MPEG::File f(MODIFYFILE.toUtf8().constData());
             ID3v2::Tag *id3v2tag = f.ID3v2Tag(true);
@@ -518,7 +506,6 @@ void MainWindow::on_actionUpdate_ID3_Tags_triggered()
                 }
             }
 
-            // qDebug() << "SAVING FILE!";
             bool saveSuccess = f.save(); // <----- HERE IS THE SAVE OF THE AUDIO FILE WITH NEW TAGS
 
             if (!saveSuccess) {
@@ -528,7 +515,6 @@ void MainWindow::on_actionUpdate_ID3_Tags_triggered()
                 return; // can't recover from this...
             }
 
-            // qDebug() << "DONE.";
 
         } else {
             qDebug() << "***** ERROR 79: problem modifying ID3v2 tag" << MODIFYFILE << MODIFYFILEEXISTS << TBPM << START << LENGTH;
@@ -539,9 +525,7 @@ void MainWindow::on_actionUpdate_ID3_Tags_triggered()
         }
 
     } else {
-        // qDebug() << "REJECTED.  So sad.";
     }
-
 }
 
 void MainWindow::printID3Tags(QString fileName) {
@@ -550,27 +534,19 @@ void MainWindow::printID3Tags(QString fileName) {
     ID3v2::Tag *id3v2tag = f.ID3v2Tag(true);
 
     // print NO MODIFY the entire framelist, showing updates ----------
-    // qDebug() << "printID3Tags --------------------";
     TagLib::ID3v2::FrameList fl = id3v2tag->frameList();  // update the framelist
     for (TagLib::ID3v2::FrameList::Iterator lit = fl.begin(); lit != fl.end(); ++lit) {
         String key((*lit)->frameID());
-        // qDebug() << "Key:" << key.toCString();
         if ( key == "TIT2" || key == "TALB" || key == "TPE1" || key == "TBPM")
         {
             TagLib::ID3v2::TextIdentificationFrame* textFrame = dynamic_cast<ID3v2::TextIdentificationFrame*>(*lit);
             Q_UNUSED(textFrame)
-            // qDebug() << key.toCString()      // key
-            //          << textFrame->toString().toCString(); // value
         } else if ( key == "TXXX") {
             TagLib::ID3v2::UserTextIdentificationFrame* textFrame = dynamic_cast<ID3v2::UserTextIdentificationFrame*>(*lit);
             QString description = textFrame->description().toCString();
             Q_UNUSED(description)
-            // qDebug() << "TXXX"                                  // TXXX
-            //          << description                             // e.g. LOOPSTART
-            //          << textFrame->fieldList()[1].toCString();  // value
         }
     }
-    // qDebug() << "-------------------- printID3Tags";
     Q_UNUSED(fileName)
 #else
     Q_UNUSED(fileName)
@@ -583,7 +559,7 @@ void MainWindow::on_actionIn_Out_Loop_points_to_default_triggered(bool checked) 
     uint32_t loopStart_samples, loopLength_samples;
 
     int result = readID3Tags(currentMP3filenameWithPath, &BPM, &TBPM, &loopStart_samples, &loopLength_samples);
-    if ((result == -1) || (loopLength_samples == 0)) { // TODO: BUG - do I ever check for loopStart_samples == 0, which is VALID?
+    if ((result == -1) || (loopLength_samples == 0)) { // loopStart_samples == 0 is a valid loop start
         return;
     }
 
@@ -592,7 +568,6 @@ void MainWindow::on_actionIn_Out_Loop_points_to_default_triggered(bool checked) 
         double loopStart_ms = 1000.0 * (double)loopStart_samples / (double)sampleRate;
         double loopEnd_ms   = 1000.0 * (double)(loopStart_samples + loopLength_samples) / (double)sampleRate;
 
-        // qDebug() << "NOW SET THESE: " << loopStart_samples << loopLength_samples << loopStart_ms << loopEnd_ms;
 
         ui->startLoopTime->setTime(QTime(0,0,0,0).addMSecs(static_cast<int>(loopStart_ms)));
         ui->endLoopTime->setTime(QTime(0,0,0,0).addMSecs(static_cast<int>(loopEnd_ms)));

@@ -46,7 +46,6 @@ bool TableLabelItem::operator <(const QTableWidgetItem &other) const
         number1 = match1.captured(2);                // 12345
         extension1 = match1.captured(3).toUpper();   // B
     }
-//    qDebug() << "labelItem: " << str1 << ": '" << label1 << "," << number1 << "," << extension1 << "'";
 
     // extract pieces of the second string argument ------
     QRegularExpressionMatch match2 = re.match(str2);
@@ -55,7 +54,6 @@ bool TableLabelItem::operator <(const QTableWidgetItem &other) const
         number2 = match2.captured(2);                // 12345
         extension2 = match2.captured(3).toUpper();   // B
     }
-//    qDebug() << "labelItem: " << str1 << ": '" << label1 << "," << number1 << "," << extension1 << "'";
 
     if (label1 == "") {
         label1 = "ZZZZZZZZZ";  // no label sorts AFTER a valid label

@@ -51,9 +51,7 @@ using namespace std;
 
 void MainWindow::secondHalfOfLoad(QString songTitle) {
     // This function is called when the files is actually loaded into memory, and the filelength is known.
-    // qDebug() << "***** secondHalfOfLoad()" << loadTimer.elapsed();
 
-    // qDebug() << "secondHalfOfLoad: clearing the secondsPlayed for the loaded song";
     currentSongSecondsPlayed = 0; // reset the counter, because this is a new session
     currentSongSecondsPlayedRecorded = false; // not reported yet, because this is a new session
 
@@ -61,7 +59,6 @@ void MainWindow::secondHalfOfLoad(QString songTitle) {
     startOfSong_sec = 0.0;
     endOfSong_sec = cBass->FileLength;  // used by setDefaultIntroOutroPositions below
 
-    // qDebug() << "***** secondHalfOfLoad(): " << startOfSong_sec << endOfSong_sec;
 
     // song is loaded now, so init the seekbar min/max (once)
     InitializeSeekBar(ui->seekBarCuesheet);
@@ -75,8 +72,7 @@ void MainWindow::secondHalfOfLoad(QString songTitle) {
     ui->dateTimeEditIntroTime->setTime(QTime(0,0,0,0));
     ui->startLoopTime->setTime(QTime(0,0,0,0));
 
-    ui->dateTimeEditOutroTime->setTime(QTime(23,59,59,0));
-//    qDebug() << "second half of load!";
+    ui->dateTimeEditOutroTime->setTime(QTime(23, 59, 59, 0));
     ui->endLoopTime->setTime(QTime(23,59,59,0));
 
     // ------------------------------------
@@ -89,7 +85,6 @@ void MainWindow::secondHalfOfLoad(QString songTitle) {
 
     uint32_t sampleRate = getMP3SampleRate(currentMP3filenameWithPath);
 
-    // qDebug() << "secondHalfOfLoad checking ID3v2 tags ------";
     printID3Tags(currentMP3filenameWithPath);
 
     double bpm = 0.0;
@@ -98,7 +93,6 @@ void MainWindow::secondHalfOfLoad(QString songTitle) {
     uint32_t loopLengthSamples = 0;
 
     int result = readID3Tags(currentMP3filenameWithPath, &bpm, &tbpm, &loopStartSamples, &loopLengthSamples);
-    // qDebug() << "secondHalfOfLoad result: " << result << loopStartSamples << loopLengthSamples << sampleRate;
 
     // #1604: remember the producer's loop points, so we can color the loop brackets by alignment
     currentSongHasID3Loop = (result != -1 && loopLengthSamples != 0 && sampleRate > 0);
@@ -124,7 +118,6 @@ void MainWindow::secondHalfOfLoad(QString songTitle) {
         double iFrac = ((double)loopStartSamples/(double)sampleRate)/(double)(cBass->FileLength);
         double oFrac = ((double)(loopStartSamples + loopLengthSamples)/(double)sampleRate)/(double)(cBass->FileLength);
 
-        // qDebug() << "Music Provider loop available!" << loopStartSamples << loopLengthSamples << iFrac << oFrac;
 
         ui->seekBarCuesheet->SetIntro(iFrac);
         ui->seekBarCuesheet->SetOutro(oFrac);
@@ -156,7 +149,6 @@ void MainWindow::secondHalfOfLoad(QString songTitle) {
     }
 
     // in case loadSettings fails (no settings on the very first load!), we need to set these edit fields
-//    qDebug() << "*** secondHalfOfLoad now needs to set these default times into edit fields:" << ui->seekBarCuesheet->GetIntro() << ui->seekBarCuesheet->GetOutro();
     double introFrac = ui->seekBarCuesheet->GetIntro();
     double outroFrac = ui->seekBarCuesheet->GetOutro();
     double length = cBass->FileLength;
@@ -193,8 +185,6 @@ void MainWindow::secondHalfOfLoad(QString songTitle) {
     previousVolume = 100;
     Info_Volume();
 
-//    qDebug() << "**** NOTE: currentSongTitle = " << currentSongTitle;
-    // qDebug() << "secondHalfOfLoad is calling loadSettingsForSong: " << songTitle;
 
     // loadSettingsForSong will set Intro/Outro, if there was one saved in the settings
     //   This will override the defaults possibly set above.
@@ -231,17 +221,14 @@ void MainWindow::secondHalfOfLoad(QString songTitle) {
     bool tryToSetInitialBPM = prefsManager.GettryToSetInitialBPM();
     int initialBPM = prefsManager.GetinitialBPM();
 
-   // qDebug() << "tryToSetInitialBPM: " << tryToSetInitialBPM << initialBPM;
 
     if (tryToSetInitialBPM && tempoIsBPM) {
-       // qDebug() << "tryToSetInitialBPM overrides tempoSlider to: " << initialBPM;
         // if the user wants us to try to hit a particular BPM target, use that value
         //  iff the tempo is actually measured in BPM for this song
         ui->tempoSlider->setValue(initialBPM);
         emit ui->tempoSlider->valueChanged(initialBPM);  // fixes bug where second song with same BPM doesn't update songtable::tempo
     }
 
-//    qDebug() << "setting stream position to: " << startOfSong_sec;
     cBass->StreamSetPosition(startOfSong_sec);  // last thing we do is move the stream position to 1 sec before start of music
 
     songLoaded = true;  // now seekBar can be updated
@@ -260,33 +247,27 @@ void MainWindow::secondHalfOfLoad(QString songTitle) {
     updateNowPlayingMetadata();
 
     // UPDATE THE WAVEFORM since load is complete! ---------------
-//    qDebug() << "end of second half of load...";
-//    ui->seekBar->updateBgPixmap(waveform, WAVEFORMWIDTH);
-    // qDebug() << "updateBgPixmap called from secondHalfOfLoad";
+    //    ui->seekBar->updateBgPixmap(waveform, WAVEFORMWIDTH);
     if (ui->actionNormalize_Track_Audio->isChecked()) {
         ui->seekBar->setWholeTrackPeak(cBass->GetWholeTrackPeak()); // scale the waveform
     } else {
         ui->seekBar->setWholeTrackPeak(1.0); // don't scale the waveform
     }
-    // qDebug() << "now updating BgPixmap";
 
     ui->seekBar->setAbsolutePathToSegmentFile(sectionResultsPathForSong(currentMP3filenameWithPath));
     ui->seekBar->updateBgPixmap(waveform, WAVEFORMSAMPLES);
     // ------------------
     if (ui->actionAutostart_playback->isChecked()) {
-//        qDebug() << "----- AUTO START PRESSING PLAY, BECAUSE SONG IS NOW LOADED";
         on_playButton_clicked();
     }
 
     if (currentSongIsSinger) {
         QString cuesheet = ui->comboBoxCuesheetSelector->currentText();
-        // qDebug() << "current cuesheet! " << cuesheet;
 
         QRegularExpression regex(" \\[L:.*\\]$", QRegularExpression::CaseInsensitiveOption); // e.g. " [L: Plus]"
         QRegularExpressionMatch match = regex.match(cuesheet);
         if (match.hasMatch()) {
             QString levelStr = match.captured(0);
-            // qDebug() << "found match: " << levelStr;
             currentSongTitle += levelStr; // Note: this will get saved in the DB, but that shouldn't hurt anything
             // NOTE: I now remove the levelStr before it gets shoved into the DB, even though I think that DB column
             //   is no longer in use.
@@ -330,7 +311,6 @@ void MainWindow::on_actionOpen_MP3_file_triggered()
 void MainWindow::saveCurrentSongSettings()
 {
     if (loadingSong) {
-        // qDebug() << "***** WARNING: MainWindow::saveCurrentSongSettings tried to save while loadingSong was true";
         return;
     }
 
@@ -341,7 +321,6 @@ void MainWindow::saveCurrentSongSettings()
         return;
     }
 
-//    qDebug() << "MainWindow::saveCurrentSongSettings trying to save settings...";
     QString currentSong = ui->title->text();
 
     if (!currentSong.isEmpty()) {
@@ -352,7 +331,6 @@ void MainWindow::saveCurrentSongSettings()
             ui->comboBoxCuesheetSelector->itemData(cuesheetIndex).toString()
             : "";
 
-        // qDebug() << "saveCurrentSongSettings: " << currentMP3filename << " | " << cuesheetFilename;
         SongSetting setting;
         setting.setFilename(currentMP3filename);
         setting.setFilenameWithPath(currentMP3filenameWithPath);
@@ -363,7 +341,6 @@ void MainWindow::saveCurrentSongSettings()
         setting.setTempoIsPercent(!tempoIsBPM);
         setting.setIntroPos(ui->seekBarCuesheet->GetIntro());
         setting.setOutroPos(ui->seekBarCuesheet->GetOutro());
-//        qDebug() << "saveCurrentSongSettings: " << ui->seekBarCuesheet->GetIntro() << ui->seekBarCuesheet->GetOutro();
         setting.setIntroOutroIsTimeBased(false);
         // A cuesheet that a ?call search picked automatically is NOT the user's choice, so it must
         //   not replace the song's preferred cuesheet: leave that DB field untouched (Issue #1598).
@@ -376,16 +353,11 @@ void MainWindow::saveCurrentSongSettings()
         }
         setting.setSongLength(static_cast<double>(ui->seekBarCuesheet->maximum()));
 
-        // qDebug() << "saveCurrentSongSettings:" << ui->trebleKnob->value() << KnobToSlider(ui->trebleKnob->value());
-        // qDebug() << "saveCurrentSongSettings:" << ui->midKnob->value() << KnobToSlider(ui->midKnob->value());
-        // qDebug() << "saveCurrentSongSettings:" << ui->bassKnob->value() << KnobToSlider(ui->bassKnob->value());
 
         setting.setTreble(   KnobToSlider(ui->trebleKnob->value()) );
         setting.setBass(     KnobToSlider(ui->bassKnob->value())   );
         setting.setMidrange( KnobToSlider(ui->midKnob->value())    );
         // setting.setMix( ui->mixSlider->value() );
-
-//        setting.setReplayGain();  // TODO:
 
         // only update the LoudMax setting if the LoudMax plugin is present.
         //  otherwise, leave it alone.  This prevents SquareDesk from erasing previous
@@ -405,15 +377,13 @@ void MainWindow::saveCurrentSongSettings()
             setting.setLoop( -1 );
         }
 
-//        // When it comes time to save the replayGain value, it should be done being calculated.
-//        // So, save it, whatever it is.  This will fail, if the song is quickly clicked through.
-//        // We guard against this by NOT saving, if it's exactly 0.0 dB (meaning not calculated yet).
-//        if (cBass->Stream_replayGain_dB != 0.0) {
-////            qDebug() << "***** saveCurrentSongSettings: saving replayGain value for" << currentSong << "= " << cBass->Stream_replayGain_dB;
-//            setting.setReplayGain(cBass->Stream_replayGain_dB);
-//        } else {
-////            qDebug() << "***** saveCurrentSongSettings: NOT saving replayGain value for" << currentSong << ", because it's 0.0dB, so not set yet";
-//        }
+        //        // When it comes time to save the replayGain value, it should be done being calculated.
+        //        // So, save it, whatever it is.  This will fail, if the song is quickly clicked through.
+        //        // We guard against this by NOT saving, if it's exactly 0.0 dB (meaning not calculated yet).
+        //        if (cBass->Stream_replayGain_dB != 0.0) {
+        //            setting.setReplayGain(cBass->Stream_replayGain_dB);
+        //        } else {
+        //        }
 
         songSettings.saveSettings(currentMP3filenameWithPath,
                                   setting);
@@ -432,20 +402,16 @@ void MainWindow::saveCurrentSongSettings()
 // We need to do it here because this song (songFilename) is different
 // from the current song playing (currentMP3filenameWithPath).
 void MainWindow::saveCuesheet(const QString songFilename, const QString cuesheetFilename) {
-//    SongSetting oldSettings;
-//    QString prevcuesheetName = "";
-//    if (songSettings.loadSettings(songFilename, oldSettings)) {
-//        if (oldSettings.isSetCuesheetName()) {
-//            prevcuesheetName = oldSettings.getCuesheetName();
-//            qDebug() << "Cuesheet for " << songFilename
-//                     << " was " << prevcuesheetName;
-//        }
-//    }
+    //    SongSetting oldSettings;
+    //    QString prevcuesheetName = "";
+    //    if (songSettings.loadSettings(songFilename, oldSettings)) {
+    //        if (oldSettings.isSetCuesheetName()) {
+    //            prevcuesheetName = oldSettings.getCuesheetName();
+    //        }
+    //    }
     SongSetting setting;
     setting.setCuesheetName(cuesheetFilename);
     songSettings.saveSettings(songFilename, setting);
-//    qDebug() << "Cuesheet for " << songFilename
-//             << " changed to " << cuesheetFilename;
 }
 
 
@@ -473,7 +439,6 @@ QString MainWindow::convertCuesheetPathNameToCurrentRoot(QString str1) {
     // leverage the function that does this for Export Song Data ----
     //   let's have it look in called/vocals and patter folders, too, since some people stick cuesheets there as well.
     QString leftOverPiece = removeCuesheetDirs(str1, songTypeNamesForSinging + songTypeNamesForCalled + songTypeNamesForPatter);
-    // qDebug() << "convertCuesheetPathNameToCurrentRoot leftOverPiece " << musicRootPath + leftOverPiece;
     return(musicRootPath + leftOverPiece);
 }
 
@@ -519,11 +484,6 @@ bool MainWindow::compareCuesheetPathNamesRelative(QString str1, QString str2) {
         commonStr = c1 + commonStr; // tack this matching character on at the BEGINNING of the string
     }
 
-    // qDebug() << "-----------------------------------------";
-    // qDebug() << "compareCuesheetPathNamesRelative str1: " << str1;
-    // qDebug() << "compareCuesheetPathNamesRelative str2: " << str2;
-    // qDebug() << "compareCuesheetPathNamesRelative commonStr:" << commonStr;
-    // qDebug() << "-----------------------------------------";
 
     bool result = false;  // default answer is false.
 
@@ -549,7 +509,6 @@ bool MainWindow::compareCuesheetPathNamesRelative(QString str1, QString str2) {
     // if you changed the names of the singing call folders in Preferences, this function will fail, and you'll need
     //   to manually change the cuesheetComboBox to the correct item in the new musicRoot.
 
-    // qDebug() << "result: " << result;
     return result;
 }
 
@@ -557,7 +516,6 @@ void MainWindow::loadSettingsForSong(QString songTitle)
 {
     Q_UNUSED(songTitle)
 
-    // qDebug() << "loadSettingsForSong" << songTitle;
 
     int pitch = ui->pitchSlider->value();
     int tempo = ui->tempoSlider->value();  // qDebug() << "loadSettingsForSong, current tempo slider: " << tempo;
@@ -595,16 +553,14 @@ void MainWindow::loadSettingsForSong(QString songTitle)
         double length = cBass->FileLength;  // This seems to work better, and round-tripping looks like it is working now.
         if (settings.isSetIntroOutroIsTimeBased() && settings.getIntroOutroIsTimeBased())
         {
-            // qDebug() << "INTRO/OUTRO ARE IN SECONDS, CONVERTING TO FRACTION NOW..."; // I think this is old
             intro = intro / length;
             outro = outro / length;
         }
-        // qDebug() << "loadSettingsForSong: INTRO/OUTRO ARE: " << intro << outro;
 
         // setup Markers for this song in the seekBar ----------------------------------
-        // TODO: key to toggle a marker at (OR NEAR WITHIN A THRESHOLD) the current song position
-        // TODO: repurpose |<< and >>| to jump to the next/previous marker (and if at beginning, go to prev song, at end, go to next song)
-        // TODO: load from/store to DB for this song
+        // TODO(#38): key to toggle a marker at (OR NEAR WITHIN A THRESHOLD) the current song position
+        // TODO(#38): repurpose |<< and >>| to jump to the next/previous marker (and if at beginning, go to prev song, at end, go to next song)
+        // TODO(#38): load from/store to DB for this song
         // -----------------------------------------------------------------------------
 
         ui->pitchSlider->setValue(pitch);
@@ -630,32 +586,24 @@ void MainWindow::loadSettingsForSong(QString songTitle)
         if (lyricsForDifferentSong || cuesheetIsPeekedFromNextSong) {
             // A peek defaults to the next singer's cuesheet, so the patter's saved preference (e.g. its own
             //   Suno USLT text, saved back when that was the default) must not override it (issue #1808).
-            // qDebug() << "loadSettingsForSong: ignoring cuesheet for " << songTitle << " because lyricsForDifferentSong";
         } else {
-        
-            // qDebug() << "***** loadSettingsForSong cuesheetName: " << cuesheetName;
+
             if (cuesheetName.length() > 0)
                 {
                     for (int i = 0; i < ui->comboBoxCuesheetSelector->count(); ++i)
                         {
                             QString itemName = ui->comboBoxCuesheetSelector->itemData(i).toString();
-                            // qDebug() << "***** loadSettingsForSong itemName:" << itemName;
                             bool relativeEqual = compareCuesheetPathNamesRelative(itemName, cuesheetName); // ignore the musicRootPath parts
 
                             // if (itemName == cuesheetName)
                             if (relativeEqual)
-                                {
-                                    // qDebug() << "RELATIVE EQUAL --------";
-                                    ui->comboBoxCuesheetSelector->setCurrentIndex(i);  // This will always select a cuesheet in the CURRENT MusicRootPath
-                                    break;
-                                }
+                            {
+                                ui->comboBoxCuesheetSelector->setCurrentIndex(i); // This will always select a cuesheet in the CURRENT MusicRootPath
+                                break;
+                            }
                         }
                 }
         }
-        // qDebug() << "***** loadSettingsForSong:" << currentMP3filename;
-        // qDebug() << "loadSettingsForSong:" << settings.isSetTreble() << settings.getTreble();
-        // qDebug() << "loadSettingsForSong:" << settings.isSetMidrange() << settings.getMidrange();
-        // qDebug() << "loadSettingsForSong:" << settings.isSetBass() << settings.getBass();
 
         if (settings.isSetTreble())
         {
@@ -703,16 +651,12 @@ void MainWindow::loadSettingsForSong(QString songTitle)
         // LoudMax settings for this song -----------------
 #ifdef USE_JUCE
         if (settings.isSetVSTsettings()) {
-            // qDebug() << "Calling setLoudMaxFromPersistedSettings for:" << settings.getFilename();
-            // qDebug() << "Calling setLoudMaxFromPersistedSettings from loadSettingsFor Song...";
             setLoudMaxFromPersistedSettings(settings.getVSTsettings());
         }
-        // qDebug() << "done with settings for" << settings.getFilename();
 #endif
     }
     else
     {
-        // qDebug() << "song" << currentMP3filename << "not seen before.";
         ui->trebleKnob->setValue(SliderToKnob(0)); // song not seen before, so T/M/B = (0 Slider, 50 Knob) = 0dB
         ui->bassKnob->setValue(SliderToKnob(0));
         ui->midKnob->setValue(SliderToKnob(0));
@@ -722,13 +666,11 @@ void MainWindow::loadSettingsForSong(QString songTitle)
         resetLoudMax(); // reset back to initial conditions, because song not seen before
 #endif
     }
-
 }
 
 void MainWindow::loadGlobalSettingsForSong(QString songTitle) {
-   Q_UNUSED(songTitle)
-//   qDebug() << "loadGlobalSettingsForSong";
-   cBass->SetGlobals();
+    Q_UNUSED(songTitle)
+    cBass->SetGlobals();
 }
 
 void MainWindow::on_actionOpen_Audio_File_triggered()
@@ -738,8 +680,8 @@ void MainWindow::on_actionOpen_Audio_File_triggered()
 }
 
 // sets the current* from the pathname
-void MainWindow::setCurrentSongMetadata(QString type) {
-    // qDebug() << "setCurrentSongMetadata: " << type;
+void MainWindow::setCurrentSongMetadata(QString type)
+{
     currentSongTypeName = type.toLower();  // e.g "hoedown"
 
     currentSongIsPatter = songTypeNamesForPatter.contains(currentSongTypeName);
@@ -761,6 +703,4 @@ void MainWindow::setCurrentSongMetadata(QString type) {
     } else {
         currentSongCategoryName = "unknown";
     }
-
-    // qDebug() << "setCurrentSongMetadata(): " << currentSongTypeName  << currentSongCategoryName << currentSongIsPatter << currentSongIsSinger << currentSongIsVocal << currentSongIsExtra << currentSongIsUndefined;
 }

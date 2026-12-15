@@ -270,7 +270,6 @@ void MainWindow::readFlashCallsList() {
 
         QFile file(lastFlashcardsUserDirectory + "/" + lastFlashcardsUserFile);
         if (!file.open(QIODevice::ReadOnly | QIODevice::Text)) {
-            // qDebug() << "Could not open " << lastFlashcardsUserFile;
             // clear the name
             lastFlashcardsUserFile = "";
             prefsManager.Setlastflashcalluserfile(lastFlashcardsUserFile);
@@ -314,7 +313,6 @@ void MainWindow::readFlashCallsList() {
             flashCalls.append(call);
         }
     }
-//    qDebug() << "Flash calls" << flashCalls;
 //    qsrand(static_cast<uint>(QTime::currentTime().msec()));  // different random sequence of calls each time, please.
     if (flashCalls.length() == 0) {
         randCallIndex = 0;
@@ -322,9 +320,6 @@ void MainWindow::readFlashCallsList() {
 //        randCallIndex = qrand() % flashCalls.length();   // start out with a number other than zero, please.
         randCallIndex = QRandomGenerator::global()->bounded(flashCalls.length());   // start out with a number other than zero, please.
     }
-
-//    qDebug() << "flashCalls: " << flashCalls;
-//    qDebug() << "randCallIndex: " << randCallIndex;
 }
 
 // ===========================================

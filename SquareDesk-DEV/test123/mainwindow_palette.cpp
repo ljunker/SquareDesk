@@ -122,13 +122,11 @@ void MainWindow::reloadPaletteSlots() {
 bool MainWindow::maybeSavePlaylist(int whichSlot) {
     if (!slotModified[whichSlot]) {
         // slot has not been modified
-//        qDebug() << "SLOT HAS NOT BEEN MODIFIED" << whichSlot;
         return true; // all is well
     }
 
     if (relPathInSlot[whichSlot] != "") {
         // slot has a named something in it
-//        qDebug() << "SLOT HAS A NAMED SOMETHING IN IT" << whichSlot << relPathInSlot[whichSlot];
         return true; // all is well
     }
 
@@ -147,16 +145,13 @@ bool MainWindow::maybeSavePlaylist(int whichSlot) {
             return true; // all is well
 
         case QMessageBox::Cancel:
-            //            qDebug() << "User clicked CANCEL, returning FALSE";
             return false; // STOP THE QUIT!
 
         default:
-            //            qDebug() << "DEFAULT (DISCARD)";
             deleteUntitledSlotCache(whichSlot); // user threw it away on purpose, so don't restore it later (issue #1688)
             break;
     }
 
-    //    qDebug() << "RETURNING TRUE, ALL IS WELL.";
     return true;
 }
 
@@ -242,23 +237,18 @@ void MainWindow::customPlaylistMenuRequested(QPoint pos) {
         QString playlistFilePath = musicRootPath + "/playlists/" + relPathInSlot[whichSlot] + ".csv";
         QString playlistShortName = playlistFilePath.split('/').last().replace(".csv","");
 
-//        qDebug() << "customPlaylistMenuRequested:" << playlistFilePath << playlistShortName << relPathInSlot[whichSlot];
 
         plMenu->addAction(QString("Save Playlist As..."), // from THIS slot
                           [whichSlot, this]() {
                               Q_UNUSED(this)
-                              // qDebug() << "Save Playlist As..." << whichSlot;
                               saveSlotAsPlaylist(whichSlot);
-                          }
-                          );
+                          });
 
         plMenu->addAction(QString("Print Playlist..."), // to THIS slot
                           [whichSlot, this]() {
                               Q_UNUSED(this)
-                              // qDebug() << "Print Playlist..." << whichSlot;
                               printPlaylistFromSlot(whichSlot);
-                          }
-                          );
+                          });
 
         plMenu->addSeparator();
 
@@ -328,10 +318,8 @@ void MainWindow::customPlaylistMenuRequested(QPoint pos) {
                 plMenu->addAction(QString("Save 'Untitled playlist' As..."),
                                   [whichSlot, this]() {
                                       Q_UNUSED(this)
-//                                      qDebug() << "SAVE AS..." << whichSlot;
                                       saveSlotAsPlaylist(whichSlot);
-                                  }
-                                  );
+                                  });
             }
             if (theTableWidget->rowCount() > 0) {
                 plMenu->addSeparator();
@@ -352,7 +340,6 @@ void MainWindow::customPlaylistMenuRequested(QPoint pos) {
             //     plMenu->addAction(QString("Save Apple Music List As SquareDesk Playlist..."),
             //                       [whichSlot, this]() {
             //                           Q_UNUSED(this)
-            //                           qDebug() << "TBD: SAVE APPLE MUSIC AS SQUAREDESK PLAYLIST..." << whichSlot;
             //                           // saveSlotAsPlaylist(whichSlot);
             //                       }
             //                       );
@@ -363,7 +350,6 @@ void MainWindow::customPlaylistMenuRequested(QPoint pos) {
                 plMenu->addAction(QString("Update Apple Music List from Apple Music"),
                                   [whichSlot, this]() {
                                       Q_UNUSED(this)
-                                      // qDebug() << "Update Apple Music List from Apple Music" << whichSlot;
                                       if (prefsManager.GetenableAppleMusic()) {
 #ifdef OLDAPPLEMUSICPLAYLISTS
                                           getAppleMusicPlaylists(); // update from Apple Music
@@ -376,8 +362,7 @@ void MainWindow::customPlaylistMenuRequested(QPoint pos) {
                                       // now filter into the table
                                       int songCount;
                                       loadPlaylistFromFileToPaletteSlot(relPathInSlot[whichSlot], whichSlot, songCount);
-                                  }
-                                  );
+                                  });
             }
             plMenu->addSeparator();
 
@@ -457,7 +442,6 @@ void MainWindow::customPlaylistMenuRequested(QPoint pos) {
 
 void MainWindow::on_playlist1Table_itemSelectionChanged()
 {
-//    qDebug() << "playlist1Table_itemSelectionChanged";
 
     ui->playlist2Table->blockSignals(true);
     ui->playlist3Table->blockSignals(true);
@@ -487,13 +471,11 @@ void MainWindow::on_playlist1Table_itemSelectionChanged()
     } // else more than 1 row or no rows, just return -1
 
     if (row >= 0) {
-//        qDebug() << "playlist1 selection changed to: " << row << ui->playlist1Table->item(row, 1)->text();
     }
 }
 
 void MainWindow::on_playlist2Table_itemSelectionChanged()
 {
-//    qDebug() << "playlist2Table_itemSelectionChanged";
     ui->playlist1Table->blockSignals(true);
     ui->playlist3Table->blockSignals(true);
 
@@ -522,13 +504,11 @@ void MainWindow::on_playlist2Table_itemSelectionChanged()
     } // else more than 1 row or no rows, just return -1
 
     if (row >= 0) {
-//        qDebug() << "playlist2 selection changed to: " << row << ui->playlist2Table->item(row, 1)->text();
     }
 }
 
 void MainWindow::on_playlist3Table_itemSelectionChanged()
 {
-//    qDebug() << "playlist3Table_itemSelectionChanged";
     ui->playlist1Table->blockSignals(true);
     ui->playlist2Table->blockSignals(true);
 
@@ -557,7 +537,6 @@ void MainWindow::on_playlist3Table_itemSelectionChanged()
     } // else more than 1 row or no rows, just return -1
 
     if (row >= 0) {
-//        qDebug() << "playlist3 selection changed to: " << row << ui->playlist3Table->item(row, 1)->text();
     }
 }
 
@@ -580,17 +559,13 @@ void MainWindow::addPlaylistItemsToBottom(int whichSlot) { // slot is 0 - 2
 
     // ------------------------------------------------------------------------------------
     for (const auto &mi : ui->songTable->selectionModel()->selectedRows()) {
-        int row = mi.row();  // this is the actual row number of each selected row
-        // qDebug() << "ROW ADD TO BOTTOM:" << row;
+        int row = mi.row(); // this is the actual row number of each selected row
 
         QString theFullPath = ui->songTable->item(row, kPathCol)->data(Qt::UserRole).toString();
-        // qDebug() << "playlistItemToBottom will add THIS: " << whichSlot << theFullPath;
 
         if (ui->songTable->isRowHidden(row)) {
-            // qDebug() << "SLOT " << whichSlot << ", ROW" << row << "IS HIDDEN: " << theFullPath;
             continue;
         } else {
-            // qDebug() << "SLOT " << whichSlot << ", ROW" << row << "WILL BE ADDED: " << theFullPath;
         }
 
         // make a new row, after all the other ones

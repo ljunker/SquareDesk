@@ -100,7 +100,6 @@ void MainWindow::undo_sd_to_row()
 {
     while (--sdUndoToLine)
     {
-        // qDebug() << "UNDO -----";
         undo_last_sd_action();
     }
 }
@@ -112,12 +111,10 @@ void MainWindow::paste_to_tableWidgetCurrentSequence() {
 
     QString theText;
     if (mimeData->hasHtml() && !mimeData->hasText()) {
-//        qDebug() << "TRYING TO CONVERT HTML TO TXT" << mimeData;
-    // if there is HTML (and NOT Plain Text), try to convert HTML to plain text...
-    static QRegularExpression htmlTags("<.*>", QRegularExpression::InvertedGreedinessOption); // <...>
-    theText = mimeData->html().replace(htmlTags, "");  // delete HTML tags and let's try that
+        // if there is HTML (and NOT Plain Text), try to convert HTML to plain text...
+        static QRegularExpression htmlTags("<.*>", QRegularExpression::InvertedGreedinessOption); // <...>
+        theText = mimeData->html().replace(htmlTags, ""); // delete HTML tags and let's try that
     } else if (mimeData->hasText()) {
-//        qDebug() << "WE HAVE TEXT DATA:" << mimeData;
         theText = mimeData->text();
     } else {
         qDebug() << "ERROR: CANNOT UNDERSTAND CLIPBOARD DATA"; // error? warning?
@@ -137,7 +134,6 @@ void MainWindow::paste_to_tableWidgetCurrentSequence() {
             .filter(nonNullStrings)                     // null strings (single line comments) removed
             ;
 
-//    qDebug() << "theNewCalls: " << theNewCalls;
 
     // get all existing calls -----
     QStringList theExistingCalls;
@@ -149,11 +145,10 @@ void MainWindow::paste_to_tableWidgetCurrentSequence() {
 
     QStringList allTheCalls = theExistingCalls + theNewCalls;
 
-    // TODO: right now, we can't deal with ANY comments on the first line, so just delete them for now, for safety
+    // TODO(#35): right now, we can't deal with ANY comments on the first line, so just delete them for now, for safety
     //   and greater chance of success in pasting
     allTheCalls[0] = allTheCalls[0].replace(comments, ""); // just the first line!
 
-//    qDebug() << "allTheCalls:" << allTheCalls;
 
     // reset the SD engine, and load in the new concatenated list -----
     selectFirstItemOnLoad = false;  // one-shot, when we get the first item actually loaded into tableWidgetCurrentSequence, select the first row
@@ -161,8 +156,8 @@ void MainWindow::paste_to_tableWidgetCurrentSequence() {
     ui->lineEditSDInput->setFocus();  // leave the focus in the SD input field
 }
 
-void MainWindow::add_comment_to_tableWidgetCurrentSequence() {
-//    qDebug() << "add_comment_to_tableWidgetCurrentSequence() called";
+void MainWindow::add_comment_to_tableWidgetCurrentSequence()
+{
 
     // get all existing calls -----
     QStringList theExistingCalls;
@@ -172,14 +167,10 @@ void MainWindow::add_comment_to_tableWidgetCurrentSequence() {
         theExistingCalls << item->text();
     }
 
-//    qDebug() << "theExistingCalls: " << theExistingCalls;
-//    qDebug() << "sdUndoToLine: " << sdUndoToLine; // number of calls to undo to get to this one
     // if we undo sdUndoToLine calls, then the last entry in the tableWidgetCurrentSequence is the one to modify
     int rowCount = ui->tableWidgetCurrentSequence->rowCount();
-//    qDebug() << "rowCount: " << rowCount;
     int itemNumberToModify = rowCount - sdUndoToLine;
-    QString item = ui->tableWidgetCurrentSequence->item(itemNumberToModify,0)->text();
-//    qDebug() << "item number/item: " << itemNumberToModify << item;
+    QString item = ui->tableWidgetCurrentSequence->item(itemNumberToModify, 0)->text();
 
     QString modifiedItem;
 
@@ -198,21 +189,16 @@ void MainWindow::add_comment_to_tableWidgetCurrentSequence() {
     if (dialogCode == QDialog::Accepted)
     {
         newComment = dialog->getComment();
-//        qDebug() << "new comment is: " << newComment;
         modifiedItem = item + " ( " + newComment + " )";
     } else {
-//        qDebug() << "USER CANCELLED.";
         return; // user clicked CANCEL
     }
     delete dialog;
     dialog = nullptr;
 
-//    qDebug() <<  "newComment: " << newComment;
 
-//    qDebug() << "modifiedItem: " << modifiedItem;
     QStringList modifiedCalls = theExistingCalls;
     modifiedCalls[itemNumberToModify] = modifiedItem;
-//    qDebug() << "modified list of calls: " << modifiedCalls;
 
     // Now just replace the current sequence with this one!
     on_actionSDSquareYourSets_triggered();      // init everything
@@ -222,8 +208,8 @@ void MainWindow::add_comment_to_tableWidgetCurrentSequence() {
 //    ui->tableWidgetCurrentSequence->setFocus();
 }
 
-void MainWindow::delete_comments_from_tableWidgetCurrentSequence() {
-//    qDebug() << "delete_comments_from_tableWidgetCurrentSequence() called";
+void MainWindow::delete_comments_from_tableWidgetCurrentSequence()
+{
 
     // get all existing calls -----
     QStringList theExistingCalls;
@@ -233,27 +219,20 @@ void MainWindow::delete_comments_from_tableWidgetCurrentSequence() {
         theExistingCalls << item->text();
     }
 
-//    qDebug() << "theExistingCalls: " << theExistingCalls;
-//    qDebug() << "sdUndoToLine: " << sdUndoToLine; // number of calls to undo to get to this one
     // if we undo sdUndoToLine calls, then the last entry in the tableWidgetCurrentSequence is the one to modify
     int rowCount = ui->tableWidgetCurrentSequence->rowCount();
-//    qDebug() << "rowCount: " << rowCount;
     int itemNumberToModify = rowCount - sdUndoToLine;
-    QString item = ui->tableWidgetCurrentSequence->item(itemNumberToModify,0)->text();
-//    qDebug() << "item number/item: " << itemNumberToModify << item;
+    QString item = ui->tableWidgetCurrentSequence->item(itemNumberToModify, 0)->text();
     static QRegularExpression comments2("\\(.*\\)");
     QString modifiedItem = item.replace(comments2, ""); // delete the comment
-//    qDebug() << "modifiedItem: " << modifiedItem;
     QStringList modifiedCalls = theExistingCalls;
     modifiedCalls[itemNumberToModify] = modifiedItem;
-//    qDebug() << "modified list of calls: " << modifiedCalls;
 
     // Now just replace the current sequence with this one!
     on_actionSDSquareYourSets_triggered();      // init everything
     ui->tableWidgetCurrentSequence->clear();    // clear the current sequence pane
     selectFirstItemOnLoad = false;              // when the resetAndExecute is done, do NOT select the first item in the sequence
-    sdthread->resetAndExecute(modifiedCalls);        // DO IT
-
+    sdthread->resetAndExecute(modifiedCalls); // DO IT
 }
 
 void MainWindow::copy_selection_from_tableWidgetCurrentSequence()
@@ -521,7 +500,6 @@ void MainWindow::on_tableWidgetCurrentSequence_customContextMenuRequested(const 
     sdUndoToLine = ui->tableWidgetCurrentSequence->rowCount() - ui->tableWidgetCurrentSequence->rowAt(pos.y());
 
     int rowToToggle = ui->tableWidgetCurrentSequence->rowCount() - sdUndoToLine;
-//    qDebug() << "RowToToggle: " << rowToToggle;
 
     static QRegularExpression regex_comment("\\(.*\\)");
     bool hasComment = false;
@@ -539,7 +517,6 @@ void MainWindow::on_tableWidgetCurrentSequence_customContextMenuRequested(const 
         QString contextMenuItemText("Toggle Highlighting of '");  // something like "Toggle Highlighting of 'Square Thru'"
         contextMenuItemText += camelCall + "'";
 
-//        qDebug() << "contextMenuItemText: " << contextMenuItemText;
         actionA.setText(contextMenuItemText);  // override the default generic text with specific call to highlight
     }
 
@@ -701,7 +678,6 @@ void MainWindow::on_listWidgetSDOutput_customContextMenuRequested(const QPoint &
 
 void MainWindow::on_actionLoad_Sequence_triggered()
 {
-//    qDebug() << "on_actionLoad_Sequence_triggered";
     RecursionGuard dialog_guard(inPreferencesDialog);
 
     QString sequenceFilename = QFileDialog::getOpenFileName(this,
@@ -715,17 +691,14 @@ void MainWindow::on_actionLoad_Sequence_triggered()
         {
             QTextStream in(&file);
             QString entireSequence = in.readAll();
-//            qDebug() << file.size() << entireSequence; // print entire file!
 
-            // TODO: I think the toLower is handled elsewhere and is not needed here FIX FIX FIX?
-            QStringList theCalls = entireSequence.toLower().split(QRegularExpression("[\r\n]"),Qt::SkipEmptyParts); // listify, and remove blank lines
-//            qDebug() << "theCalls: " << theCalls;
+            // TODO(#35): I think the toLower is handled elsewhere and is not needed here FIX FIX FIX?
+            QStringList theCalls = entireSequence.toLower().split(QRegularExpression("[\r\n]"), Qt::SkipEmptyParts); // listify, and remove blank lines
 
-//            callsToLoad = theCalls; // load these AFTER we restart the SD engine
+            //            callsToLoad = theCalls; // load these AFTER we restart the SD engine
 
             file.close();
 
-//            qDebug() << "About to call: resetAndExecute() with these calls: " << theCalls;
             on_actionSDSquareYourSets_triggered();
             ui->tableWidgetCurrentSequence->clear(); // clear the current sequence pane
             selectFirstItemOnLoad = true; // when the resetAndExecute is done, do a one-time set of the selection to the first item
@@ -737,7 +710,6 @@ void MainWindow::on_actionLoad_Sequence_triggered()
 
 void MainWindow::on_actionSave_Sequence_As_triggered()
 {
-//    qDebug() << "on_actionSave_Sequence_As_triggered";
     saveSequenceAs(); // intentionally Save Sequence AS
 }
 
@@ -784,7 +756,6 @@ void MainWindow::on_actionSave_Current_Dance_As_HTML_triggered()
 
     QString nowISO8601 = QDateTime::currentDateTime().toString(Qt::ISODate).replace("-","").replace(":","");
     QString pathToDefaultHTMLOutputFile = (musicRootPath + "/sd/dances/" + frameName + "/" + frameName + "_" + nowISO8601 + "Z.html"); // frameName here is really "dance name"
-//    qDebug() << "pathToDefaultHTML: " << pathToDefaultHTMLOutputFile;
 
     QString outputFilename = QFileDialog::getSaveFileName(this,
                                                             tr("Save Dance As HTML"),
@@ -806,7 +777,6 @@ void MainWindow::on_actionSave_Current_Dance_As_HTML_triggered()
         }
 
         files.sort(Qt::CaseInsensitive);
-        //    qDebug() << "sorted file list: " << files;
 
         // ======= now open up the HTML output file
         QFile file(outputFilename);

@@ -127,6 +127,7 @@ SOURCES += main.cpp\
     updateid3tagsdialog.cpp \
     updateid3tagsmanager.cpp \
     utility.cpp \
+    logging.cpp \
     danceprograms.cpp \
     startupwizard.cpp \
     keybindings.cpp \
@@ -222,6 +223,7 @@ HEADERS  += mainwindow.h \
     updateid3tagsdialog.h \
     updateid3tagsmanager.h \
     utility.h \
+    logging.h \
     mytablewidget.h \
     mytreewidget.h \
     songdraginfo.h \

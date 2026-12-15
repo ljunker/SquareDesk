@@ -124,7 +124,6 @@ double timeToDouble(const QString &str, bool *ok)
             }
         }
     }
-//    qDebug() << "timeToDouble: " << str << ", out: " << t;
     return t;
 }
 
@@ -133,7 +132,6 @@ void MainWindow::on_pushButtonSetIntroTime_clicked()
 {
     double position, length;
     getCurrentPointInStream(&position, &length);
-//    qDebug() << "MainWindow::on_pushButtonSetIntroTime_clicked: " << position << length;
 
     QTime currentOutroTime = ui->dateTimeEditOutroTime->time();
     double currentOutroTimeSec = 60.0*currentOutroTime.minute() + currentOutroTime.second() + currentOutroTime.msec()/1000.0;
@@ -178,7 +176,6 @@ void MainWindow::on_pushButtonSetIntroTime_clicked()
 
         bool isSingingCall = currentSongIsSinger || currentSongIsVocal;
 
-        // qDebug() << "on_pushButtonSetIntroTime_clicked(): isSingingCall = " << isSingingCall;
 
         if (!isSingingCall) {
             qDebug() << "***** INFO: We have not implemented SHIFT-[ for Patter yet.";
@@ -194,7 +191,6 @@ void MainWindow::on_pushButtonSetIntroTime_clicked()
             outroPosition *= -1; // and make it positive
         }
 
-        // qDebug() << "SETTING THE OUTRO POSITION BECAUSE THIS IS A SINGING CALL! " << baseBPM << outroPosition;
 
         // set in ms
         ui->dateTimeEditOutroTime->setTime(QTime(0,0,0,0).addMSecs(static_cast<int>(1000.0*outroPosition+0.5))); // milliseconds
@@ -203,7 +199,6 @@ void MainWindow::on_pushButtonSetIntroTime_clicked()
         double frac = outroPosition/length;
         ui->seekBarCuesheet->SetOutro(frac);  // after the events are done, do this.
 
-        // qDebug() << "pushButtonSetIntro:" << frac;
         ui->seekBar->setOutro(frac);
         ui->seekBar->updateBgPixmap((float*)1, 1);  // update the bg pixmap, in case it was a singing call
 
@@ -216,7 +211,6 @@ void MainWindow::on_pushButtonSetOutroTime_clicked()
 {
     double position, length;
     getCurrentPointInStream(&position, &length);
-//    qDebug() << "MainWindow::on_pushButtonSetOutroTime_clicked: " << position << length;
 
     QTime currentIntroTime = ui->dateTimeEditIntroTime->time();
     double currentIntroTimeSec = 60.0*currentIntroTime.minute() + currentIntroTime.second() + currentIntroTime.msec()/1000.0;
@@ -235,7 +229,6 @@ void MainWindow::on_pushButtonSetOutroTime_clicked()
     position = cBass->snapToClosest(position, granularity);
 
     if (position < 0) {
-//        qDebug() << "on_pushButtonSetOutroTime_clicked: snap failed, turning off snapping!";
         ui->actionDisabled->setChecked(true); // turn off snapping
         position *= -1; // and make it positive
     }
@@ -247,7 +240,6 @@ void MainWindow::on_pushButtonSetOutroTime_clicked()
     double frac = position/length;
     ui->seekBarCuesheet->SetOutro(frac);  // after the events are done, do this.
 
-    // qDebug() << "pushButtonSetOutro:" << frac;
     ui->seekBar->setOutro(frac);
     ui->seekBar->updateBgPixmap((float*)1, 1);  // update the bg pixmap, in case it was a singing call
 
@@ -289,7 +281,6 @@ void MainWindow::on_actionTest_Loop_triggered()
 
 void MainWindow::on_dateTimeEditIntroTime_timeChanged(const QTime &time)
 {
-//    qDebug() << "on_dateTimeEditIntroTime_timeChanged: " << time;
 
     double position_sec = 60*time.minute() + time.second() + time.msec()/1000.0;
     double length = cBass->FileLength;
@@ -304,7 +295,6 @@ void MainWindow::on_dateTimeEditIntroTime_timeChanged(const QTime &time)
     position_sec = fmax(0.0, fmin(position_sec, static_cast<int>(currentOutroTimeSec)-6) );
 
     // set in ms
-//    qDebug() << "dateTimeEditIntro changed: " << currentOutroTimeSec << "," << position_sec;
     ui->dateTimeEditIntroTime->setTime(QTime(0,0,0,0).addMSecs(static_cast<int>(1000.0*position_sec+0.5))); // milliseconds NOTE: THIS ONE MUST BE FIRST
     ui->startLoopTime->setTime(QTime(0,0,0,0).addMSecs(static_cast<int>(1000.0*position_sec+0.5))); // milliseconds NOTE: THIS ONE MUST BE SECOND
 
@@ -322,7 +312,6 @@ void MainWindow::on_dateTimeEditIntroTime_timeChanged(const QTime &time)
 
 void MainWindow::on_dateTimeEditOutroTime_timeChanged(const QTime &time)
 {
-//    qDebug() << "on_dateTimeEditOutroTime_timeChanged: " << time;
 
     double position_sec = 60*time.minute() + time.second() + time.msec()/1000.0;
     double length = cBass->FileLength;
@@ -337,13 +326,11 @@ void MainWindow::on_dateTimeEditOutroTime_timeChanged(const QTime &time)
     position_sec = fmin(length, fmax(position_sec, static_cast<int>(currentIntroTimeSec)+6) );
 
     // set in ms
-//    qDebug() << "dateTimeEditOutro changed: " << currentIntroTimeSec << "," << position_sec << time << length;
     ui->dateTimeEditOutroTime->setTime(QTime(0,0,0,0).addMSecs(static_cast<int>(1000.0*position_sec+0.5))); // milliseconds NOTE: THIS ONE MUST BE FIRST
     ui->endLoopTime->setTime(QTime(0,0,0,0).addMSecs(static_cast<int>(1000.0*position_sec+0.5))); // milliseconds NOTE: THIS ONE MUST BE SECOND
 
     // set in fractional form
-    double frac = position_sec/length;
-    // qDebug() << "dateTimeEditOutro:" << frac;
+    double frac = position_sec / length;
     ui->seekBarCuesheet->SetOutro(frac);  // after the events are done, do this.
 
     ui->seekBar->setOutro(frac);
@@ -425,11 +412,10 @@ void MainWindow::on_pushButtonTestLoop_clicked()
 }
 
 
-void MainWindow::handleDurationBPM() {
-//    qDebug() << "***** handleDurationBPM()";
+void MainWindow::handleDurationBPM()
+{
     int length_sec = static_cast<int>(cBass->FileLength);
-    int songBPM = static_cast<int>(round(cBass->Stream_BPM));  // MiniBPM's idea of the BPM
-//    qDebug() << "***** handleDurationBPM(): " << songBPM;
+    int songBPM = static_cast<int>(round(cBass->Stream_BPM)); // MiniBPM's idea of the BPM
 
     // The units, range and default come from tempoRangeForSong(), which Audition also uses (issue #1817).
     //   An ID3 TBPM tag, if there is one, overrides the MiniBPM auto-detect of BPM.
@@ -476,7 +462,6 @@ void MainWindow::handleDurationBPM() {
     emit ui->tempoSlider->valueChanged(newTempoValue);
 
     // NOTE: we need to set the bounds BEFORE we set the actual positions
-//    qDebug() << "MainWindow::handleDurationBPM: length_sec = " << length_sec;
     ui->dateTimeEditIntroTime->setTimeRange(QTime(0,0,0,0), QTime(0,0,0,0).addMSecs(static_cast<int>(1000.0*length_sec+0.5)));
     ui->dateTimeEditOutroTime->setTimeRange(QTime(0,0,0,0), QTime(0,0,0,0).addMSecs(static_cast<int>(1000.0*length_sec+0.5)));
 
@@ -506,7 +491,6 @@ void MainWindow::handleDurationBPM() {
         ui->pushButtonSetIntroTime->setText("In");
         ui->pushButtonSetOutroTime->setText("Out");
     }
-
 }
 
 
@@ -524,9 +508,8 @@ void MainWindow::on_actionNearest_Beat_triggered()
         //   initiate a VAMP beat detection in the background (it'll be done after 2 sec)
         double maybeError = cBass->snapToClosest(0.1, GRANULARITY_BEAT);  // intentionally 0.1, so that -0.1 is error flag
         if (maybeError < 0.0) {
-           // error! vamp didn't work
-//           qDebug() << "on_actionNearest_Beat_triggered: snap didn't work, disabling snapping.";
-           ui->actionDisabled->setChecked(true);
+            // error! vamp didn't work
+            ui->actionDisabled->setChecked(true);
         }
     }
 }
@@ -539,9 +522,8 @@ void MainWindow::on_actionNearest_Measure_triggered()
         //   initiate a VAMP beat detection in the background (it'll be done after 2 sec)
         double maybeError = cBass->snapToClosest(0.1, GRANULARITY_MEASURE);  // intentionally 0.1, so that -0.1 is error flag
         if (maybeError < 0.0) {
-           // error! vamp didn't work
-//           qDebug() << "on_actionNearest_Beat_triggered: snap didn't work, disabling snapping.";
-           ui->actionDisabled->setChecked(true);
+            // error! vamp didn't work
+            ui->actionDisabled->setChecked(true);
         }
     }
 }

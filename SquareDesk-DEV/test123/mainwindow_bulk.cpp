@@ -157,7 +157,6 @@ QStringList MainWindow::patterPathsAmong(const QStringList &paths) const {
 int MainWindow::processOneFile(const QString &fn) {
     // returns 0 if OK, else error code
 
-    // qDebug() << "processOneFile: " << fn;
     // sleep(10); // sleep 10 seconds!
 
     // PROCESS MP3 FILE ==================
@@ -171,7 +170,6 @@ int MainWindow::processOneFile(const QString &fn) {
     QFileInfo resultsFileinfo(resultsFilename);
     const QString resultsFiledir = resultsFileinfo.absolutePath();
 
-    // qDebug() << "resultsFiledir (results go here): " << resultsFiledir;
     QDir().mkpath(resultsFiledir); // make sure that the results folder exists, e.g. .squaredesk/bulk/patter/RIV 123 - foo.results.txt
 
     if (resultsFileinfo.exists() && resultsFileinfo.size() > 10) {
@@ -179,17 +177,12 @@ int MainWindow::processOneFile(const QString &fn) {
         mp3ResultsLock.lock();
         mp3Results[fn] = 1; // record the results (0 = OK, 1 = results already existed, skipping.)
         mp3ResultsLock.unlock();
-        // qDebug() << "skipping " << fn << ": results.txt file already exists";
-        // qDebug() << "mp3FilenamesToProcess" << mp3FilenamesToProcess;
-        // qDebug() << "mp3Results: " << mp3Results;
         return(0);
     }
 
-    // qDebug() << "***** Processing: " << fn;
 
     QString resolvedFilePath = QFileInfo(fn).symLinkTarget(); // path with the symbolic links followed/removed
     if (resolvedFilePath != "") {
-        // qDebug() << "REAL FILE IS HERE:" << fn << resolvedFilePath;
     }
 
     // LOAD TO MEMORY -----------
@@ -211,8 +204,6 @@ int MainWindow::processOneFile(const QString &fn) {
     // NOTE TO SELF: This is super fast to load the whole file in at once.  Consider replacing existing code with this,
     //   at least for MP3 files...
 
-    // qDebug() << "DONE:" << info.samples << info.avg_bitrate_kbps << info.channels << info.hz << " : " << fn;
-    // qDebug() << "   song length:" << (float)info.samples/((float)info.hz * (float)info.channels) << "seconds";
 
     // MIXDOWN TO MONO -------------
     if (info.channels != 1) {
@@ -232,7 +223,7 @@ int MainWindow::processOneFile(const QString &fn) {
 
     // NOW: first info.samples/2 float's are the mono data
 
-    // TODO: filter LPF1500
+    // TODO(#38): filter LPF1500
     // // LOW PASS FILTER IT, TO ELIMINATE THE CHUCK of BOOM-CHUCK -------------------------------------
     // biquad_params<float> bq[1];
     // bq[0] = biquad_lowpass(1500.0 / 44100.0, 0.5); // Q = 0.5
@@ -243,7 +234,6 @@ int MainWindow::processOneFile(const QString &fn) {
     // delete filter;
 
     // WRITE TO TEMP WAV FILE -----------
-    // qDebug() << "fn:" << fn; // /Users/mpogue/Library/CloudStorage/Box-Box/__squareDanceMusic_Box/patter/RR 1303 - Rhythm Cloggers Medley.mp3
 
     // The mono WAV that Vamp actually reads is a temp file, so the song's own container format
     //   never matters here: audiodec_load() above has already decoded the MP3, M4A, WAV or FLAC
@@ -253,7 +243,6 @@ int MainWindow::processOneFile(const QString &fn) {
     QString WAVfilename = temp1.fileName(); // the open created it, if it's a temp file
     temp1.setAutoRemove(false);  // don't remove it until after we process it asynchronously
 
-    // qDebug() << "TEMP WAVfilename: " << WAVfilename;
 
     if (!errOpen) {
         free(info.buffer); // done with that memory, so free it
@@ -271,7 +260,6 @@ int MainWindow::processOneFile(const QString &fn) {
     QString pathNameToVamp(QCoreApplication::applicationDirPath());
     pathNameToVamp.append("/vamp-simple-host");
 
-    // qDebug() << "VAMP path: " << pathNameToVamp;
 
     if (!QFileInfo::exists(pathNameToVamp) ) {
         qDebug() << "Vamp does not exist";
@@ -288,10 +276,8 @@ int MainWindow::processOneFile(const QString &fn) {
         return(-4);
     }
 
-     // qDebug() << "tempResultsFile: " << tempResultsfile.fileName();
 
     QProcess vampSegment;
-    // qDebug() << "EXECUTING: " << pathNameToVamp << "segmentino::segmentino" << WAVfilename << "-o" << tempResultsfile.fileName();
 
     vampSegment.setWorkingDirectory(QCoreApplication::applicationDirPath()); // MUST set this, or it won't run
     // // vampSegment.setStandardOutputFile("/Users/mpogue/segmentDetect.so.txt");   // DEBUG
@@ -305,20 +291,17 @@ int MainWindow::processOneFile(const QString &fn) {
     // qint64 processId = vampSegment.processId(); // this goes away when the process finishes, so cache it here for debugging.
 
     for (int i = 0; i < 300; i++) {
-        // qDebug() << "vampSegment " << processId << " is running...";
         bool b = vampSegment.waitForFinished(1000);  // wait for 1 second
         if (b) {
-            // qDebug() << "vampSegment " << processId << " has completed normally.";
             // finished normally
             break;
         }
         if (killAllVamps || i >= 299) {
             // if we are Quitting SquareDesk, OR if Vamp has already taken 300 seconds (give up)
-            // qDebug() << "Trying to kill: vampSegment" << processId << vampSegment.state();
             vampSegment.kill(); // then kill our QProcess
 
             // wait until it's dead (well, up to 3 seconds)
-            // TODO: we still get the warning, even when we wait for 10 seconds:
+            // TODO(#38): we still get the warning, even when we wait for 10 seconds:
             //     QProcess: Destroyed while process ("/Users/mpogue/clean3/SquareDesk/build-SquareDesk-Qt_6_5_3_for_macOS-Release/test123/SquareDesk.app/Contents/MacOS/vamp-simple-host") is still running.
             for (int j = 0; j < 3; j++) {
                 sleep(1); // check status once per second
@@ -337,13 +320,11 @@ int MainWindow::processOneFile(const QString &fn) {
     //   the temporarily empty file will wake up the cloud services (dropbox, box.net, icloud, etc.) who will start to copy that
     //   empty file to the cloud.  This way, they only wake up once, and copy the final file only to the cloud.
     if (QFile::exists(resultsFilename)) {
-        // qDebug() << "Removing existing file: " << resultsFilename;
         QFile::remove(resultsFilename);  // belt and suspenders
     }
 
     QFile::copy(tempResultsfile.fileName(), resultsFilename);  // copy it (source file will be auto-deleted
 
-    // qDebug() << "Copy done.";
 
     // CLEANUP -----------
     free(info.buffer); // done with that memory, so free it
@@ -351,7 +332,6 @@ int MainWindow::processOneFile(const QString &fn) {
     QFile theWAVfile(WAVfilename);
     theWAVfile.remove(); // delete the temp WAV file
 
-    // qDebug() << "DONE: " << fn;
 
     // RETURN RESULT CODE ----------------------
     int resultCode = 0; // all is OK
@@ -359,8 +339,6 @@ int MainWindow::processOneFile(const QString &fn) {
     mp3Results[fn] = resultCode; // record the results
     mp3ResultsLock.unlock();
 
-    // qDebug() << "mp3Results WITH ADD: " << mp3Results;
-    // qDebug() << "finished: " << fn;
 
     return(resultCode);
 }
@@ -380,10 +358,8 @@ void MainWindow::processFiles(QStringList &files) {
     if (n > 2) {
         n -= 1;  // on an 8-core machine, use 7 cores for processing
     }
-    // qDebug() << "\n\nprocessFiles: " << files << n;
 
-    QThreadPool::globalInstance()->setMaxThreadCount(n);  // this will be set back when we detect completion...
-    // qDebug() << "limit to " << n << " threads";
+    QThreadPool::globalInstance()->setMaxThreadCount(n); // this will be set back when we detect completion...
 
     QThreadPool::globalInstance()->setExpiryTimeout(5*60000); // 2 minutes max, then *POOF*
 
@@ -391,13 +367,9 @@ void MainWindow::processFiles(QStringList &files) {
 
     // start them all up!  vampFuture.cancel() will clear out any unstarted jobs
     vampFuture = QtConcurrent::mapped(files,
-                      [this] (const QString &fn)
-                        {
-                            // qDebug() << "fn:" << fn;
-                            return(processOneFile(fn));
-                        }
-                  );
-    // qDebug() << files.length() << " files submitted for asynchronous processing...";
+                                      [this](const QString &fn) {
+                                          return (processOneFile(fn));
+                                      });
 
     // ui->statusBar->showMessage(QString::number(files.length()) + " audio files submitted for segmentation...");
 }
@@ -432,7 +404,6 @@ void MainWindow::startSectionEstimation(const QStringList &paths) {
         sectionResultsPathSnapshot.insert(path, sectionResultsPathForSong(path));
     }
 
-    // qDebug() << "mp3FilenamesToProcess:\n" << mp3FilenamesToProcess;
 
     processFiles(mp3FilenamesToProcess);
 }
@@ -510,7 +481,6 @@ void MainWindow::on_actionRemove_for_all_songs_triggered()
 
     QDir dir(musicRootPath + "/.squaredesk/bulk"); // BE VEWY VEWY CAREFUL
 
-    // qDebug() << "**** REMOVING ALL RESULTS FILES FROM: " << dir.absolutePath();
 
     // remove files at top level
     dir.setFilter( QDir::NoDotAndDotDot | QDir::Files );
@@ -566,21 +536,21 @@ static QString humanizedDuration(double seconds) {
     return(QString("about %1 hours").arg(QString::number(seconds / 3600.0, 'f', 1)));
 }
 
-void MainWindow::EstimateSectionsForTheseSongs(QList<int> rows) {
-    // qDebug() << "Estimate Sections for these rows in songTable: " << rows;
+void MainWindow::EstimateSectionsForTheseSongs(QList<int> rows)
+{
     EstimateSectionsForThesePaths(songTablePathsForRows(rows));
 }
 
-void MainWindow::RemoveSectionsForTheseSongs(QList<int> rows) {
-    // qDebug() << "Remove Sections for rows: " << rows;
+void MainWindow::RemoveSectionsForTheseSongs(QList<int> rows)
+{
     RemoveSectionsForThesePaths(songTablePathsForRows(rows));
 }
 
 // THE implementation for "calculate section info for this set of songs".  Everything that offers
 //   that command -- the Music > Sections menu, the songTable context menu, the playlist slot
 //   context menu -- lands here, so the filtering and the warning are the same wherever you start.
-void MainWindow::EstimateSectionsForThesePaths(QStringList mp3Paths) {
-    // qDebug() << "Estimate Sections for these paths: " << mp3Paths;
+void MainWindow::EstimateSectionsForThesePaths(QStringList mp3Paths)
+{
 
     if (mp3Paths.isEmpty()) {
         return;
@@ -656,8 +626,8 @@ void MainWindow::EstimateSectionsForThesePaths(QStringList mp3Paths) {
 }
 
 // THE implementation for "remove section info for this set of songs".
-void MainWindow::RemoveSectionsForThesePaths(QStringList mp3Paths) {
-    // qDebug() << "Remove Sections for these paths: " << mp3Paths;
+void MainWindow::RemoveSectionsForThesePaths(QStringList mp3Paths)
+{
 
     if (mp3Paths.isEmpty()) {
         return;
@@ -695,11 +665,10 @@ void MainWindow::RemoveSectionsForThesePaths(QStringList mp3Paths) {
 // Single-song convenience, for the currently loaded song and for one row / one playlist item.
 //   Both of these just defer to the set-based implementations above, so there is exactly one copy
 //   of the patter test, the warning wording and the results pathname rule (issue #1760).
-void MainWindow::EstimateSectionsForThisSong(QString mp3Filename) {
-    // qDebug() << "EstimateSections for" << mp3Filename;
+void MainWindow::EstimateSectionsForThisSong(QString mp3Filename)
+{
 
     if (mp3Filename.isEmpty() || !QFile::exists(mp3Filename)) {
-        // qDebug() << "No file loaded, or file does not exist: " << mp3Filename;
         QMessageBox msgBox;
         msgBox.setText("Could not find: '" + mp3Filename + "'");
         msgBox.exec();
@@ -709,8 +678,8 @@ void MainWindow::EstimateSectionsForThisSong(QString mp3Filename) {
     EstimateSectionsForThesePaths(QStringList(mp3Filename));
 }
 
-void MainWindow::RemoveSectionsForThisSong(QString mp3Filename) {
-    // qDebug() << "RemoveSections for" << mp3Filename;
+void MainWindow::RemoveSectionsForThisSong(QString mp3Filename)
+{
 
     if (mp3Filename.isEmpty()) {
         return;

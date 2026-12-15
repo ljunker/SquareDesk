@@ -34,7 +34,6 @@
 // ==========================================================================================
 MySlider::MySlider(QWidget *parent) : QSlider(parent)
 {
-//    qDebug() << "MySlider::MySlider()";
     drawLoopPoints = false;
     singingCall = false;
     SetDefaultIntroOutroPositions(false, 0.0, false, 0.0, 0.0, 0.0);  // bare minimum init
@@ -43,14 +42,13 @@ MySlider::MySlider(QWidget *parent) : QSlider(parent)
     else1 = "QSlider::groove:horizontal { border: 1px solid #C0C0C0; height: 2px; margin: 2px 0; background: #C0C0C0; }";  // for EVERYTHING ELSE
     singer1 = "QSlider::groove:horizontal { border: 1px transparent; height: 2px; margin: 2px 0; background: transparent; }";  // for SINGERS
     s2 = "QSlider::handle:horizontal { background: white; border: 1px solid #C0C0C0; height: 16px; width: 16px; margin: -8px 0; border-radius: 8px; padding: -8px 0px; }";
-    s2 += "QSlider::handle:horizontal:hover { background-color: #A0A0FF; }";  // TODO: not sure if I like this...
+    s2 += "QSlider::handle:horizontal:hover { background-color: #A0A0FF; }";
     this->setStyleSheet( else1 + s2 );
 
-//    AddMarker(0.0);  // DEBUG
-//    AddMarker(10.0);
-//    AddMarker(20.0);
-//    DeleteMarker(10.0);
-//    qDebug() << GetMarkers();  // DEBUG
+    //    AddMarker(0.0);  // DEBUG
+    //    AddMarker(10.0);
+    //    AddMarker(20.0);
+    //    DeleteMarker(10.0);
 
     // install the wheel/scroll eater for ALL MySlider's
     this->installEventFilter(this);  // eventFilter() is called, where wheel/touchpad scroll events are eaten
@@ -63,7 +61,6 @@ bool MySlider::eventFilter(QObject *obj, QEvent *event)
 {
     Q_UNUSED(obj)
 
-    //    qDebug() << "obj: " << obj << ", event: " << event->type();
 
     if (event->type() == QEvent::Wheel || event->type() == QEvent::Scroll) {
         // eat wheel and scroll events
@@ -126,8 +123,7 @@ void MySlider::SetDefaultIntroOutroPositions(bool tempoIsBPM, double estimatedBP
                 // if too close to the end of the song (because an integer number of phrases just happens to fit)
                 //  average phrase is about 15 sec, so 7 is a little less than 1/2 of a phrase
                 loopEnd_sec -= phraseLength_sec;  // go back one
-                loopEnd_frac = loopEnd_sec/songLength_sec;  // and recalculate it
-                //            qDebug() << "TOO CLOSE TRIGGERED!";
+                loopEnd_frac = loopEnd_sec / songLength_sec; // and recalculate it
             }
         }
         // we need to keep both updated, updateBgPixmap uses Frac's
@@ -147,13 +143,11 @@ void MySlider::SetLoop(bool b)
 
 void MySlider::SetIntro(double intro)
 {
-//    qDebug() << "MySlider::SetIntro: " << intro;
     introPosition = intro;
 }
 
 void MySlider::SetOutro(double outro)
 {
-//    qDebug() << "MySlider::SetOutro: " << outro;
     outroPosition = outro;
 }
 
@@ -391,7 +385,6 @@ void MySlider::paintEvent(QPaintEvent *e)
         painter.setRenderHint( QPainter::Antialiasing );  // be nice now!
 
         for (const auto &markerPos : std::as_const(markers)) {
-//            qDebug() << "Drawing: " << markerPos;
             int triangleWidth = 3;
 //            QLineF lineM1(markerPos * width + 6, 0, markerPos * width + 6 - triangleWidth, height-16); // left
 //            painter.drawLine(lineM1);
@@ -432,7 +425,6 @@ void MySlider::paintEvent(QPaintEvent *e)
         pen.setColor(outroColor.isValid() ? outroColor : defaultColor);
         painter.setPen(pen);
         double from = outroPosition;
-//        qDebug() << "repaint: " << from;
         QLineF line1(from * width + offset, 1,          from * width + offset, height-5);
         QLineF line2(from * width + offset, 1,          from * width + offset - 5, 1);
         QLineF line3(from * width + offset, height-5,   from * width + offset - 5, height-5);
@@ -441,7 +433,6 @@ void MySlider::paintEvent(QPaintEvent *e)
         painter.drawLine(line3);
     }
 
-    // qDebug() << "tickInterval = " << tickInterval();  // TODO: draw our own ticks here, and setTickPosition to NoTicks
 
     // FINISH UP -------------------
 #ifndef Q_OS_LINUX

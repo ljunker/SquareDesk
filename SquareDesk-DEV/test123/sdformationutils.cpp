@@ -33,20 +33,16 @@ Order whichOrder(double p1_x, double p1_y, double p2_x, double p2_y) {
     double p1_deg = (180.0/M_PI) * atan2(p1_y, p1_x);
     double p2_deg = (180.0/M_PI) * atan2(p2_y, p2_x);
 
-//    qDebug() << "p1/2: " << p1_deg << "," << p2_deg;
 
     double p12 = p2_deg - p1_deg;  // from boy 1 to boy 2
 
     if (BETWEEN(p12, -1, 1) || BETWEEN(p12, 179, 181) || BETWEEN(p12, -181, -179) || (p12 >= 359) || p12 <= -359) {
-//        qDebug() << "Person order UNKNOWN (colinear)" << p12;
         return(UnknownOrder);
     } else if (BETWEEN(p12, 0, 180) || BETWEEN(p12, -360, -180)) {
-//        qDebug() << "Person order IN ORDER" << p12;
         return(InOrder);
     } else {
         // between 180 - 360, it flips
         // similarly, between -180 and -360 it flips
-//        qDebug() << "Person order OUT OF ORDER" << p12;
         return(OutOfOrder);
     }
 }
@@ -66,7 +62,6 @@ void getDancerOrder(struct dancer dancers[], Order *boyOrder, Order *girlOrder) 
         maxx = fmax(maxx, dancers[i].x);
         maxy = fmax(maxy, dancers[i].y);
     }
-//    qDebug() << "min x/y = " << minx << miny << ", max x/y = " << maxx << maxy;
     double dividerx = (minx + maxx)/2.0;  // find midpoint dividers of formation
     double dividery = (miny + maxy)/2.0;
 
@@ -101,11 +96,8 @@ void getDancerOrder(struct dancer dancers[], Order *boyOrder, Order *girlOrder) 
             }
         }
     }
-//    qDebug() << "Boy1/2: " << boy1_x << boy1_y << boy2_x << boy2_y;
-//    qDebug() << "Girl1/2: " << girl1_x << girl1_y << girl2_x << girl2_y;
 
     // set globals
     *boyOrder = whichOrder(boy1_x, boy1_y, boy2_x, boy2_y);
     *girlOrder = whichOrder(girl1_x, girl1_y, girl2_x, girl2_y);
-//    qDebug() << "Boys: " << orderToString(*bOrder).c_str() << ", Girls: " << orderToString(*gOrder).c_str();
 }

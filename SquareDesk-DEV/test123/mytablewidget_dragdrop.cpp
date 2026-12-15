@@ -65,31 +65,24 @@ static QRegularExpression spanPrefixRemover2("<span style=\"color:.*\">(.*)</spa
 
 void MyTableWidget::mousePressEvent(QMouseEvent *event)
 {
-    // qDebug() << "***** MyTableWidget::mousePressEvent";
     if (event->button() == Qt::LeftButton) {
         dragStartPosition = event->position().toPoint(); // FIX: use position().toPoint() instead of deprecated pos()
-        // qDebug() << "***** MyTableWidget::mousePressEvent" << dragStartPosition;
-
     }
     QTableWidget::mousePressEvent(event);
 }
 
 void MyTableWidget::mouseMoveEvent(QMouseEvent *event)
 {
-    // qDebug() << "***** MyTableWidget::mouseMoveEvent";
     if (mw != nullptr) {
-        // qDebug() << "auditionInProgress: " << ((MainWindow *)mw)->auditionInProgress;
         if (((MainWindow *)mw)->auditionInProgress) {
             return;  // return, if one of the audition buttons is being held down, do NOT do drag and drop in this case
         }
     }
 
     if (!(event->buttons() & Qt::LeftButton)) {
-        // qDebug() << "return myTableWidget no left button pressed";
         return; // return if not left button down and move
     }
     if ((event->position().toPoint() - dragStartPosition).manhattanLength() < QApplication::startDragDistance()) { // FIX: use position().toPoint() instead of deprecated pos()
-        // qDebug() << "return myTableWidget not moved far enough";
         return; // return if haven't moved far enough with L mouse button down
     }
 
@@ -99,14 +92,12 @@ void MyTableWidget::mouseMoveEvent(QMouseEvent *event)
     QString sourceInfo;
     int rowNum = 0;
 
-    // qDebug() << "mouseMoveEvent:" << sourceRow;
 
     if (objectName().startsWith("playlist")) {
         // the source is a playlist or track filter --------
 
         for (const auto &mi : selectionModel()->selectedRows()) {
-            sourceRow = mi.row();  // this is the actual row number of each selected row, overriding the cursor-located row (just pick all selected rows)
-            // qDebug() << "DRAGGING THIS PLAYLIST ROW NUMBER:" << sourceRow;
+            sourceRow = mi.row(); // this is the actual row number of each selected row, overriding the cursor-located row (just pick all selected rows)
 
             QString title = dynamic_cast<QLabel*>(this->cellWidget(sourceRow, 1))->text();
             title.replace(spanPrefixRemover2, "\\1"); // remove <span style="color:#000000"> and </span> title string coloring
@@ -130,7 +121,6 @@ void MyTableWidget::mouseMoveEvent(QMouseEvent *event)
                           sourcePath; // send all the info!
             sourceInfo.append(sourceInfoForThisRow);
         }
-        // qDebug() << "playlist sourceInfo: " << sourceInfo;  // this has info on ALL the selected items
 
         if (sourceInfo == "") {
             return;  // we tried to drag "nothing"
@@ -153,8 +143,7 @@ void MyTableWidget::mouseMoveEvent(QMouseEvent *event)
         // the source is the songTable --------
 
         for (const auto &mi : selectionModel()->selectedRows()) {
-            sourceRow = mi.row();  // this is the actual row number of each selected row, overriding the cursor-located row (just pick all selected rows)
-            // qDebug() << "DRAGGING THIS ROW NUMBER:" << sourceRow;
+            sourceRow = mi.row(); // this is the actual row number of each selected row, overriding the cursor-located row (just pick all selected rows)
 
             QString title = dynamic_cast<QLabel*>(this->cellWidget(sourceRow, kTitleCol))->text();
             title.replace(spanPrefixRemover2, "\\1"); // remove <span style="color:#000000"> and </span> title string coloring
@@ -167,10 +156,8 @@ void MyTableWidget::mouseMoveEvent(QMouseEvent *event)
 
             if (isRowHidden(sourceRow)) {
                 // don't allow drag and drop for rows that are not visible!  This only is a problem for songTable, which may have filters applied.
-                // qDebug() << "no drag and drop for you: " << sourceRow << title;
                 continue;
             } else {
-                // qDebug() << "drag and drop is OK for you: " << sourceRow << title;
             }
 
             QString sourceName = objectName();
@@ -189,7 +176,6 @@ void MyTableWidget::mouseMoveEvent(QMouseEvent *event)
             sourceInfo.append(sourceInfoForThisRow);
         }
 
-        // qDebug() << "sourceInfo: " << sourceInfo;  // this has info on ALL the selected items
 
         if (sourceInfo == "") {
             return; // we tried to drag "nothing"
@@ -213,7 +199,6 @@ void MyTableWidget::mouseMoveEvent(QMouseEvent *event)
 
 void MyTableWidget::dragEnterEvent(QDragEnterEvent *event)
 {
-    // qDebug() << "dragEnterEvent!" << this;
     if (event->mimeData()->hasFormat("text/plain")) {
         // Only accept drops on playlist tables that are writable
         if (objectName().startsWith("playlist") && isWritableTarget()) {
@@ -225,7 +210,6 @@ void MyTableWidget::dragEnterEvent(QDragEnterEvent *event)
         event->ignore();
     }
 
-    // qDebug() << "dragEnterEvent: event->mimeData()->text()" << event->mimeData()->text();
     if (event->mimeData()->text() == "") {
         // guard against moving nothing, which causes crash in the dropEvent
         event->ignore();
@@ -259,30 +243,25 @@ bool MyTableWidget::isWritableTarget() const
     
     // Check if it's a Track Filter or Apple Music (read-only targets)
     QString relPath = ((MainWindow *)mw)->relPathInSlot[slot];
-    
+
     // For debugging
-    // qDebug() << "isWritableTarget checking: slot=" << slot << ", relPath=" << relPath;
-    
+
     // Track filters start with "/tracks/" and are read-only
     if (relPath.startsWith("/tracks/") || relPath.startsWith("/Tracks/")) {
-        // qDebug() << "  -> Track filter detected, not writable";
         return false;
     }
-    
+
     // Check if the playlist is an Apple Music playlist (read-only)
     if (relPath.startsWith("/Apple Music/")) {
-        // qDebug() << "  -> Apple Music playlist detected, not writable";
         return false;
     }
-    
+
     // Check if the path is empty (could be a slot with nothing in it yet)
     if (relPath.isEmpty()) {
-        // qDebug() << "  -> Empty path, slot is writable";
         return true;
     }
-    
+
     // It's a regular playlist, which is writable
-    // qDebug() << "  -> Regular playlist, is writable";
     return true;
 }
 
@@ -325,8 +304,6 @@ void MyTableWidget::dragLeaveEvent(QDragLeaveEvent *event)
 
 void MyTableWidget::dropEvent(QDropEvent *event)
 {
-    // qDebug() << "***** MyTableWidget::dropEvent *****";
-    // qDebug() << this << " got this text: " << event->mimeData()->text();
 
     // Check if this is a writable target - if not, reject the drop
     if (!isWritableTarget()) {
@@ -354,7 +331,6 @@ void MyTableWidget::dropEvent(QDropEvent *event)
 
     if (sourceName == destName) {
         // INTERNAL MOVE/REORDER ===================
-        // qDebug() << "INTERNAL MOVE/REORDER";
 
         QList<int> selRows;
         for (const auto &mi : selectionModel()->selectedRows()) {
@@ -428,7 +404,6 @@ void MyTableWidget::dropEvent(QDropEvent *event)
         }
 
         // internal playlist, must renumber them
-        // qDebug() << "INTERNAL RENUMBER:";
 
         for (int i = 0; i < this->rowCount(); i++) {
             // this->item(i,0)->setText(QString::number(i+1)); // this is wrong, need to recreate the TableNumberItems
@@ -481,7 +456,7 @@ void MyTableWidget::dropEvent(QDropEvent *event)
 
         QString destName = objectName();
 
-        // TODO: use a QMap here
+        // TODO(#40): use a QMap here
         int sourceSlot = 0;
         if (sourceName == "playlist1Table") {
             sourceSlot = 0;
@@ -509,7 +484,6 @@ void MyTableWidget::dropEvent(QDropEvent *event)
         }
 
         // source is playlist OR track filter
-        // qDebug() << "sourceSlot/destSlot: " << sourceSlot << destSlot;
         QString sourceRelPath, destRelPath;
         if (mw != nullptr) {
             if (sourceSlot != -1) {
@@ -529,15 +503,12 @@ void MyTableWidget::dropEvent(QDropEvent *event)
         if (sourceName == "songTable") {
             if (destName == "songTable") {
                 // NOPE.  We don't allow reordering of the songTable ever.
-                // qDebug() << "NO REORDERING OF DARKSONGTABLE";
             } else {
                 // from songTable to this playlist, this is feature request #1018
-                // qDebug() << "***** DROP:" << sourceName << sourceTrackName << sourcePitch << sourceTempo << sourcePath << targetRow;
 
                 // (MainWindow*)mw->addPlaylistItemToBottom(whichSlot, sourceTrackName, sourcePitch, sourceTempo, sourcePath, ""); // slot is 0 - 2
 
                 if (destIsTrackFilter) {
-                    // qDebug() << "NO DROPPING FROM DARKSONGTABLE TO TRACK FILTERS";
                 } else {
                     // FROM DARKSONGTABLE TO PLAYLIST-THAT-IS-NOT-A-TRACK-FILTER ================
                     if (mw != nullptr) {
@@ -553,23 +524,18 @@ void MyTableWidget::dropEvent(QDropEvent *event)
             }
         } else {
             if (destName == "songTable") {
-                // qDebug() << "NO DROPPING OF ANYTHING ON DARKSONGTABLE (YET)";
                 // NOPE.  Not yet at least.
                 return;
             }
 
-            // qDebug() << "source is playlist or track filter:" << sourceIsTrackFilter << sourceRelPath << destIsTrackFilter << destRelPath;
 
             if (sourceIsTrackFilter) {
                 // source is TRACK FILTER
                 if (destIsTrackFilter) {
                     // NOPE
-                    // qDebug() << "NO DROPPING OF TRACK FILTER ON TRACK FILTER";
                 } else {
                     // source is Track Filter, dest is Playlist
-                    // qDebug() << "***** DRAG N DROP from TRACK FILTER to PLAYLIST: " << sourceName << destName;
                     if (mw != nullptr) {
-                        // qDebug() << "TF2PL: " << destSlot << sourceTrackName << sourcePitch << sourceTempo << sourcePath;
                         ((MainWindow *)mw)->addPlaylistItemAt(destSlot, sourceTrackName, sourcePitch, sourceTempo, sourcePath, "", targetRow + itemNumber);
                         itemNumber++;
                         ((MainWindow *)mw)->saveSlotNow(destSlot);  // drag operations save and possibly update the songTable view immediately
@@ -581,12 +547,10 @@ void MyTableWidget::dropEvent(QDropEvent *event)
                 // source is PLAYLIST
                 if (destIsTrackFilter) {
                     // NOPE
-                    // qDebug() << "NO DROPPING OF PLAYLIST ON TRACK FILTER";
                 } else {
                     // source is Playlist, dest is Playlist
                     if (sourceName == destName) {
-                        // TODO: dragging within a playlist we want to support
-                        // qDebug() << "***** DRAG N DROP WITHIN A PLAYLIST: " << sourceName;
+                        // TODO(#40): dragging within a playlist we want to support
                     } else {
                         // dragging between playlists we want to support
                         // --- Fix: insert at drop position, not at end ---

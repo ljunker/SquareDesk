@@ -38,7 +38,6 @@
 svgDial::svgDial(QWidget *parent) :
     QDial(parent)
 {
-//    qDebug() << "======== svgDial default constructor!";
     knob = nullptr;
     needle = nullptr;
     arc = nullptr;
@@ -80,9 +79,8 @@ double svgDial::valueFromMouseEvent(QMouseEvent* e) {
     // Clamp to [0.0, 100.0]
     value = std::clamp(value, 0.0, 100.0);
 
-//    if (dist != 0) {
-//        qDebug() << "valueFromMouseEvent: " << cur << diff << dist << y_dominant << this->value() << value;
-//    }
+    //    if (dist != 0) {
+    //    }
 
     return value;
 }
@@ -154,8 +152,8 @@ void svgDial::mouseReleaseEvent(QMouseEvent* e) {
 }
 
 // -----------------------------
-void svgDial::reinit() {
-    // qDebug() << "======== reinit with new files and colors:" << m_knobFile << m_needleFile << m_arcColor;
+void svgDial::reinit()
+{
     QString pathToResources = QCoreApplication::applicationDirPath() + "/";
 
 #if defined(Q_OS_MAC)
@@ -174,7 +172,6 @@ void svgDial::reinit() {
     k = knob->renderer()->defaultSize();
     n = needle->renderer()->defaultSize();
 
-    // qDebug() << "k/n" << k << n;
 
     needle->setTransformOriginPoint(n.width()/2, n.height()/2 + 2.0);
     knob->setTransformOriginPoint(k.width()/2, k.height()/2);
@@ -225,7 +222,6 @@ void svgDial::reinit() {
 
     scene.clear(); // added
 
-    // qDebug() << "NEW knob/needle/arc = " << knob << needle << arc;
 
     scene.addItem(knob);
     scene.addItem(arc);
@@ -241,8 +237,8 @@ void svgDial::reinit() {
 }
 
 // -----------------------------
-void svgDial::finishInit() {
-    // qDebug() << "======== finishing up svgDial init!" << m_knobFile << m_needleFile;
+void svgDial::finishInit()
+{
 
     QString pathToResources = QCoreApplication::applicationDirPath() + "/";
 
@@ -258,7 +254,6 @@ void svgDial::finishInit() {
     k = knob->renderer()->defaultSize();
     n = needle->renderer()->defaultSize();
 
-    // qDebug() << "k/n" << k << n;
 
     needle->setTransformOriginPoint(n.width()/2, n.height()/2 + 2.0);
     knob->setTransformOriginPoint(k.width()/2, k.height()/2);
@@ -309,7 +304,6 @@ void svgDial::finishInit() {
 
     scene.clear(); // added
 
-    // qDebug() << "knob/needle/arc = " << knob << needle << arc << arcColor;
 
     scene.addItem(knob);
     scene.addItem(arc);
@@ -346,8 +340,8 @@ void svgDial::setValue(int value) {
     arc->setSpanAngle(16.0 * endAngle);
 };
 
-void svgDial::setKnobFile(QString s) {
-    // qDebug() << "setKnobFile" << s;
+void svgDial::setKnobFile(QString s)
+{
     m_knobFile = s;
     emit knobFileChanged(s);
 }
@@ -356,8 +350,8 @@ QString svgDial::getKnobFile() const {
     return(m_knobFile);
 }
 
-void svgDial::setNeedleFile(QString s) {
-    // qDebug() << "setNeedleFile" << s;
+void svgDial::setNeedleFile(QString s)
+{
     m_needleFile = s;
     emit needleFileChanged(s);
 }
@@ -368,7 +362,6 @@ QString svgDial::getNeedleFile() const {
 
 void svgDial::setArcColor(QString s) {
     m_arcColor = s;
-    // qDebug() << "setArcColor" << s;
     emit arcColorChanged(s);
 
     // finishInit(); // after knobFile, needleFile, and arcColor are set, finish up the init stuff, before knob is visible for the first time

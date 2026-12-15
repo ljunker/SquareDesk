@@ -55,10 +55,6 @@ void MainWindow::on_actionShow_Frames_triggered()
 void MainWindow::refreshSDframes() {
     // refreshSDframes ---------
 
-//    qDebug() << "refreshSDframes frameName: " << frameName;
-//    qDebug() << "refreshSDframes frameVisible: " << frameVisible;
-//    qDebug() << "refreshSDframes frameCurSeq: " << frameCurSeq;
-//    qDebug() << "refreshSDframes frameMaxSeq: " << frameMaxSeq;
 
     int whichSidebar = 0;
 
@@ -77,7 +73,6 @@ void MainWindow::refreshSDframes() {
     for (int i = 0; i < frameFiles.length(); i++) {
         frameTotalCalls[i] = SDCountCallsInFrame(i); // total calls in this frame, e.g. "F1 Easy [17/20] : 144"
 
-//        qDebug() << "frameFile: " << frameFiles[i] << ", frameVisible: " << frameVisible[i];
         if (frameVisible[i] == "sidebar") {
             whichSidebar += 1;
             switch (whichSidebar) {
@@ -97,15 +92,12 @@ void MainWindow::refreshSDframes() {
             }
 
         } else if (frameVisible[i] == "central") {
-//            qDebug() << "Loading CENTRAL frame...";
             loadFrame(i, frameFiles[i], frameCurSeq[i], NULL); // NULL means "use the Central widget, which is a table"; also sets the currentSequenceRecordNumber
 
-//            qDebug() << "***** sequenceStatus: " << sequenceStatus;
 
             int thisSequenceNumber = currentSequenceRecordNumberi;
             int thisSequenceStatus = (sequenceStatus.contains(thisSequenceNumber) ? sequenceStatus[thisSequenceNumber] : 0); // 0 = not rated, 1 = good, else bad and # = reason code
 
-//            qDebug() << "thisSequenceNumber/Status: " << thisSequenceNumber << thisSequenceStatus;
 
             QString statusString = "";
             switch (thisSequenceStatus) {
@@ -124,19 +116,16 @@ void MainWindow::refreshSDframes() {
 //            }
 
 //            ui->labelWorkshop->setText(html1);          // use fancy string
-            ui->label_CurrentSequence->setText(html1);  // use fancy string
-
-//            loadFrame(i, frameFiles[i], frameCurSeq[i], NULL); // NULL means "use the Central widget, which is a table"
-//            ui->tableWidgetCurrentSequence->selectRow(1);  // When we use F11 or F12 and refresh the frames, affecting the Current Sequence frame, select the first row (TODO: always, or just Dance Arranger mode?)
+            ui->label_CurrentSequence->setText(html1); // use fancy string
         }
     }
 }
 
-// TODO: If we ask to load a frame, and that frame is already loaded, just return...fixes the F12 F12 F12 visual noise problem.
+// TODO(#36): If we ask to load a frame, and that frame is already loaded, just return...fixes the F12 F12 F12 visual noise problem.
 
 // loads a specified frame from a file in <musicDir>/sd/ into a listWidget (if not NULL), else into the tableSequence widget
-void MainWindow::loadFrame(int i, QString filename, int seqNum, QListWidget *list) {
-    // qDebug() << "----- loadFrame: " << i << filename << seqNum;
+void MainWindow::loadFrame(int i, QString filename, int seqNum, QListWidget *list)
+{
 
     QStringList callList;
 
@@ -153,7 +142,6 @@ void MainWindow::loadFrame(int i, QString filename, int seqNum, QListWidget *lis
         theFile.setFileName(musicRootPath + "/sd/dances/" + frameName + "/f" + QString::number(i+1) + "-" + filename + ".txt");
     }
 
-//    qDebug() << "loadFrame: " << theFile.fileName();
 
     if(!theFile.open(QIODevice::ReadOnly)) {
         // QMessageBox::information(0, "ERROR", QString("loadFrame: the file\n\"") + theFile.fileName() + "\" could not be opened."); // if file does not exist...
@@ -186,25 +174,21 @@ void MainWindow::loadFrame(int i, QString filename, int seqNum, QListWidget *lis
                 continue;
             }
 
-//            qDebug() << "LINE: " << line;
 
             if (line.startsWith("#REC=")) {
                 if (gotREC) {
-                    // qDebug() << "STARTING TO SKIP" << line;
                     skipLines = true;
                     continue;
                 }
 
                 // the normal #REC code ------
-                // qDebug() << "NORMAL REQ" << line;
                 seq++;
                 wantThisSequence = (seq == seqNum); // want it, iff the seqNum matches the one we're looking at
 
                 if (frameVisible[i] == "central") {
                     // if this is the central frame, then remember the REC
                     line = line.replace("#REC=", "").replace("#", "");  // #REC=<record number># --> <record number>
-                    currentSequenceRecordNumber = line ;
-//                    qDebug() << "currentSequenceRecordNumber: " << currentSequenceRecordNumber;
+                    currentSequenceRecordNumber = line;
                     highlightedCalls.clear();  // if this is the central, then clear (it will be filled in below, if there is a #HIGHLIGHT= line)
                 }
                 gotREC = true;
@@ -236,7 +220,6 @@ void MainWindow::loadFrame(int i, QString filename, int seqNum, QListWidget *lis
                 continue;
             } else if (line.startsWith("@")) {
                 if (wantThisSequence) {
-//                    qDebug() << "ACTUAL currentSequenceRecordNumber: " << currentSequenceRecordNumber;
                     currentSequenceRecordNumberi = currentSequenceRecordNumber.toInt();  // convert to int and squirrel it away for use by sequenceStatus
 
                     break;  // break out of the loop, if we just read all the lines for seqNum
@@ -249,9 +232,8 @@ void MainWindow::loadFrame(int i, QString filename, int seqNum, QListWidget *lis
                 continue; // skip #PROOFREAD#, #EASY#, #SEQTYPE#, #AUTHOR=...#, etc.
             } else if (wantThisSequence){
                 // this is the place!
-                // qDebug() << "FOUND SEQ: " << seq << ": " << line;
 
-                // TODO: this string processing needs to be made into a function that returns a QStringList (because
+                // TODO(#36): this string processing needs to be made into a function that returns a QStringList (because
                 //   some strings like "Heads Lead Right & Veer Left" will return TWO calls to be sent to SD)
                 line = line.replace(QRegularExpression(",$"), "");
                 line = line.replace(QRegularExpression("^heads", QRegularExpression::CaseInsensitiveOption),    "HEADS");
@@ -272,18 +254,16 @@ void MainWindow::loadFrame(int i, QString filename, int seqNum, QListWidget *lis
             if (list != nullptr) {
                 list->addItem(QString("Sequence #%1 not found in file.").arg(seqNum));
             } else {
-                qDebug() << "TODO: Sequence not found for Central widget, DO SOMETHING HERE";
+                qWarning() << "Sequence" << seqNum << "not found for the central widget"; // TODO(#36): handle this
             }
         }
 
         if (frameVisible[i] == "central") {
             // if this loadFrame is for the current sequence pane, then:
             // clear the current sequence pane; if NEW, then nothing will be added, else EXISTING then add via SD
-//            qDebug() << "Clearing CENTRAL sequence pane.";
             ui->tableWidgetCurrentSequence->clear();
 
             currentSequenceTitle = currentSequenceTitle.replace("%%%", "#"); // # is a comment delimiter, so we have to escape it here
-//            qDebug() << "loadFrame TITLE: " << currentSequenceTitle;
             ui->sdCurrentSequenceTitle->setText(currentSequenceTitle);
             ui->sdCurrentSequenceTitle->setVisible(currentSequenceTitle != "" || ui->lineEditSDInput->isVisible());
 
@@ -294,7 +274,6 @@ void MainWindow::loadFrame(int i, QString filename, int seqNum, QListWidget *lis
 
         if (callList.length() != 0) {
             // we are loading the central widget now
-//            qDebug() << "Loading central widget with: " << callList;
 
             // in the new scheme, we do NOT change the level away from what the user selected.
 //            setCurrentSDDanceProgram(dlevel);        // first, we need to set the SD engine to the level for these calls
@@ -302,21 +281,17 @@ void MainWindow::loadFrame(int i, QString filename, int seqNum, QListWidget *lis
 //            on_actionSDSquareYourSets_triggered();   // second, init the SD engine (NOT NEEDED?)
             selectFirstItemOnLoad = true;  // one-shot, when we get the first item actually loaded into tableWidgetCurrentSequence, select the first row
 
-//            qDebug() << "**********************************";
-//            qDebug() << "loadFrame() SEQUENCE TO BE SENT TO SD: " << callList;
 
             sdthread->resetAndExecute(callList);     // finally, send the calls in the list to SD.
         }
 
         theFile.close();
     }
-//    qDebug() << "----- DONE";
 }
 
 // SD editing buttons ------
 void MainWindow::on_pushButtonSDUnlock_clicked()
 {
-//    qDebug() << "SDUnlock triggered";
     ui->pushButtonSDNew->setVisible(false);
     ui->pushButtonSDUnlock->setVisible(false);
     ui->pushButtonSDSave->setVisible(true);
@@ -344,7 +319,6 @@ void MainWindow::on_pushButtonSDUnlock_clicked()
     ui->label_SD_Resolve->setVisible(true);
 
     ui->tabWidgetSDMenuOptions->setCurrentIndex(0); // When exiting Unlocked/Edit mode, bring up the Options tab
-//    qDebug() << "on_pushButtonSDUnlock_clicked setCurrentIndex set to 0";
 
     editSequenceInProgress = true;
     refreshSDframes();  // clear the * editing indicator
@@ -388,7 +362,6 @@ void MainWindow::SDExitEditMode() {
     }
 
     ui->tabWidgetSDMenuOptions->setCurrentIndex(3); // When exiting Unlocked/Edit mode, bring up the Names tab
-//    qDebug() << "SDExitEditMode setCurrentIndex to 3";
     newSequenceInProgress = false;
     editSequenceInProgress = false;
     refreshSDframes();  // clear the * editing indicator
@@ -399,7 +372,6 @@ void MainWindow::SDExitEditMode() {
 
 void MainWindow::SDSetCurrentSeqs(int i) {
     Q_UNUSED(i)
-//    qDebug() << "SDSet: " << i;
     // persist the frameCurSeq values into /sd/dances/<frameName>/.current.csv (don't worry, it won't take very long!)
     QString pathToCurrentSeqFile = (musicRootPath + "/sd/dances/" + frameName + "/.current.csv");
     QFile currentFile(pathToCurrentSeqFile);
@@ -415,8 +387,8 @@ void MainWindow::SDSetCurrentSeqs(int i) {
     }
 }
 
-void MainWindow::SDGetCurrentSeqs() {
-//    qDebug() << "SDGetCurrentSeqs triggered";
+void MainWindow::SDGetCurrentSeqs()
+{
     // currently viewed sequence numbers are stored persistently in /sd/.current.csv, so that
     //  they are shared automatically and are kept consistent across machines (e.g. synced with Dropbox or Box.net).
     // They are intentionally not single-laptop-specific states, they are entire-SD-sequence-data states, so they move with the musicDir.
@@ -436,7 +408,6 @@ void MainWindow::SDGetCurrentSeqs() {
             // simple CSV parser, for exactly 2 fields: filename (string), currentSequenceNumber (uint)
             while (!in.atEnd()) {
                 QString line = in.readLine();
-//                qDebug() << "current.csv line: " << line;
                 QStringList fields = line.split(','); // should be exactly 2 fields
                 if (!(fields[0] == "filename")) {
                     // if not the header line
@@ -444,8 +415,7 @@ void MainWindow::SDGetCurrentSeqs() {
                     int currentSeqNum = fields[1].toInt();
                     int which = frameFiles.indexOf(filename);
                     if (which != -1) {
-//                        qDebug() << "Setting frameCurSeq[" << which << "] to " << currentSeqNum;
-//                        frameCurSeq[which] = (int)fmin(currentSeqNum, frameMaxSeq[which]); // can't be bigger than actual known max seqNum
+                        //                        frameCurSeq[which] = (int)fmin(currentSeqNum, frameMaxSeq[which]); // can't be bigger than actual known max seqNum
                         frameCurSeq[which] = currentSeqNum; // do the MAX later
                     }
                 }
@@ -454,7 +424,6 @@ void MainWindow::SDGetCurrentSeqs() {
         }
     } else {
         // use 1 internally
-        // qDebug() << "Didn't find .current.csv, so making one with all 1's";
         for (int i = 0; i < frameFiles.length(); i++) {
             frameCurSeq[i] = 1; // if .current.csv file does not exist yet, just init all to zero internally
         }
@@ -471,21 +440,16 @@ void MainWindow::SDGetCurrentSeqs() {
             qDebug() << "ERROR: could not open for writing: " << pathToCurrentSeqFile;
         }
     }
-//    qDebug() << "Final frameFiles: "  << frameFiles;
-//    qDebug() << "Final frameMaxSeq: " << frameMaxSeq;
-//    qDebug() << "Final frameCurSeq: " << frameCurSeq;
 }
 
 
-void MainWindow::SDScanFramesForMax() { // i = 0 to 3
-//    qDebug() << "SDScanFramesForMax triggered";
+void MainWindow::SDScanFramesForMax()
+{ // i = 0 to 3
 
     for (int i = 0; i < frameVisible.length(); i++) {
-//        qDebug() << "MAGIC [" << i << "]:" << frameCurSeq[i];
         // for each frame (0 - 6)
         QString fileName = frameFiles[i]; // get the filename
         QString pathToScanFile;
-//        = (musicRootPath + "/sd/dances/" + frameName + "/%1.txt").arg(fileName); // NOTE: FILENAME STRUCTURE IS HERE, TOO (TODO: FACTOR THIS)
 
         if (frameVisible[i] == "central") {
             pathToScanFile = musicRootPath + "/sd/dances/" + frameName + "/F" + QString::number(i+1) + "-" + fileName + ".txt";
@@ -498,37 +462,26 @@ void MainWindow::SDScanFramesForMax() { // i = 0 to 3
         int AtCount = 0;
         if (file.open(QIODevice::ReadOnly))
         {
-//            qDebug() << "Scanning for max: " << pathToScanFile;
             while(!file.atEnd()) {
                 QString line = file.readLine();
-//                qDebug() << "frameName: " << frameName << ", line: " << line;
                 if (!line.isEmpty() && line.front() == '@') {
                     AtCount++;
                 }
             }
 
-//            qDebug() << "     MAX RESULT:"  << AtCount - 1;
-//            qDebug() << "XYZZY: " << frameCurSeq[i] << frameMaxSeq[i];
             frameMaxSeq[i] = AtCount - 1;  // one sequence = @ seq @
             frameCurSeq[i] = (int)fmax(0, fmin(frameCurSeq[i], frameMaxSeq[i])); // ensure that CurSeq is 1 - N
-//            qDebug() << "    XYZZY2: " << frameCurSeq[i] << frameMaxSeq[i];
             file.close();
         } else {
             frameMaxSeq[i] = 1;
             frameCurSeq[i] = 1;
             qDebug() << "SDScanFramesForMax: File " << pathToScanFile << " could not be opened.";
         }
-
     }
 
     SDSetCurrentSeqs(5); // persist the new Current Sequence numbers
 
     // refreshSDframes(); // we have new framMax's now
-
-//    qDebug() << "Final frameFiles: "  << frameFiles;
-//    qDebug() << "Final frameLevel: "  << frameLevel;
-//    qDebug() << "Final frameMaxSeq: " << frameMaxSeq;
-//    qDebug() << "Final frameCurSeq: " << frameCurSeq;
 }
 
 // returns the total number of calls in ALL the sequences in frame i (0 - 3)
@@ -547,7 +500,6 @@ int MainWindow::SDCountCallsInFrame(int i) {
     QFile file(pathToScanFile);
 
     if (!file.open(QIODevice::ReadOnly)) {
-        // qDebug() << "SDCountCallsInFrame: File " << pathToScanFile << " could not be opened.";
         return(0);
     }
 
@@ -590,13 +542,11 @@ int MainWindow::SDCountCallsInFrame(int i) {
 }
 
 
-void MainWindow::SDAppendCurrentSequenceToFrame(int i) {
-//    qDebug() << "SDAppendCurrentSequenceToFrame " << i << frameFiles[i] << " triggered";
+void MainWindow::SDAppendCurrentSequenceToFrame(int i)
+{
 
-//    QString who     = QString(frameFiles[i]).replace(QRegularExpression("\\..*"), "");
-//    QString level   = QString(frameFiles[i]).replace(QRegularExpression("^.*\\."), ""); // TODO: filename is <name>.<level> right now
 
-//    QString pathToAppendFile = (musicRootPath + "/sd/%1/SStoSS/%2.choreodb_to_csds.in").arg(who).arg(level);
+    //    QString pathToAppendFile = (musicRootPath + "/sd/%1/SStoSS/%2.choreodb_to_csds.in").arg(who).arg(level);
 
     if (ui->listWidgetSDOptions->item(0) != nullptr) {
 
@@ -624,7 +574,6 @@ void MainWindow::SDAppendCurrentSequenceToFrame(int i) {
         }
     }
 
-//    qDebug() << "APPEND: currentFrameTextName/who/level/path: " << currentFrameTextName << who << level << pathToAppendFile;
 
     QFile file(pathToAppendFile);
     if (file.open(QIODevice::Append))
@@ -647,12 +596,10 @@ void MainWindow::SDAppendCurrentSequenceToFrame(int i) {
 
         for (int i = 0; i < ui->tableWidgetCurrentSequence->rowCount(); i++) {
             // SDCOMMENTS: APPEND, WRITE OUT TO FILE
-//            qDebug() << "APPENDING: " << ui->tableWidgetCurrentSequence->item(i, 0)->text();
             QString theText = ui->tableWidgetCurrentSequence->item(i, 0)->text();
             stream << theText.replace('{','(').replace('}', ')')  << "\n";
         }
 
-//        qDebug() << "APPEND (RESOLVE TEXT): " << ui->label_SD_Resolve->text();
 
         stream << "@\n";  // end of sequence
         file.close();
@@ -686,10 +633,7 @@ void MainWindow::SDReplaceCurrentSequence() {
     int currentFrame  = frameVisible.indexOf("central"); // 0 to M
     int currentSeqNum = frameCurSeq[currentFrame]; // 1 to N
 
-//    qDebug() << "SDReplaceCurrentSequence REPLACING SEQUENCE #" << currentSeqNum << " FROM " << frameFiles[currentFrame];
 
-//    QString who     = QString(frameFiles[currentFrame]).replace(QRegularExpression("\\..*"), "");
-//    QString level   = QString(frameFiles[currentFrame]).replace(QRegularExpression("^.*\\."), ""); // TODO: filename is <name>.<level> right now
 
     // open the current file for READ ONLY
 //    QString pathToOLDFile = (musicRootPath + "/sd/dances/" + frameName + "/%1.txt").arg(frameFiles[currentFrame]);
@@ -764,9 +708,8 @@ void MainWindow::SDReplaceCurrentSequence() {
                 }
 
                 QString resolve = ui->label_SD_Resolve->text().simplified();
-//                qDebug() << "REPLACE (RESOLVE TEXT): " << resolve;
                 if (resolve != "" && resolve != "(no matches)" && resolve != "SUBSIDIARY CALL") {
-                    // TODO: really should write out the LAST KNOWN RESOLVE rather than just suppressing "(no matches)"
+                    // TODO(#36): really should write out the LAST KNOWN RESOLVE rather than just suppressing "(no matches)"
                     outFile << "( " << resolve << " )\n";  // write a comment with the resolve, if it's not NULL
                 }
             }
@@ -777,7 +720,6 @@ void MainWindow::SDReplaceCurrentSequence() {
         }
     }
 
-//    qDebug() << "XYZZY: " << currentSeqNum << frameMaxSeq[currentFrame] << newSequenceInProgress;
     if (newSequenceInProgress) {
         // if we're replace the very last "@" in the file, it means that this must be a NEW then SAVE
         //   so, add the EOF @
@@ -817,10 +759,7 @@ void MainWindow::SDDeleteCurrentSequence() {
 
     int currentFrame  = frameVisible.indexOf("central"); // 0 to M
     int currentSeqNum = frameCurSeq[currentFrame]; // 1 to N
-//    qDebug() << "SDDeleteCurrentSequence DELETING SEQUENCE #" << currentSeqNum << " FROM " << frameFiles[currentFrame];
 
-//    QString who     = QString(frameFiles[currentFrame]).replace(QRegularExpression("\\..*"), "");
-//    QString level   = QString(frameFiles[currentFrame]).replace(QRegularExpression("^.*\\."), ""); // TODO: filename is <name>.<level> right now
 
     // open the current file for READ ONLY
 //    QString pathToOLDFile = (musicRootPath + "/sd/dances/" + frameName + "/%1.txt").arg(frameFiles[currentFrame]);
@@ -899,11 +838,9 @@ void MainWindow::SDMoveCurrentSequenceToFrame(int i) {  // i = 0 to 3, and -1 me
 
     if (i == currentFrame) {
         // save to Current Frame (replace sequence in current frame)
-//        qDebug() << "MoveCurrentSequenceToFrame(current) => ReplaceCurrentSequence" << i << currentFrame;
         SDReplaceCurrentSequence();
     } else {
         // save to a different frame (NOT the current frame)
-//        qDebug() << "SDMoveCurrentSequenceToFrame " << i << frameFiles[i] << " triggered, then exiting edit mode";
 
         SDAppendCurrentSequenceToFrame(i);          // append a copy of the current sequence to a different frame
         SDDeleteCurrentSequence();                  // delete current sequence from current frame
@@ -913,7 +850,6 @@ void MainWindow::SDMoveCurrentSequenceToFrame(int i) {  // i = 0 to 3, and -1 me
 
 void MainWindow::on_pushButtonSDNew_clicked()
 {
-//    qDebug() << "on_pushButtonSDNew_clicked()";
     on_actionSDSquareYourSets_triggered(); // clear everything out of the Current Sequence window
     on_pushButtonSDUnlock_clicked(); // unlock
 
@@ -927,12 +863,10 @@ void MainWindow::on_pushButtonSDNew_clicked()
     //    #REC=<next sequence number>#
     //    #AUTHOR=<authorID>#
     //    @
-//    QString who     = QString(currentFrameTextName).replace(QRegularExpression("\\..*"), "");
-//    QString level   = QString(currentFrameTextName).replace(QRegularExpression("^.*\\."), ""); // TODO: filename is <name>.<level> right now
 
 
-//    QString pathToAppendFile = (musicRootPath + "/sd/%1/SStoSS/%2.choreodb_to_csds.in").arg(who).arg(level);
-//    QString pathToAppendFile = (musicRootPath + "/sd/dances/" + frameName + "/%1.txt").arg(currentFrameTextName);
+    //    QString pathToAppendFile = (musicRootPath + "/sd/%1/SStoSS/%2.choreodb_to_csds.in").arg(who).arg(level);
+    //    QString pathToAppendFile = (musicRootPath + "/sd/dances/" + frameName + "/%1.txt").arg(currentFrameTextName);
 
     QString pathToAppendFile;
 
@@ -942,9 +876,8 @@ void MainWindow::on_pushButtonSDNew_clicked()
         pathToAppendFile = musicRootPath + "/sd/dances/" + frameName + "/f" + QString::number(currentFrameNumber+1) + "-" + frameFiles[currentFrameNumber] + ".txt";
     }
 
-//    qDebug() << "currentFrameTextName/who/level/path: " << currentFrameTextName << who << level << pathToAppendFile;
 
-    // TODO: When making a new Frame file, it must start out with a single "@\n" line.
+    // TODO(#36): When making a new Frame file, it must start out with a single "@\n" line.
 
     QFile file(pathToAppendFile);
     if (file.open(QIODevice::Append))
@@ -964,7 +897,6 @@ void MainWindow::on_pushButtonSDNew_clicked()
         frameMaxSeq[centralNum] += 1;                       // add a NEW sequence to the one currently loaded into the Current Sequence window
         frameCurSeq[centralNum] = frameMaxSeq[centralNum];  // look at the new one
 
-//        qDebug() << "now showing: " << frameCurSeq[centralNum];
 
         SDSetCurrentSeqs(7); // persist the new Current Sequence numbers
 
@@ -973,14 +905,7 @@ void MainWindow::on_pushButtonSDNew_clicked()
 
         refreshSDframes();
     } else {
-//        qDebug() << "ERROR: could not append to " << pathToAppendFile;
     }
-
-//        int centralNum = frameVisible.indexOf("central");
-//        frameMaxSeq[centralNum] += 1;                       // add a NEW sequence to the one currently loaded into the Current Sequence window
-//        frameCurSeq[centralNum] = frameMaxSeq[centralNum];  // look at the new one
-//        // NOTE: DO NOT CALL SDSETCURRENSEQS(7) HERE.  WE DO NOT WANT TO PERSIST UNTIL SAVE TIME.
-//        // TODO: DISABLE ALL LEFT/RIGHT ARROW COMBINATIONS WHEN EDITING A SEQUENCE.  REENABLE WHEN SAVE OR ABORT.
 
         newSequenceInProgress = true;
 
@@ -989,16 +914,14 @@ void MainWindow::on_pushButtonSDNew_clicked()
 
 void MainWindow::on_pushButtonSDSave_clicked()
 {
-//    qDebug() << "on_pushButtonSDSave_clicked";
 
     SDReplaceCurrentSequence(); // this is a SAVE operation to the current frame
 }
 
 void MainWindow::on_pushButtonSDRevert_clicked()
 {
-    //    qDebug() << "on_pushButtonSDRevert_clicked";
 
-    // TODO: Factor this code into a function!
+    // TODO(#36): Factor this code into a function!
     if (ui->listWidgetSDOptions->item(0) != nullptr) {
 
         if (ui->listWidgetSDOptions->item(0)->text().contains("search")) {
@@ -1015,8 +938,7 @@ void MainWindow::on_pushButtonSDRevert_clicked()
 
 void MainWindow::on_pushButtonSDDelete_clicked()
 {
-//    qDebug() << "on_pushButtonSDDelete_clicked";
-//    SDDeleteCurrentSequence(); // also exits edit mode [OBSOLETE]
+    //    SDDeleteCurrentSequence(); // also exits edit mode [OBSOLETE]
 
     SDMoveCurrentSequenceToFrame(-1); // instead of deleting, move it to the "deleted" frame
     SDExitEditMode();  // NEEDED HERE: Move does not exit edit mode

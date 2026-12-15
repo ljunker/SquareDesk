@@ -78,13 +78,11 @@ void findFilesRecursively(QDir rootDir, QList<QString> *pathStack, QList<QString
 
         //        QString type = section[section.length()-1] + suffix;  // must be the last item in the path
         //                                                              // of where the alias is, not where the file is, and append "*" or not
-        if (section[section.length()-1] != "soundfx") {
-            //            qDebug() << "findFilesRecursively() adding " + type + "#!#" + resolvedFilePath + " to pathStack";
+        if (section[section.length() - 1] != "soundfx") {
             //            pathStack->append(type + "#!#" + resolvedFilePath);
 
             // add to the pathStack iff it's not a sound FX .mp3 file (those are internal) AND iff it's not sd, choreography, playlists, or reference
             if (newType == "reference") {
-                // qDebug() << "pathStackReference adding:" << resolvedFilePath;
                 pathStackReference->append(newType + "#!#" + resolvedFilePath);
             } else if (newType != "sd" && newType != "choreography" && newType != "playlists") {
                 // NOTE: "playlists" holds .csv playlist files, which updateTreeWidget() loads by
@@ -509,8 +507,6 @@ bool MainWindow::loadPathStackCacheIfValid()
     auto tier1Log = [&](const QString &verdict) {
         Q_UNUSED(verdict)
         // Uncomment to trace which directory keeps triggering a rescan:
-        // qDebug().noquote() << QString("FILEWATCHER Tier 1: %1 dirs, %2 entries, %3 ms -> %4")
-        //                           .arg(dirCount).arg(entryCount).arg(tier1.elapsed()).arg(verdict);
     };
 
     QFile file(musicRootPath + "/.squaredesk/cache/pathStack.cache");
@@ -596,7 +592,6 @@ bool MainWindow::loadPathStackCacheIfValid()
 // like musicRootModified() can use to skip reloading the UI (Issue #1669).
 bool MainWindow::findMusic(QString mainRootDir, bool refreshDatabase, bool forceRescan)
 {
-    // qDebug() << "***** findMusic";
     PerfTimer t("findMusic", __LINE__);
     t.start(__LINE__);
 
@@ -630,7 +625,6 @@ bool MainWindow::findMusic(QString mainRootDir, bool refreshDatabase, bool force
     }
     for (size_t i = 0; i < sizeof(cuesheet_file_extensions) / sizeof(*cuesheet_file_extensions); ++i)
     {
-        // qDebug() << "findMusic():" << cuesheet_file_extensions[i];
         qsl.append(starDot + cuesheet_file_extensions[i]);
     }
 
@@ -746,12 +740,10 @@ bool MainWindow::findMusic(QString mainRootDir, bool refreshDatabase, bool force
     // // DEBUG DEBUG DEBUG =========
     // for (const auto &a : *pathStack) {
     //     if (a.contains("Baker")) {
-    //         qDebug() << "pathStack:" << a;
     //     }
     // }
     // for (const auto &a : *pathStackCuesheets) {
     //     if (a.contains("Baker")) {
-    //         qDebug() << "pathStackCuesheets:" << a;
     //     }
     // }
     // // ===========================

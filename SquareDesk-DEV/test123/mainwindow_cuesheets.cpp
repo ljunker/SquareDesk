@@ -111,7 +111,6 @@ QStringList splitIntoWords(const QString &str1)
     //        RR 150 - Dream Lover (no melody)
 
     // if (str1.contains("Want To Miss A Thing", Qt::CaseInsensitive)) {
-    //     qDebug() << "DEBUG";
     // }
 
     QString str = str1;
@@ -137,7 +136,6 @@ QStringList splitIntoWords(const QString &str1)
     if (quickmatch.hasMatch()) {
         static QRegularExpression regexLettersAndNumbers("^([A-Z]+)([0-9].*)$");
         static QRegularExpression regexNumbersAndLetters("^([0-9]+)([A-Z].*)$");
-//        qDebug() << "quickmatch!";
         // we gotta split it one word at a time
 //        words = str.split(regexNotAlnum);
         for (int i = 0; i < words.length(); ++i)
@@ -195,7 +193,6 @@ int compareSortedWordListsForRelevance(const QStringList &l1, const QStringList 
         }
     }
 
-    // qDebug() << "compareSortedWordLists:" << score << l1.length() << l2.length();
 
     if (l1.length() >= 2 && l2.length() >= 2 &&
         (

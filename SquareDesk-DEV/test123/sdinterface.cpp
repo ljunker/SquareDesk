@@ -28,6 +28,7 @@
 #include "../sdlib/sd.h"
 #include <QDebug>
 #include "sdinterface.h"
+#include "logging.h"
 
 // Disable warning, see: https://github.com/llvm/llvm-project/issues/48757
 #pragma clang diagnostic push
@@ -213,7 +214,6 @@ SDThread::CurrentInputState SDThread::currentInputState()
 
 bool SDThread::do_user_input(QString str)
 {
-//    qDebug() << "***** do_user_input:" << str;
 
     if (str == "exit from the program") {
         // failing to screen out this case results in app crashes
@@ -264,7 +264,6 @@ bool SquareDesk_iofull::add_string_input(const char *s)
 //    default:  // all the possible cases are explicity here, so default: is not needed
 //        qWarning() << "Unknown input state: " << currentInputState;
     case SDThread::InputStateNormal:
-//        qDebug() << "input state normal: " << s;
         int len = strlen(s);
              matcher_class &matcher = *gg77->matcher_p;
 
@@ -296,16 +295,6 @@ bool SquareDesk_iofull::add_string_input(const char *s)
 
         matcher.copy_to_user_input(s);
 
-// THIS USE OF SD.INI IS OBSOLETE.  REPLACED WITH OUR OWN ABBREVS.TXT FILE *****
-//        // expand sd.ini-style abbreviations ------
-//        if (gg77->look_up_abbreviations(1)) { // 1 = normal call
-//            // this was a Hail Mary, and it worked. :-)
-//            WaitingForCommand = false;
-//            waitCondSDAwaitingInput->wakeAll();
-//            woke = true;
-//        }
-// *******
-
         int matches = matcher.match_user_input(nLastOne, false, false, false);
 
         if ((matches == 1 || matches - matcher.m_yielding_matches == 1 || matcher.m_final_result.exact) &&
@@ -326,17 +315,15 @@ bool SquareDesk_iofull::add_string_input(const char *s)
         else
         {
             add_new_line("  (no matches)");
-#if 0
-            qWarning() << "No Match: " << s;
-            qWarning() << "  matcher.m_yielding_matches: " << matcher.m_yielding_matches;
-            qWarning() << "  matcher.m_final_result.exact: " << matcher.m_final_result.exact;
-            qWarning() << "  matcher.m_final_result.match.packed_next_conc_or_subcall: " << matcher.m_final_result.match.packed_next_conc_or_subcall;
-            qWarning() << "  matcher.m_final_result.match.packed_secondary_subcall: " << matcher.m_final_result.match.packed_secondary_subcall;
-            qWarning() << "  matcher.m_final_result.match.kind: " << matcher.m_final_result.match.kind;
-            qWarning() << "  ui_call_select: " << ui_call_select;
-            qWarning() << "  matcher.m_final_result.match.kind: " << matcher.m_final_result.match.kind;
-            qWarning() << "  ui_concept_select: " << ui_concept_select;
-#endif
+            qCDebug(lcSd) << "No Match: " << s;
+            qCDebug(lcSd) << "  matcher.m_yielding_matches: " << matcher.m_yielding_matches;
+            qCDebug(lcSd) << "  matcher.m_final_result.exact: " << matcher.m_final_result.exact;
+            qCDebug(lcSd) << "  matcher.m_final_result.match.packed_next_conc_or_subcall: " << matcher.m_final_result.match.packed_next_conc_or_subcall;
+            qCDebug(lcSd) << "  matcher.m_final_result.match.packed_secondary_subcall: " << matcher.m_final_result.match.packed_secondary_subcall;
+            qCDebug(lcSd) << "  matcher.m_final_result.match.kind: " << matcher.m_final_result.match.kind;
+            qCDebug(lcSd) << "  ui_call_select: " << ui_call_select;
+            qCDebug(lcSd) << "  matcher.m_final_result.match.kind: " << matcher.m_final_result.match.kind;
+            qCDebug(lcSd) << "  ui_concept_select: " << ui_concept_select;
         }
     }
 
@@ -524,7 +511,6 @@ void SquareDesk_iofull::ShowListBox(int nWhichOne) {
         else if (nLastOne == matcher_class::e_match_resolve_commands) {
             for (int i=0 ; i<number_of_resolve_commands ; i++)
             {
-//                qDebug() << "ShowListBox resolve command:" << resolve_command_strings[i];
                 // get rid of other commands from the Options list (can still access those by typing them manually)
                 QStringList showOnlyTheseResolveCommands({"exit the search", "find another", "accept current choice"});
 
@@ -622,15 +608,15 @@ bool SquareDesk_iofull::choose_font()
 
 bool SquareDesk_iofull::print_this()
 {
-//    qWarning() << "SquareDesk_iofull::print_this();";
-    // ZZZZZ TODO: PRINT!
+    //    qWarning() << "SquareDesk_iofull::print_this();";
+    // SquareDesk prints sequences itself; SD's print command does nothing here.
     return true;
 }
 
 bool SquareDesk_iofull::print_any()
 {
-//    qWarning() << "SquareDesk_iofull::print_any();";
-    // ZZZZZ TODO: PRINT!
+    //    qWarning() << "SquareDesk_iofull::print_any();";
+    // SquareDesk prints sequences itself; SD's print command does nothing here.
     return true;
 }
 
@@ -1180,7 +1166,6 @@ void SDThread::resetAndExecute(QStringList &commands)
         }
     }
     if (continueToAbortThisSequence) {
-//        qDebug() << "resetAndExecute: aborting";
         do_user_input("abort this sequence");
         do_user_input("yes");
     }
@@ -1188,12 +1173,10 @@ void SDThread::resetAndExecute(QStringList &commands)
     int firstCall = 1; // 1 means "first call submitted"
     for (QString &cmd : commands)
     {
-//        qDebug() << "resetAndExecute: sending to SD: " << cmd;
-//        do_user_input(cmd);                           // without interpretation, e.g. heads start; square thru 4
+        //        do_user_input(cmd);                           // without interpretation, e.g. heads start; square thru 4
         mw->submit_lineEditSDInput_contents_to_sd(cmd, firstCall); // with interpretation, e.g. HEADS Square Thru --> heads start; square thru 4
         firstCall++;
     }
-
 }
 
 // NOTE: currently unused; superseded by requestShutdown() (#1649), which shuts
@@ -1283,16 +1266,14 @@ void SDThread::run()
     
 #endif
     std::string str = sdCallsFilename.toStdString();
-    const char* p = str.c_str();
-    // qDebug() << "database:" << p;
+    const char *p = str.c_str();
 
     char *levelString = strdup(const_cast<char *>(dance_program_name.toStdString().c_str())); // make a copy of the string
 
     // where sd should write files
     QString sdDir = mw->musicRootPath + "/sd/";
     std::string str2 = sdDir.toStdString();
-    const char* p2 = str2.c_str();
-//    qDebug() << "SD musicRootPath: " << p2;
+    const char *p2 = str2.c_str();
 
     char *argv[] = {const_cast<char *>("SquareDesk"),
                     const_cast<char *>("-db"), const_cast<char *>(p),               // location of sd_calls.dat database

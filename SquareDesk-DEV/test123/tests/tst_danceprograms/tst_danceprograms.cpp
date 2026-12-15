@@ -64,6 +64,7 @@ void TestDancePrograms::addPrograms()
     QTest::newRow("plus26") << (void *)danceprogram_plus26 << 40 << true;
     QTest::newRow("a1_26") << (void *)danceprogram_a1_26 << 30 << true;
     QTest::newRow("a2_26") << (void *)danceprogram_a2_26 << 40 << true;
+    QTest::newRow("c1") << (void *)danceprogram_c1 << 60 << true;
 }
 
 void TestDancePrograms::entriesAreNumberCommaName()

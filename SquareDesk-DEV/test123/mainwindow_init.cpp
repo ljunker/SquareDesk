@@ -192,7 +192,6 @@ MainWindow::MainWindow(SplashScreen *splash, bool dark, QWidget *parent) :
         QObject::connect(&musicRootWatcher, SIGNAL(directoryChanged(QString)), this, SLOT(musicRootModified(QString)));
 
         if (!ui->search->hasFocus()) {
-            // qDebug() << "HACK: DARK SEARCH DOES NOT HAVE FOCUS. FIXING THIS.";
             ui->search->setFocus();
         }
 
@@ -345,8 +344,6 @@ void MainWindow::initializeHotkeys()
             QShortcut *shortcut(new QShortcut(this));
             shortcut->setEnabled(false);
             shortcut->setWhatsThis(what.arg(action->name()).arg(keypress));
-            //            qDebug() << "availableAction:" << action->name() << "," << keypress;
-            //            qDebug() << "shortcut: " << shortcut;
             hotkeyShortcuts[action->name()].append(shortcut);
             connect(shortcut, SIGNAL(activated()), action, SLOT(do_activated()));
             connect(shortcut, SIGNAL(activatedAmbiguously()), action, SLOT(do_activated()));
@@ -376,7 +373,6 @@ void MainWindow::initializeFileWatchers()
 
 #ifdef DEBUG_LIGHT_MODE
     QString qssDir = qApp->applicationDirPath() + "/../Resources";
-    // qDebug() << "WATCHING: " << qssDir;
     lightModeWatcher.addPath(qssDir); // watch for add/deletes for light mode QSS file changing
 
     QObject::connect(&lightModeWatcher, SIGNAL(directoryChanged(QString)),
@@ -397,8 +393,6 @@ void MainWindow::initializeFileWatchers()
     // }
 
     // ---------------------------------------
-//    qDebug() << "Dirs 1:" << musicRootWatcher.directories();
-//    qDebug() << "Dirs 2:" << lyricsWatcher.directories();
 }
 
 // initializeUI(): song type colors for the songTable and the clock
@@ -729,40 +723,32 @@ void MainWindow::initializeMusicRootWatcher() {
     // ---------------------------------------
     // let's watch for changes in the musicDir, not only in its direct sub-folders, but recursively all the way down
     QDirIterator it(musicRootPath, QDir::Dirs | QDir::NoSymLinks | QDir::NoDotAndDotDot, QDirIterator::Subdirectories);
-    // qDebug() << "musicRootPath:" << musicRootPath;
 
     static QRegularExpression ignoreTheseDirs(musicRootPath + "/(reference|choreography|notes|playlists|sd|soundfx|lyrics)"); // and their children folders
 
     while (it.hasNext()) {
         QString aPath = it.next();
-        // qDebug() << "aPath:" << aPath;
         if (!ignoreTheseDirs.match(aPath).hasMatch()) {
             musicRootWatcher.addPath(aPath); // watch for add/deletes to musicDir and interesting subdirs
-            // qDebug() << "ADDING: " << aPath;
         }
         // else {
-        //     qDebug() << "IGNORING: " << aPath;
         // }
     }
 
     // musicRootWatcher.addPath(musicRootPath); // watch for add/deletes to musicDir, too
-    // qDebug() << "Also adding to musicRootWatcher: " << musicRootPath;
 
     t2.elapsed(__LINE__); // how much time did it take to initialize the filewatcher?
 }
 
 void MainWindow::initializeLightDarkTheme() {
     themePreference = prefsManager.GetactiveTheme();
-    // qDebug() << "themePreference:" << themePreference;
 
     // set the theme, but do not call loadSongList again
     doNotCallLoadMusicList = true;  // avoid calling it twice at startup, but allow later for it to be called by both actionViewTags and ThemeToggled
     if (themePreference == "Light") {
-        // qDebug() << "    setting to Light";
         ui->actionLight->setChecked(true);
         themeTriggered(ui->actionLight);
     } else if (themePreference == "Dark") {
-        // qDebug() << "    setting to Dark";
         ui->actionDark->setChecked(true);
         themeTriggered(ui->actionDark);
     }

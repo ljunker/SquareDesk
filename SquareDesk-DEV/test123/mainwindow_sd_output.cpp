@@ -108,8 +108,8 @@ void MainWindow::set_sd_last_formation_name(const QString &str)
     graphicsTextItemSDStatusBarText_animated->setDefaultTextColor(Qt::black);
 }
 
-void MainWindow::set_sd_last_groupness() {
-//    qDebug() << "updating SD groupness...";
+void MainWindow::set_sd_last_groupness()
+{
 
     QString leftGroupStr, topGroupStr;
     switch (leftGroup) {
@@ -127,7 +127,6 @@ void MainWindow::set_sd_last_groupness() {
         default: topGroupStr = "?"; break;
     }
 
-//    qDebug() << "Groupness strings updated to L/T: " << leftGroupStr << topGroupStr;
 
     if (graphicsTextItemSDLeftGroupText_fixed != nullptr) {
         if (ui->actionShow_group_station->isChecked()) {
@@ -164,7 +163,6 @@ void MainWindow::set_sd_last_groupness() {
 
 void MainWindow::on_sd_update_status_bar(QString str)
 {
-//    qDebug() << "updating SD status bar...";
     if (!str.compare("<startup>"))
     {
         sdOutput->setFormation(initialDancerLocations);
@@ -270,11 +268,9 @@ void MainWindow::highlight_sd_replaceables()
 
     if (!(call.contains("<") && call.contains(">")))
     {
-//        qDebug() << "No <>, return pressed";
         submit_lineEditSDInput_contents_to_sd();
         ui->lineEditSDInput->setFocus();
-    }
-    else
+    } else
     {
         int lessThan = call.indexOf("<");
         int greaterThan = call.indexOf(">");
@@ -349,7 +345,6 @@ void MainWindow::on_listWidgetSDAdditionalOptions_itemDoubleClicked(QListWidgetI
         ui->lineEditSDInput->insert(item->text());
     }
     ui->tabWidgetSDMenuOptions->setCurrentIndex(0);
-//    qDebug() << "on_listWidgetSDAdditionalOptions_itemDoubleClicked setCurrentIndex to 0";
     highlight_sd_replaceables();
 }
 
@@ -420,7 +415,6 @@ void MainWindow::sd_show_move(int line, const QString &theCall)
     }
 
     QString level = translateCallToLevel(thePrettifiedCall);
-    //                qDebug() << "level: " << level;
 
     if (level == "Mainstream") {
         moveItem->setBackground(QBrush("#E0E0FF"));
@@ -431,13 +425,11 @@ void MainWindow::sd_show_move(int line, const QString &theCall)
     } else if (level == "C1") {
         moveItem->setBackground(QBrush("#FEE0E0"));
     } else {
-        //                    qDebug() << "ERROR: unknown level for setting BG color of SD item: " << level;
     }
 
 //                ui->tableWidgetCurrentSequence->setRowCount(sdLastLine + sdLastLineOffset);
     ui->tableWidgetCurrentSequence->setItem(line - 1, kColCurrentSequenceCall, moveItem);
 
-    //                qDebug() << "on_sd_add_new_line: adding " << thePrettifiedCall;
 
     // This is a terrible kludge, but I don't know a better way to do this.
     // The tableWidgetCurrentSequence is updated asynchronously, when sd gets around to sending output
@@ -446,7 +438,6 @@ void MainWindow::sd_show_move(int line, const QString &theCall)
     // This kludge gives SD 100ms to do all its processing, and get at least one valid row and item in there.
     QTimer::singleShot(100, [this] {
         if (selectFirstItemOnLoad) {
-            //                        qDebug() << "selectFirstItemOnLoad was TRUE, so setting focus to Current Sequence and selecting first item...";
             selectFirstItemOnLoad = false;
             ui->tableWidgetCurrentSequence->setFocus();
             ui->tableWidgetCurrentSequence->clearSelection();
@@ -459,7 +450,6 @@ void MainWindow::sd_show_move(int line, const QString &theCall)
             if ((newSequenceInProgress || editSequenceInProgress) && ui->lineEditSDInput->isVisible()) {
                 // if this is a new sequence, and SD is done loading, and we're in edit mode, then set the focus
                 //   to the SD input field.
-                //                            qDebug() << "overriding that.  Set focus to SD Input field.";
                 ui->lineEditSDInput->setFocus();
             }
 
@@ -471,29 +461,25 @@ void MainWindow::sd_show_move(int line, const QString &theCall)
 
 void MainWindow::render_sd_item_data(QTableWidgetItem *item)
 {
-//        qDebug() << "render_sd_item_data: " << item;
-        if (item == nullptr) {
-//            qDebug() << "render_sd_item_data RETURNING BECAUSE NULL POINTER";
-            return; // for safety
-        }
-        QVariant v = item->data(Qt::UserRole);
-        if (!v.isNull())
+    if (item == nullptr) {
+        return; // for safety
+    }
+    QVariant v = item->data(Qt::UserRole);
+    if (!v.isNull())
+    {
+        QString formation(v.toString());
+        QStringList formationList = formation.split("\n");
+        if (formationList.size() > 0)
         {
-//            qDebug() << "v: " << v;
-            QString formation(v.toString());
-//            qDebug() << "v string: " << formation;
-            QStringList formationList = formation.split("\n");
-            if (formationList.size() > 0)
-            {
-                decode_formation_into_dancer_destinations(formationList, sd_animation_people);  // also sets L/Tgroup and B/Gorder
-                set_sd_last_groupness(); // update groupness strings
+            decode_formation_into_dancer_destinations(formationList, sd_animation_people); // also sets L/Tgroup and B/Gorder
+            set_sd_last_groupness(); // update groupness strings
 
-                set_sd_last_formation_name(formationList[0]); // must be last
-                formationList.removeFirst();
+            set_sd_last_formation_name(formationList[0]); // must be last
+            formationList.removeFirst();
 
-                move_dancers(sd_animation_people, 1);
-            }
+            move_dancers(sd_animation_people, 1);
         }
+    }
 }
 
 void MainWindow::on_sd_awaiting_input()
@@ -501,7 +487,6 @@ void MainWindow::on_sd_awaiting_input()
     ui->listWidgetSDOutput->scrollToBottom();
     const int sdLastLine = sdOutput->lastLine();
     int rowCount = sdLastLine > 1 ? sdLastLine - 1 : sdLastLine;
-//    qDebug() << "on_sd_awaiting_input setting row count to " << rowCount << " vs " << ui->tableWidgetCurrentSequence->rowCount();
 
     // In failed subsidiary call cases we don't get a formation output, so we need to manually reset the formation display.
     if (ui->tableWidgetCurrentSequence->rowCount() > rowCount
@@ -518,13 +503,11 @@ void MainWindow::on_sd_awaiting_input()
 void MainWindow::on_sd_set_pick_string(QString str)
 {
     Q_UNUSED(str)
-//    qDebug() << "on_sd_set_pick_string: " <<  str;
 }
 
 void MainWindow::on_sd_dispose_of_abbreviation(QString str)
 {
     Q_UNUSED(str)
-//    qDebug() << "on_sd_dispose_of_abbreviation: " <<  str;
 }
 
 
@@ -546,7 +529,6 @@ void MainWindow::on_sd_set_matcher_options(QStringList options, QStringList leve
 
     if (ui->lineEditSDInput->isVisible()) {
         ui->tabWidgetSDMenuOptions->setCurrentIndex(0);
-//        qDebug() << "on_sd_set_matcher_options: setCurrentIndex to 0";
     }
 
 }

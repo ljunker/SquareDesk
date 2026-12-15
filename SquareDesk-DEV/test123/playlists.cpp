@@ -384,7 +384,6 @@ void MainWindow::setTitleField(QTableWidget *whichTable, int whichRow, QString r
     static QRegularExpression dotMusicSuffix(SUPPORTED_AUDIO_EXTENSIONS_REGEX, QRegularExpression::CaseInsensitiveOption); // match with music extensions
     QString shortTitle = relativePath.split('/').last().replace(dotMusicSuffix, "");
 
-    // qDebug() << "setTitleField:" << isPlaylist << whichRow << relativePath << PlaylistFileName << theRealPath << shortTitle;
 
     QColor textCol = paletteTitleColor(relativePath, theRealPath, isAppleMusicFile);
 
@@ -412,7 +411,6 @@ void MainWindow::setTitleField(QTableWidget *whichTable, int whichRow, QString r
     }
     if (settings.isSetTags())
         songSettings.addTags(settings.getTags());
-    // qDebug() << "origPath:" << origPath << settings;
 
     // format the title string -----
     QString appleSymbol = QChar(APPLE_SYMBOL_UNICODE);
@@ -439,7 +437,6 @@ void MainWindow::setTitleField(QTableWidget *whichTable, int whichRow, QString r
         titlePlusTags = indentSpaces + titlePlusTags;
     }
 
-    // qDebug() << "setTitleField:" << shortTitle << titlePlusTags;
     title->setText(titlePlusTags);
 
     QTableWidgetItem *blankItem = new QTableWidgetItem;
@@ -454,7 +451,6 @@ void MainWindow::setTitleField(QTableWidget *whichTable, int whichRow, QString r
         whichTable->item(whichRow, COLUMN_NUMBER)->setFont(f);
     }
 
-    // qDebug() << "setTitleField: " << relativePath;
 
     QString absPath = musicRootPath + relativePath;
 
@@ -498,7 +494,6 @@ QColor MainWindow::paletteTitleColor(const QString &relativePath, const QString 
     // list1[0] = "/singing/BS 2641H - I'm Beginning To See The Light.mp3"
     // type = "singing"
     QString cType = relativePath.split('/').at(1).toLower();
-    // qDebug() << "cType:" << cType;
 
     QColor textCol; // = QColor::fromRgbF(0.0/255.0, 0.0/255.0, 0.0/255.0);  // defaults to Black
 
@@ -555,7 +550,7 @@ void MainWindow::markMissingPaletteFile(PaletteSongTitleLabel *title, const QStr
     title->setText(badText);
 
     // title->setBackground(QBrush(Qt::red));  // does not exist, tell the user!  // FIX FIX FIX NEED TO ADD THIS TO OUR WIDGET *******
-    // TODO: provide context menu to get dialog with reasons why
+    // TODO(#40): provide context menu to get dialog with reasons why
     QString shortPlaylistName = PlaylistFileName.split('/').last().replace(CSV_FILE_EXTENSION,"");
     title->setToolTip(QString("File '%1'\nin playlist '%2' does not exist.\n\nFIX: RIGHT CLICK in the playlist header, and select 'Edit %2 in text editor' to edit manually.\nWhen done editing, save it, and then reload the playlist.").arg(absPath, shortPlaylistName));
 }
@@ -563,7 +558,6 @@ void MainWindow::markMissingPaletteFile(PaletteSongTitleLabel *title, const QStr
 // The context menu of a palette slot title (see setTitleField())
 void MainWindow::showPaletteTitleMenu(QTableWidget *whichTable, bool isPlaylist)
 {
-    // qDebug() << "PLAYLIST *QLABEL* CONTEXT MENU!";
 
     int rowCount = whichTable->selectionModel()->selectedRows().count();
     if (rowCount < 1) {
@@ -576,7 +570,6 @@ void MainWindow::showPaletteTitleMenu(QTableWidget *whichTable, bool isPlaylist)
         plural = QString::number(rowCount) + " items";
     }
 
-    // qDebug() << "QLABEL CONTEXT MENU: " << rowCount;
 
     QMenu *plMenu = new QMenu(this);
     plMenu->setProperty("theme", currentThemeString);
@@ -616,13 +609,11 @@ void MainWindow::addPaletteTitleSingleSongActions(QMenu *plMenu, QTableWidget *w
         // exactly 1 row was selected (good)
         QModelIndex index = selected.at(0);
         theRow = index.row();
-        // qDebug() << "the row was: " << theRow;
     }
 
     QString fullPath = whichTable->item(theRow, COLUMN_PATH)->text();
     QString enclosingFolderName = QFileInfo(fullPath).absolutePath();
 
-    // qDebug() << "customContextMenu: " << theRow << fullPath << enclosingFolderName;
 
     QFileInfo fi(fullPath);
     QString menuString = "Reveal Audio File In Finder";
@@ -671,17 +662,12 @@ void MainWindow::addPaletteTitleSingleSongActions(QMenu *plMenu, QTableWidget *w
 
         SongSetting settings1;
         if (songSettings.loadSettings(fullMP3Path, settings1)) {
-            // qDebug() << "here are the settings: " << settings1;
             cuesheetPath = settings1.getCuesheetName();
         } else {
-            // qDebug() << "Tried to revealAttachedLyricsFile, but could not get settings for: " << fullMP3Path;
         }
 
-        // qDebug() << "cuesheetPath: " << cuesheetPath;
 
-        // qDebug() << "convertCuesheetPathNameToCurrentRoot BEFORE:" << cuesheetPath;
         cuesheetPath = convertCuesheetPathNameToCurrentRoot(cuesheetPath);
-        // qDebug() << "convertCuesheetPathNameToCurrentRoot AFTER:" << cuesheetPath;
 
         if (cuesheetPath != "") {
             plMenu->addAction(QString("Reveal Current Cuesheet in Finder"),
@@ -821,7 +807,6 @@ void MainWindow::addPlaylistItemAt(int whichSlot, const QString &trackName, cons
     Q_UNUSED(trackName)
     Q_UNUSED(extra)
 
-    // qDebug() << "addPlaylistItemAt:" << whichSlot << trackName << extra << theFullPath << insertRowNum;
 
     MyTableWidget *destTableWidget;
     QString PlaylistFileName = "foobar";
@@ -852,7 +837,6 @@ void MainWindow::addPlaylistItemAt(int whichSlot, const QString &trackName, cons
             continue; // a row with no # item can't be renumbered, but it must not crash us either (issue #1701)
         }
         int currentNum = numItem->text().toInt();
-        // qDebug() << "currentNum:" << currentNum;
         numItem->setText(QString::number(currentNum+1));
     }
 
@@ -861,7 +845,6 @@ void MainWindow::addPlaylistItemAt(int whichSlot, const QString &trackName, cons
     QString absPath = theFullPath; // already is fully qualified
 
     theRelativePath.replace(musicRootPath, "");
-    // qDebug() << "addPlaylistItemAt calling setTitleField" << theRelativePath;
 
     QString theCanonicalRelativePath = makeCanonicalRelativePath(theRelativePath);
 
@@ -939,7 +922,6 @@ void MainWindow::clearSlot(int slotNumber, bool deleteUntitledAutosave) {
     if (deleteUntitledAutosave) {
         deleteUntitledSlotCache(slotNumber); // nothing in the slot now, so nothing to restore later (issue #1688)
     }
-    // qDebug() << "clearSlot" << slotNumber;
 }
 
 void MainWindow::on_action0paletteSlots_triggered()
@@ -974,7 +956,6 @@ bool MainWindow::addItemsToPlaylistFile(const QString &playlistRelPath, const QL
     // Build full path to the playlist file
     QString playlistFullPath = musicRootPath + "/playlists/" + playlistRelPath + ".csv";
 
-    // qDebug() << "Adding" << songs.count() << "songs to playlist:" << playlistFullPath;
 
     // Read existing playlist contents
     QStringList existingLines;
@@ -1028,7 +1009,6 @@ bool MainWindow::addItemsToPlaylistFile(const QString &playlistRelPath, const QL
         QString slotRelPath = relPathInSlot[slot];
         if (!slotRelPath.isEmpty() && slotRelPath == playlistRelPath) {
             // This playlist is loaded in a slot, reload it
-            // qDebug() << "Playlist is in slot" << slot << ", reloading...";
 
             int songCount = 0;
             loadPlaylistFromFileToPaletteSlot(playlistFullPath, slot, songCount);

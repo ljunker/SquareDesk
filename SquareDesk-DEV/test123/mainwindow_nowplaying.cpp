@@ -350,18 +350,16 @@ void MainWindow::nowPlayingPlay() {
     });
 }
 
-void MainWindow::nowPlayingPause() {
-    // qDebug() << "nowPlayingPause() called from remote control";
-    
+void MainWindow::nowPlayingPause()
+{
+
     // Check current stream state 
     uint32_t Stream_State = cBass->currentStreamState();
     
     if (Stream_State == BASS_ACTIVE_PLAYING) {
         // Currently playing, so pause
-        // qDebug() << "Remote pause: Pausing playback (stream state was" << Stream_State << ")";
         ui->playButton->click();
     } else {
-        // qDebug() << "Remote pause: Already paused/stopped (stream state:" << Stream_State << ")";
     }
 }
 

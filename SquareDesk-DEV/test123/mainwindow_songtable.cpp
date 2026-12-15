@@ -229,14 +229,12 @@ QString getTitleColTitle(MyTableWidget *songTable, int row)
 // --------------------------------------------------------------------------------
 QString MainWindow::FormatTitlePlusTags(const QString &title, bool setTags, const QString &strtags, QString titleColor)
 {
-    // qDebug() << "FormatTitlePlusTags:" << title << setTags << strtags << titleColor;
     QString titlePlusTags(title.toHtmlEscaped());
 
     // if the titleColor is not explicitly specified (defaults to ""), do not add a <span> to specify color.
     // but if specified, surround the title with a span that specifies its color.
     if (titleColor != "") {
         titlePlusTags = QString("<span style=\"color: %1;\">").arg(titleColor) + titlePlusTags + QString("</span>");
-//        qDebug() << "titlePlusTags: " << titlePlusTags;
     }
 
     if (setTags && !strtags.isEmpty() && ui->actionViewTags->isChecked())
@@ -419,7 +417,6 @@ void MainWindow::migrateSortOrderForPlaylistColumns()
 
 void MainWindow::on_actionViewTags_toggled(bool checked)
 {
-    // qDebug() << "VIEW TAGS TOGGLED, and isChecked:" << ui->actionViewTags->isChecked() << checked;
 
     // prefsManager.SetshowSongTags(ui->actionViewTags->isChecked());
     prefsManager.SetshowSongTags(checked);
@@ -736,7 +733,6 @@ void MainWindow::on_search_textChanged(const QString &s)
     QStringList pieces = s.split(u':'); // use ":" to delimit type:label:title search fields
     int count = pieces.length();
 
-    // qDebug() << pieces.length() << count << pieces;
 
     // EXAMPLES:
     //    foo = search for types OR labels OR titles containing 'foo'
@@ -811,7 +807,6 @@ void MainWindow::on_songTable_itemDoubleClicked(QTableWidgetItem *item)
     targetNumber = number; // save this, because tempo changes when this is set are playlist modifications, too
     playlistPitchTempoForPath = "";  // the songTable's pitch/tempo are the DB's, which loadSettingsForSong() applies
 
-    //    qDebug() << "on_songTable_itemDoubleClicked: " << songTitle << songType << songLabel << pitch << tempo;
 
     t.elapsed(__LINE__);
 
@@ -890,14 +885,12 @@ void MainWindow::on_songTable_customContextMenuRequested(const QPoint &pos)
     Q_UNUSED(pos)
     QStringList currentTags;
 
-    // qDebug() << "***** on_songTable_customContextMenuRequested";
 
     // ------------------------------------------------------------------------------------
     // we already know that we have at LEAST one row selected (because it's a context menu)
     //  let's find the row numbers
     QList<int> selectedRows = songTableSelectedVisibleRows();
     int rowCount = selectedRows.count();
-    // qDebug() << "rows selected: " << selectedRows;
 
     QString plural;
     if (rowCount <= 1) {
@@ -1001,7 +994,6 @@ void MainWindow::on_songTable_customContextMenuRequested(const QPoint &pos)
             QString cuesheetPath;
             SongSetting settings1;
             if (songSettings.loadSettings(pathToMP3, settings1)) {
-                // qDebug() << "here are the settings: " << settings1;
                 cuesheetPath = settings1.getCuesheetName();
                 if (cuesheetPath != "")  {
                     menu.addAction( "Reveal Current Cuesheet in Finder",
@@ -1135,7 +1127,7 @@ void MainWindow::on_songTable_customContextMenuRequested(const QPoint &pos)
 // ---------------------------------------------
 // SORT Persistence
 //
-void MainWindow::handleNewSort(QString newSortString) {
-    // qDebug() << "handleNewSort:" << newSortString;
+void MainWindow::handleNewSort(QString newSortString)
+{
     prefsManager.SetcurrentSortOrder(newSortString); // persist it
 }

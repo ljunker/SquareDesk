@@ -149,8 +149,7 @@ void MainWindow::setNowPlayingLabelWithColor(QString s, bool flashcall) {
     if (ui->title->text() != s) {
 //         // update ONLY if there is a change, to save CPU time in relayout
 // #ifdef DARKMODE
-        ui->title->setText(s);
-        // qDebug() << "WTF:" << s;
+ui->title->setText(s);
 // #endif
     }
 }

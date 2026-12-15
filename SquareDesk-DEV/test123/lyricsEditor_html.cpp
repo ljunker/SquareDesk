@@ -41,7 +41,6 @@
 // postProcessHTMLtoSemanticHTML(): remove the margins, fonts and other formatting that QTextEdit adds
 static QString removeQtEditorFormatting(QString cuesheet)
 {
-//    qDebug() << "postProcessHTMLtoSemanticHTML";
 
     // margin-top:12px;
     // margin-bottom:12px;
@@ -67,7 +66,6 @@ static QString removeQtEditorFormatting(QString cuesheet)
 //    styleRegExp.setCaseSensitivity(Qt::CaseInsensitive);
     cuesheet.replace(styleRegExp,"");  // don't be greedy
 
-//    qDebug().noquote() << "***** postProcess 1: " << cuesheet;
     QString cuesheet3 = cuesheet; // NOTE: no longer using libtidy here
 
     cuesheet3.replace("Arial Black", "Verdana"); // get rid of that!
@@ -90,7 +88,7 @@ static QString spansToSemanticMarkup(QString cuesheet3)
 {
     // now the semantic replacement.
     // assumes that QTextEdit spits out spans in a consistent way
-    // TODO: allow embedded NL (due to line wrapping)
+    // TODO(#37): allow embedded NL (due to line wrapping)
     // NOTE: background color is optional here, because I got rid of the the spec for it in BODY
     // <SPAN style="font-family:'Verdana'; font-size:x-large; color:#ff0002; background-color:#ffffe0;">
 
@@ -324,12 +322,9 @@ static QString normalizeDocumentTags(QString cuesheet3)
     cuesheet3.replace(QRegularExpression("<STYLE type=\"text/css\">.*</STYLE>", QRegularExpression::InvertedGreedinessOption | QRegularExpression::DotMatchesEverythingOption), "");  // delete entire STYLE section
 
     // multi-step replacement
-//    qDebug().noquote() << "***** REALLY BEFORE:\n" << cuesheet3;
     //      <SPAN style="font-family:'Verdana'; font-size:large; color:#000000; background-color:#ffffe0;">
-    cuesheet3.replace(QRegularExpression("\"font-family:'Verdana'; font-size:large; color:#000000;( background-color:#ffffe0;)*\""),"\"XXXXX\""); // must go back to USER'S choices in cuesheet2.css
-//    qDebug().noquote() << "***** BEFORE:\n" << cuesheet3;
-    cuesheet3.replace(QRegularExpression("<SPAN style=[\\s\n]*\"XXXXX\">"),"<SPAN>");
-//    qDebug().noquote() << "***** AFTER:\n" << cuesheet3;
+    cuesheet3.replace(QRegularExpression("\"font-family:'Verdana'; font-size:large; color:#000000;( background-color:#ffffe0;)*\""), "\"XXXXX\""); // must go back to USER'S choices in cuesheet2.css
+    cuesheet3.replace(QRegularExpression("<SPAN style=[\\s\n]*\"XXXXX\">"), "<SPAN>");
 
     // now replace null SPAN tags
     QRegularExpression nullStyleRegExp("<SPAN>(.*)</SPAN>", QRegularExpression::InvertedGreedinessOption | QRegularExpression::CaseInsensitiveOption);
@@ -337,10 +332,10 @@ static QString normalizeDocumentTags(QString cuesheet3)
 //    nullStyleRegExp.setCaseSensitivity(Qt::CaseInsensitive);
     cuesheet3.replace(nullStyleRegExp,"\\1");  // don't be greedy, and replace <SPAN>foo</SPAN> with foo
 
-    // TODO: bold -- <SPAN style="font-family:'Verdana'; font-size:large; font-weight:600; color:#000000;">
-    // TODO: italic -- TBD
-    // TODO: get rid of style="background-color:#ffffe0;, yellowish, put at top once
-    // TODO: get rid of these, use body: <SPAN style="font-family:'Verdana'; font-size:large; color:#000000;">
+    // TODO(#37): bold -- <SPAN style="font-family:'Verdana'; font-size:large; font-weight:600; color:#000000;">
+    // TODO(#37): italic -- TBD
+    // TODO(#37): get rid of style="background-color:#ffffe0;, yellowish, put at top once
+    // TODO(#37): get rid of these, use body: <SPAN style="font-family:'Verdana'; font-size:large; color:#000000;">
 
     QRegularExpression P2BRRegExp("<p>(.*)</p>", QRegularExpression::InvertedGreedinessOption | QRegularExpression::CaseInsensitiveOption | QRegularExpression::DotMatchesEverythingOption);
     cuesheet3.replace(P2BRRegExp,"\\1<BR>");  // don't be greedy, and replace the unneeded <P>...</P>
@@ -364,11 +359,10 @@ static QString updateTitleAndVersion(QString cuesheet3)
     QRegularExpressionMatch match2;
     QRegularExpression oldTitle("<TITLE>(.*)</TITLE>", QRegularExpression::DotMatchesEverythingOption);
     bool b2 = cuesheet3.contains(oldTitle, &match2);
-   if (b2) {
-       // qDebug() << "Found TITLE: " << match2.captured(1);
-       cuesheet3.replace("<TITLE>", "<META charset=\"UTF-8\">\n    <TITLE>");  // W3 likes to see a character encoding
-                                                                           //  should be only 1 in the whole document
-   }
+    if (b2) {
+        cuesheet3.replace("<TITLE>", "<META charset=\"UTF-8\">\n    <TITLE>"); // W3 likes to see a character encoding
+            //  should be only 1 in the whole document
+    }
 
     QString userTitle;
     QRegularExpressionMatch match3;
@@ -377,7 +371,6 @@ static QString updateTitleAndVersion(QString cuesheet3)
                                  &match3); // find user-selected Title
     if (b3) {
         userTitle = match3.captured(1);
-//        qDebug() << "Found userTitle: " << userTitle;
     }
 
     QString userLabel;
@@ -386,8 +379,7 @@ static QString updateTitleAndVersion(QString cuesheet3)
                                                     QRegularExpression::InvertedGreedinessOption),  // don't be greedy
                                  &match4); // find user-selected Label
     if (b4) {
-        userLabel= match4.captured(1);
-//        qDebug() << "Found userLabel: " << userLabel;
+        userLabel = match4.captured(1);
     }
 
     QString newTitleString = QString("<TITLE>") + userTitle + " " + userLabel + QString("</TITLE>");
@@ -400,9 +392,8 @@ static QString updateTitleAndVersion(QString cuesheet3)
     }
 
     // put the <link rel="STYLESHEET" type="text/css" href="cuesheet2.css"> back in
-    // TODO: replace this with inline STYLE inside HEAD
-    if (!cuesheet3.contains("<link",Qt::CaseInsensitive)) {
-//        qDebug() << "Putting the <LINK> back in...";
+    // TODO(#37): replace this with inline STYLE inside HEAD
+    if (!cuesheet3.contains("<link", Qt::CaseInsensitive)) {
         cuesheet3.replace("</TITLE>","</TITLE>\n    <LINK rel=\"STYLESHEET\" type=\"text/css\" href=\"cuesheet2.css\">");
     }
 
@@ -411,9 +402,7 @@ static QString updateTitleAndVersion(QString cuesheet3)
     cuesheet3.replace(linkRegex, "");
 
     // let's always stick in a version number when we write, just in case we need to debug.
-//    qDebug() << "cuesheetSquareDeskVersion: " << cuesheetSquareDeskVersion; // version number of SquareDesk that wrote the file we read in
     QString newVersionString = QString("<!-- squaredesk:version = ") + QString(VERSIONSTRING) + QString(" -->");
-//    qDebug() << "newVersionString: " << newVersionString; // current version of SquareDesk
     cuesheet3.replace("<HEAD>", QString("<HEAD> ") + newVersionString); // always write version number
 
     return cuesheet3;
@@ -609,6 +598,5 @@ QString MainWindow::markdownToHTMLlyrics(QString markdownText, QString filePathn
     QString styledHr = R"(<hr style="border: none; border-top: 1px solid #ccc; height: 1px; margin: 16px 0;" />)";
     HTML.replace(hrRegex, styledHr);
 
-    // qDebug() << "HTML:\n" << HTML;
     return(HTML);
 }

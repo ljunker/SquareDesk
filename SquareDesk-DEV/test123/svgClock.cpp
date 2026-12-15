@@ -71,14 +71,12 @@ svgClock::svgClock(QWidget *parent) :
     center = extent.center();
     radius = extent.width()/2.2;
 
-//    qDebug() << "geometry: " << extent << center << radius;
 
     // NUMBERS ---------
     t12 = new QGraphicsSimpleTextItem("12");
     t12->setFont(clockFont);
     t12->setBrush(numberBrush);
     QRectF r12 = t12->boundingRect();
-//    qDebug() << "r12" << r12;
     t12->setPos(center - QPoint(0, radius) - r12.center() + QPoint(0, -3)); // 3 pixel correction
     scene.addItem(t12);
 
@@ -86,7 +84,6 @@ svgClock::svgClock(QWidget *parent) :
     t3->setFont(clockFont);
     t3->setBrush(numberBrush);
     QRectF r3 = t3->boundingRect();
-//    qDebug() << "r3" << r3;
     t3->setPos(center + QPoint(radius, 0) - r3.center());
     scene.addItem(t3);
 
@@ -94,7 +91,6 @@ svgClock::svgClock(QWidget *parent) :
     t6->setFont(clockFont);
     t6->setBrush(numberBrush);
     QRectF r6 = t6->boundingRect();
-//    qDebug() << "r6" << r6;
     t6->setPos(center + QPoint(0, radius) - r6.center() + QPoint(0, 3)); // 3 pixel correction
     scene.addItem(t6);
 
@@ -102,7 +98,6 @@ svgClock::svgClock(QWidget *parent) :
     t9->setFont(clockFont);
     t9->setBrush(numberBrush);
     QRectF r9 = t9->boundingRect();
-//    qDebug() << "r9" << r9;
     t9->setPos(center - QPoint(radius, 0) - r9.center());
     scene.addItem(t9);
 
@@ -117,7 +112,6 @@ svgClock::svgClock(QWidget *parent) :
 
     for (int i = 0; i < 8; i++) {
         double tickRotationDegrees2 = tickRotationDegrees[i];
-//        qDebug() << "tickRotationDegrees:" << i << tickRotationDegrees2;
         tick[i] = new QGraphicsLineItem(
                                         center.rx() + radius * 1.0 * sin(M_PI * (tickRotationDegrees2/180.0)),
                                         center.ry() - radius * 1.0 * cos(M_PI * (tickRotationDegrees2/180.0)),
@@ -133,7 +127,6 @@ svgClock::svgClock(QWidget *parent) :
     digitalTime->setFont(digitalTimeFont);
     digitalTime->setBrush(digitalTimeBrush);
     QRectF rD = digitalTime->boundingRect();
-    //    qDebug() << "r12" << r12;
     digitalTime->setPos(center + QPoint(6, 25) - rD.center());
     scene.addItem(digitalTime);
 
@@ -170,7 +163,6 @@ svgClock::svgClock(QWidget *parent) :
     double secondRotationDegrees = 0.0;
 #endif
 #ifdef DEBUG_LIGHT_MODE
-    // qDebug() << "secondHandCOlor:" << secondHandColor();
     QPen secondPen(secondHandColor(), 1.2, Qt::SolidLine, Qt::RoundCap);
 #else
     QPen secondPen(Qt::white, 1.2, Qt::SolidLine, Qt::RoundCap);
@@ -230,10 +222,9 @@ svgClock::svgClock(QWidget *parent) :
 
     // update once per second after now...
     connect(&this->secondTimer, &QTimer::timeout,
-            this, [this](){
-//                        qDebug() << "TIMER!";
-                        updateClock();
-                      } );
+            this, [this]() {
+                updateClock();
+            });
 #ifdef SHOWSECONDHAND
 #ifdef SMOOTHROTATION
     secondTimer.start(100); // every 100ms
@@ -265,7 +256,6 @@ void svgClock::updateClock() {
         // If more than 90 seconds have passed, we likely went to sleep
         // (allowing some buffer beyond the normal 1-second update interval)
         if (secondsSinceLastUpdate > 90) {
-            // qDebug() << "Detected sleep/wake - clearing missed minutes. Seconds elapsed:" << secondsSinceLastUpdate;
             clearMissedMinutes(lastUpdateTime, currentTime);
         }
     } else {
@@ -297,7 +287,7 @@ void svgClock::updateClock() {
     t9->setBrush(numberBrush);
     t12->setBrush(numberBrush);
 
-    // TODO: allow changing of tick color (need to move tick processing down here) ********
+    // TODO(#39): allow changing of tick color (need to move tick processing down here) ********
 #endif
 
 #ifdef SMOOTHROTATION
@@ -315,7 +305,6 @@ void svgClock::updateClock() {
     double minuteRotationDegrees = 360 * ((theTime.second()/60.0));
 
 //    minuteRotationDegrees = (theTime.second() % 4) * 90.0;
-    // qDebug() << "UpdateClock:" << hourRotationDegrees << minuteRotationDegrees;
 #else
     // seconds tick one at a time -----
     double hourRotationDegrees = 30.0 * (theTime.hour() + (theTime.minute()/60.0));
@@ -380,15 +369,13 @@ void svgClock::updateClock() {
             }
             if (typeInMinute[currentMinute] != NONE) {
                 if (arc[currentMinute] != nullptr) {
-//                    qDebug() << "****** arc[" << currentMinute << "] = " << currentMinute << typeInMinute[currentMinute] << colorForType[typeInMinute[currentMinute]];
-//                    arc[currentMinute]->setBrush(colorForType[typeInMinute[currentMinute]]);
+                    //                    arc[currentMinute]->setBrush(colorForType[typeInMinute[currentMinute]]);
                     arc[currentMinute]->setPen(QPen(colorForType[typeInMinute[currentMinute]], ARCPENSIZE, Qt::SolidLine, Qt::FlatCap, Qt::RoundJoin));  // NOTE: arcColor is QColor
                     arc[currentMinute]->setVisible(true);
                 }
             } else {
                 // arc is hidden
                 if (arc[currentMinute] != nullptr) {
-//                    qDebug() << "HIDDEN arc[" << currentMinute << "] = " << currentMinute << typeInMinute[currentMinute] << colorForType[typeInMinute[currentMinute]];
                     arc[currentMinute]->setVisible(false);
 //#define DEBUGCOLORING
 #ifdef DEBUGCOLORING
@@ -490,9 +477,8 @@ void svgClock::updateClockDisplay() {
 // CLOCK COLORING ------
 void svgClock::setSegment(unsigned int hour, unsigned int minute, unsigned int second, unsigned int type)
 {
-//    qDebug() << "svgClock::setSegment:" << hour << minute << second << type;
 
-    // TODO: I have discovered a truly marvelous idea for showing session activity on the clock face,
+    // TODO(#39): I have discovered a truly marvelous idea for showing session activity on the clock face,
     //    which this margin is too narrow to contain....
     if (type == NONE) {
         if (hour != lastHourSet[minute]) {
@@ -505,7 +491,7 @@ void svgClock::setSegment(unsigned int hour, unsigned int minute, unsigned int s
         typeInMinute[minute] = type;
     }
 
-    // TODO: use the timeSegmentList instead of the typeInMinute[] and lastHourSet[] to do Clock Coloring
+    // TODO(#39): use the timeSegmentList instead of the typeInMinute[] and lastHourSet[] to do Clock Coloring
 
     Q_UNUSED(second)
     typeTracker.addSecond(type);  // NOTE: THIS clock needs to call typeTracker here, because analogClock no longer does it
@@ -557,7 +543,6 @@ void svgClock::finishInit() {
     QPen tickPen(QColor("#a0a0a0"), 1, Qt::SolidLine);
 #endif
 
-    // qDebug() << "tickColor is now: " << tickColor();
     for (int i = 0; i < 8; i++) {
         tick[i]->setPen(tickPen); // set the colors as per QSS
     }
@@ -565,8 +550,8 @@ void svgClock::finishInit() {
 }
 
 // TIMER LABEL HANDLING ---------------------------
-void svgClock::handleTimerLabels() {
-    // qDebug() << "***** handleTimerLabels *****";
+void svgClock::handleTimerLabels()
+{
 
     // Check for LONG PATTER ALARM
     int patterLengthSecs = typeTracker.currentPatterLength();
@@ -590,7 +575,6 @@ void svgClock::handleTimerLabels() {
     int b_mm = abs(b_secs/SECSPERMIN);
     int b_ss = abs(b_secs) - SECSPERMIN*abs(b_mm);  // always positive
 
-    //    qDebug() << "BREAK PIECES: " << breakLengthSecs << b_secs << b_mm << b_ss;
 
     // To debug, change 60 to 5
     int maxPatterLength = tipLengthAlarmMinutes * SECSPERMIN;  // the user's preference for MAX PATTER LENGTH (converted to seconds)
@@ -638,7 +622,6 @@ void svgClock::handleTimerLabels() {
             } else if (breakLengthSecs < maxBreakLength && typeTracker.timeSegmentList.length()>=2 && typeTracker.timeSegmentList.at(0).type == NONE) {
                 // it is for sure a BREAK, the break timer is enabled, and it's under the break time limit,
                 //   and we played something before the break, and we're currently in state NONE (NOTE: can't use patter or singing calls or extras as break music)
-                // qDebug() << "for sure a BREAK";
                 timerLabelWarning->setVisible(true);
                 timerLabelWarning->setText(QString("") + QString("%1").arg(b_mm, 2, 10, QChar('0')) + ":" + QString("%1").arg(b_ss, 2, 10, QChar('0')));
 
@@ -660,7 +643,6 @@ void svgClock::handleTimerLabels() {
                 currentTimerState &= ~BREAKTIMEREXPIRED;  // clear
             } else if (typeTracker.timeSegmentList.length()>=2 && typeTracker.timeSegmentList.at(0).type == NONE) {
                 // the break has expired.  We played something before the break, and we're currently in NONE state.
-                //                qDebug() << "expired BREAK";
                 // timerLabel->setVisible(true);
                 timerLabelCuesheet->setVisible(true);
                 timerLabelWarning->setVisible(true);
@@ -684,17 +666,15 @@ void svgClock::handleTimerLabels() {
                 }
                 currentTimerState &= ~LONGTIPTIMEREXPIRED;  // clear
                 currentTimerState |= BREAKTIMEREXPIRED;  // set
-                // TODO: optionally play a sound, or start the next song
+                // TODO(#39): optionally play a sound, or start the next song
             } else {
                 // either we have 1 state known (e.g. NONE for 3600 secs), OR
                 //   we are not in None state right now, and we know what we're doing (e.g. playing Extras or Singers as break music)
-                //                qDebug() << "none state";
                 timerLabelCuesheet->setText("");
                 timerLabelWarning->setText("");
                 timerLabelSD->setText("");
             }
         } else if (patterLengthSecs < maxPatterLength) {
-            //            qDebug() << "patter under the time limit";
             // UNDER THE TIME LIMIT
             // timerLabel->setVisible(true);
             // timerLabel->setText(QString("") + QString("%1").arg(mm, 2, 10, QChar('0')) + ":" + QString("%1").arg(ss, 2, 10, QChar('0')));
@@ -728,8 +708,7 @@ void svgClock::handleTimerLabels() {
                 currentTimerState |= THIRTYSECWARNING;  // set
             }
 
-        } else if (patterLengthSecs < maxPatterLength + 15) {  // it will be red for 15 seconds, before also starting to flash "LONG TIP"
-            // qDebug() << "patter OVER the time limit";
+        } else if (patterLengthSecs < maxPatterLength + 15) { // it will be red for 15 seconds, before also starting to flash "LONG TIP"
             // OVER THE TIME LIMIT, so make the time-in-patter RED.
             // DDD(patterLengthSecs)
             // DDD(maxPatterLength+15)
@@ -748,11 +727,10 @@ void svgClock::handleTimerLabels() {
 
             currentTimerState |= LONGTIPTIMEREXPIRED;  // set
             currentTimerState &= ~BREAKTIMEREXPIRED;    // clear
-            // TODO: play a sound, if enabled
+            // TODO(#39): play a sound, if enabled
         } else {
             // DDD(patterLengthSecs)
             // DDD(maxPatterLength+15)
-            // qDebug() << "patter REALLY over the time limit";
             // REALLY OVER THE TIME LIMIT!!  So, flash "LONG TIP" alternately with the time-in-patter.
 
             timerLabelCuesheet->setVisible(true);
@@ -771,7 +749,7 @@ void svgClock::handleTimerLabels() {
                 timerLabelSD->setText(newtext);
                 timerLabelCuesheet->setText(newtext);
             }
-            // TODO: play a more serious sound, if enabled
+            // TODO(#39): play a more serious sound, if enabled
             currentTimerState |= LONGTIPTIMEREXPIRED;  // set
             currentTimerState &= ~BREAKTIMEREXPIRED;    // clear
         }
@@ -799,7 +777,6 @@ void svgClock::setSDEditMode(bool e) {
 // -------------------------------------------------------------------------
 void svgClock::setTimerLabel(clickableLabel *theCuesheetLabel, QLabel *theSDLabel, clickableLabel *theWarningLabel)
 {
-    // qDebug() << "svgClock::setTimerLabel";
     timerLabelSD = theSDLabel;
     timerLabelSD->setText("STL");
     timerLabelSD->setVisible(true);

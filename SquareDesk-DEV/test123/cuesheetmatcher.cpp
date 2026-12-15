@@ -151,8 +151,6 @@ static bool fuzzyWordEqual(const QString &w1, const QString &w2)
 static bool labelWordEqual(const QMultiMap<QString, QString> &labelName2labelID, const QString &w1, const QString &w2)
 {
     // check it both ways
-    // qDebug() << "labelWordEqual" << w1 << w2;
-    // qDebug() << "labelName2labelID" << labelName2labelID;
 
     if (w1 == w2) {
         return (true); // if both are two-word label names, they DO match
@@ -396,7 +394,6 @@ static ParsedName parseFilenameForScore(const QString &name, QStringList *debugO
         result.labelExtra = match.captured(3);
         result.title = match.captured(4);
         result.reversed = false;
-        // qDebug() << "NORMAL ORDER: " << name;
         if (debugOut != nullptr) {
             debugOut->append(QString("  '%1' appears to be NORMAL order.").arg(name));
         }
@@ -410,7 +407,6 @@ static ParsedName parseFilenameForScore(const QString &name, QStringList *debugO
         result.labelNum = match.captured(3);
         result.labelExtra = match.captured(4);
         result.reversed = true;
-        // qDebug() << "REVERSED ORDER: " << name;
         if (debugOut != nullptr) {
             debugOut->append(QString("  '%1' appears to be REVERSED order.").arg(name));
         }
@@ -419,7 +415,6 @@ static ParsedName parseFilenameForScore(const QString &name, QStringList *debugO
 
     // If no match, just consider the whole thing as title
     result.title = name;
-    // qDebug() << "NEITHER ORDER: " << name;
     if (debugOut != nullptr) {
         debugOut->append(QString("  '%1': could not determine normal vs reversed order.").arg(name));
     }
@@ -481,7 +476,6 @@ static int labelMatchScore(const ParsedName &mp3Parsed, const ParsedName &cueshe
         }
     }
 
-    // qDebug() << ">>> " << score;
 
     // Check if label extras match (use fuzzy matching)
     if (!mp3Parsed.labelExtra.isEmpty() && !cuesheetParsed.labelExtra.isEmpty() &&
@@ -545,7 +539,6 @@ static int titleMatchScore(const ParsedName &mp3Parsed, const ParsedName &cueshe
     }
 
     // if (cuesheetParsed.title.contains("Blue")) {
-    //     qDebug() << "   maxLength:" << maxLength << cuesheetParsed.title << titleWordMatchPercent;
     // }
 
     // Scale the title match score to be at most 54 (so total can't exceed 89)
@@ -568,7 +561,6 @@ static int titleMatchScore(const ParsedName &mp3Parsed, const ParsedName &cueshe
 int cuesheetMatchScore(const QString &fn, const QString &cn, const QMultiMap<QString, QString> &labelName2labelID,
                        QStringList *debugOut)
 {
-    // qDebug() << fn << cn;  // fn and cn are basenames only, e.g. "ESP 1041 - All Of Me" and "RIV 426 - Lion Sleeps Tonight MS"
     if (debugOut != nullptr) {
         debugOut->append("=== MP3 FILENAME vs CUESHEET NAME SCORING DEBUG ===");
         debugOut->append(QString("Song filename: %1").arg(fn));

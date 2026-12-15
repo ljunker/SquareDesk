@@ -87,22 +87,19 @@ bool MyTableWidget::moveSelectedItemsUp() {
     QList<int> rows;
     for (const auto &m : std::as_const(list)) {
         rows.append(m.row());
-        // qDebug() << "m.row()" << m.row();
     }
 
     std::sort(rows.begin(), rows.end()); // ascending sort intentionally
 
     if (rowsNumbersAreContiguous(rows) && rows.startsWith(0)) {
-        // qDebug() << "At top AND contiguous!";
         return false;  // do nothing, if they are all at the top AND contiguous
     }
 
-    // qDebug() << "***** MOVESELECTEDITEMS UP SORTED: " << rows;
 
     if (rows.count() == 0) {
         return false; // we didn't handle it
     } else if (rows.count() == 1) {
-        // SINGLE ROW CASE  TODO: this can be folded into the MULTI case
+        // SINGLE ROW CASE  TODO(#40): this can be folded into the MULTI case
         int row = list.at(0).row(); // only 1 row can ever be selected, this is its number 0 - N-1
 
         if (row == 0) {
@@ -127,10 +124,8 @@ bool MyTableWidget::moveSelectedItemsUp() {
         //  then we move 3 up to get 2,3,1,4
         for (const auto &row : std::as_const(rows)) {
 
-            // qDebug() << "moving up: " << row;
             if (row == 0) {
                 // we are already at the top
-                // qDebug() << "already at the top: " << row;
                 continue; // skip this one and do the next one
             }
 
@@ -165,24 +160,20 @@ bool MyTableWidget::moveSelectedItemsDown() {
     QList<int> rows;
     for (const auto &m : std::as_const(list)) {
         rows.append(m.row());
-        // qDebug() << "m.row()" << m.row();
     }
 
     std::sort(rows.begin(), rows.end(), std::greater<int>()); // descending sort intentionally
 
-    // qDebug() << "this->rowCount()" << this->rowCount() << rowsNumbersAreContiguous(rows) << rows.endsWith(this->rowCount()-1);
     if (rowsNumbersAreContiguous(rows) && rows.startsWith(this->rowCount()-1)) {
         // use startsWith, because the order is DESCENDING here
-        // qDebug() << "At bottom AND contiguous!";
         return false;  // do nothing, if they are all at the bottom AND contiguous
     }
 
-    // qDebug() << "***** MOVESELECTEDITEMS DOWN SORTED: " << rows;
 
     if (rows.count() == 0) {
         return false; // we didn't handle it
     } else if (rows.count() == 1) {
-        // SINGLE ROW CASE  TODO: this can be folded into the MULTI case
+        // SINGLE ROW CASE  TODO(#40): this can be folded into the MULTI case
         int row = list.at(0).row(); // only 1 row can ever be selected, this is its number 0 - N-1
 
         if (row == rowCount()-1) {
@@ -207,10 +198,8 @@ bool MyTableWidget::moveSelectedItemsDown() {
         //  then we move 1 down to get 4,1,2,3, q.e.d.
         for (const auto &row : std::as_const(rows)) {
 
-            // qDebug() << "moving down: " << row;
             if (row == rowCount()-1) {
                 // we are already at the bottom
-                // qDebug() << "already at the bottom: " << row;
                 continue; // skip this one and do the next one
             }
 
@@ -250,12 +239,11 @@ for (const auto &m : std::as_const(list)) {
 
 std::sort(rows.begin(), rows.end(), std::greater<int>()); // descending sort intentionally
 
-// qDebug() << "***** MOVESELECTEDITEMSTOTOP SORTED: " << rows;
 
 if (rows.count() == 0) {
     return false; // we didn't handle it
 } else if (rows.count() == 1) {
-    // SINGLE ROW CASE, as before  TODO: this can be folded into the MULTI case
+    // SINGLE ROW CASE, as before  TODO(#40): this can be folded into the MULTI case
     int row = list.at(0).row(); // only 1 row is selected, this is its number 0 - N-1
 
     if (row == 0) {
@@ -302,10 +290,8 @@ if (rows.count() == 0) {
     for (const auto &row : std::as_const(rows)) {
 
         int rowToMove = row + numMoved;
-        // qDebug() << "moving to top: " << rowToMove;
         if (rowToMove == 0) {
             // we are already at the top
-            // qDebug() << "already at the top: " << rowToMove;
             continue; // skip this one and do the next one (should not be one)
         }
 
@@ -356,12 +342,11 @@ bool MyTableWidget::moveSelectedItemsToBottom(bool scrollWhenDone) { // defaults
 
     std::sort(rows.begin(), rows.end()); // ascending sort intentionally
 
-    // qDebug() << "***** MOVESELECTEDITEMSTOBOTTOM SORTED: " << rows;
 
     if (rows.count() == 0) {
         return false; // we didn't handle it
     } else if (rows.count() == 1) {
-        // SINGLE ROW CASE  TODO: this can be folded into the MULTI case
+        // SINGLE ROW CASE  TODO(#40): this can be folded into the MULTI case
         int row = list.at(0).row(); // only 1 row is selected, this is its number 0 - N-1
 
         if (row == rowCount()-1) {
@@ -410,10 +395,8 @@ bool MyTableWidget::moveSelectedItemsToBottom(bool scrollWhenDone) { // defaults
         for (const auto &row : std::as_const(rows)) {
 
             int rowToMove = row - numMoved;
-            // qDebug() << "moving to bottom: " << rowToMove;
             if (rowToMove == rowCount()-1) {
                 // we are already at the bottom
-                // qDebug() << "already at the bottom: " << row;
                 continue; // skip this one and do the next one (should not be one)
             }
 
@@ -465,12 +448,11 @@ bool MyTableWidget::removeSelectedItems() {
 
     std::sort(rows.begin(), rows.end(), std::greater<int>()); // descending sort
 
-    // qDebug() << "***** REMOVE SORTED: " << rows;
 
     if (rows.count() == 0) {
         return false;  // not meant for us, go try a different playlist slot
     } else if (rows.count() == 1) {
-        // SINGLE ROW CASE    TODO: this can be folded into the MULTI case
+        // SINGLE ROW CASE    TODO(#40): this can be folded into the MULTI case
         // OK, remember the row number, because we're going to restore it at the end...
         int row = list.at(0).row(); // only 1 row can ever be selected, this is its number 0 - N-1
 
@@ -485,12 +467,9 @@ bool MyTableWidget::removeSelectedItems() {
                 row = rowCount()-1;
             }
 
-            // qDebug() << "SELECTING AND SCROLLING TO ROW:" << row;
-            // qDebug() << "BEFORE selected rows: " << selectionModel()->selectedRows() << row;
             // selectRow(row);    // select it
             setCurrentIndex(model()->index(row, 0));
-            scrollToItem(item(row-1, 0)); // EnsureVisible for the row that was deleted, OR last row in table
-            // qDebug() << "AFTER selected rows: " << selectionModel()->selectedRows() << row;
+            scrollToItem(item(row - 1, 0)); // EnsureVisible for the row that was deleted, OR last row in table
         }
 
         ((MainWindow *)mw)->saveSlotNow(this);  // drag operations save and possibly update the songTable view immediately
@@ -500,7 +479,6 @@ bool MyTableWidget::removeSelectedItems() {
         // MULTI ROW CASE
         // now delete, starting with the lowest down row in the list, going UP
         for (const auto &row : std::as_const(rows)) {
-            // qDebug() << "REMOVING ROW:" << row;
 
             // what's the number of THIS item?
             QTableWidgetItem *theItem1 = item(row,0);
@@ -528,8 +506,7 @@ bool MyTableWidget::removeSelectedItems() {
             removeRow(rowCount()-1);      // and remove the last row
         }
 
-        int firstrowaffected = rows.at(rows.count()-1);
-        // qDebug() << "firstrowaffected: " << firstrowaffected;
+        int firstrowaffected = rows.at(rows.count() - 1);
         setCurrentIndex(model()->index(firstrowaffected, 0));
         scrollToItem(item(firstrowaffected, 0));     // EnsureVisible for the first row in the table
 

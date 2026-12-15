@@ -47,6 +47,8 @@ private slots:
     void fromSquaredSet();
     void picture();
     void resolveHint();
+    void wrappedResolveHint();
+    void unfinishedResolveHint();
     void abbreviateResolve_data();
     void abbreviateResolve();
     void noMatches();
@@ -118,8 +120,8 @@ void TestSDOutputParser::resolveHint()
     Recorder r(p);
     p.addLine("resolve is:", false);
     p.addLine("left allemande  (at home)", false);
-    p.addLine("right and left grand", false); // only the first line after "resolve is:"
-    QCOMPARE(r.take(), (QStringList{"output: resolve is:", "resolve: AL, HOME", "output: AL, HOME", "output: right and left grand"}));
+    p.addLine("right and left grand", false); // the resolve was complete: not part of it
+    QCOMPARE(r.take(), (QStringList{"output: resolve is:", "resolve: AL, HOME", "output: left allemande  (at home)", "output: right and left grand"}));
 
     p.addLine("resolve is:", false);
     p.clearPendingResolve();
@@ -127,14 +129,64 @@ void TestSDOutputParser::resolveHint()
     QCOMPARE(r.take(), (QStringList{"output: resolve is:", "output: left allemande"}));
 }
 
+// What SD prints after "heads square thru 4, ..." when the resolve does not fit on one line
+//   (issue #17): the promenade getout wraps after "bend".
+void TestSDOutputParser::wrappedResolveHint()
+{
+    SDOutputParser p;
+    Recorder r(p);
+    p.addLine("", false);
+    p.addLine("     resolve is:", false);
+    p.addLine("promenade  (1/8 promenade, or couples 1/2 circulate, bend", false);
+    p.addLine("the line, you're home)", false);
+    p.addLine("", false);
+    p.addLine("4:", false);
+    QCOMPARE(r.take(), (QStringList{
+                           "output: resolve is:",
+                           "resolve: prom (1/8 prom, or COUPLES 1/2 circ, bend", // shown while the rest is on its way
+                           "output: promenade  (1/8 promenade, or couples 1/2 circulate, bend",
+                           "resolve: prom or COUPLES 1/2 circ, BTL, HOME",
+                           "output: the line, you're home)",
+                           "output: 4:",
+                       }));
+
+    // Two resolves in a row: each one is collected on its own.
+    p.addLine("resolve is:", false);
+    p.addLine("reverse promenade  (1/8 promenade, or couples 1/2", false);
+    p.addLine("circulate, bend the line, you're home)", false);
+    p.addLine("resolve is:", false);
+    p.addLine("right and left grand  (at home)", false);
+    QStringList log = r.take();
+    QCOMPARE(log.filter("resolve: ").last(), QString("resolve: RLG, HOME"));
+    QVERIFY(log.contains("resolve: rev prom or COUPLES 1/2 circ, BTL, HOME"));
+}
+
+void TestSDOutputParser::unfinishedResolveHint()
+{
+    // A resolve whose parenthesis never closes stops after a few lines, so the sequence
+    //   after it is still parsed.
+    SDOutputParser p;
+    Recorder r(p);
+    p.addLine("resolve is:", false);
+    p.addLine("promenade  (1/8", false);
+    p.addLine("promenade", false);
+    p.addLine("still", false);
+    p.addLine("5: swing thru", false);
+    QVERIFY(r.take().contains("move 5: swing thru"));
+}
+
 void TestSDOutputParser::abbreviateResolve_data()
 {
     QTest::addColumn<QString>("in");
     QTest::addColumn<QString>("out");
-    QTest::newRow("canned promenade") << "promenade  (1/8 promenade, or couples 1/2 circulate, bend"
-                                      << "prom or COUPLES 1/2 circ, BTL, HOME";
-    QTest::newRow("canned reverse") << "reverse promenade  (1/8 promenade, or couples 1/2"
-                                    << "rev prom or COUPLES 1/2 circ, BTL, HOME";
+    QTest::newRow("promenade or couples") << "promenade  (1/8 promenade, or couples 1/2 circulate, bend the line, you're home)"
+                                          << "prom or COUPLES 1/2 circ, BTL, HOME";
+    QTest::newRow("reverse") << "reverse promenade  (1/8 promenade, or couples 1/2 circulate, bend the line, you're home)"
+                             << "rev prom or COUPLES 1/2 circ, BTL, HOME";
+    QTest::newRow("3-1/2") << "promenade  (7/8 promenade, or couples circulate 3-1/2, bend the line, you're home)"
+                           << "prom or COUPLES circ 3-1/2, BTL, HOME";
+    QTest::newRow("swing and promenade") << "swing and promenade  (1/2 promenade)" << "SwProm, 1/2 prom";
+    QTest::newRow("circle") << "circle left 1/4 or right 3/4" << "circle left 1/4 or right 3/4";
     QTest::newRow("RLG") << "right and left grand  (at home)" << "RLG, HOME";
     QTest::newRow("parentheses") << "promenade  (1/2 promenade)" << "prom, 1/2 prom";
     QTest::newRow("unchanged") << "swing thru" << "swing thru";

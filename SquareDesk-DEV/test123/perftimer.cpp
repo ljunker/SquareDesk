@@ -78,8 +78,6 @@ void PerfTimer::stop(int lineNumber)
     {
         stopped = true;  // note that QElapsedTimers do not need to be manually stopped
         qint64 elapsed_ms = timer.elapsed();
-        // qDebug().noquote() << QString("  ").repeated(indentLevel) <<
-        //                       "*** Timer " << name << " stopped:" << elapsed << "ms";
         qDebug().noquote() << QString("  ").repeated(indentLevel) <<
             "*** Timer " << name << "[line" << lineNumber << "], STOPPED:" << elapsed_ms <<
             "ms (delta_ms:" << elapsed_ms - lastElapsedTime_ms << ")";

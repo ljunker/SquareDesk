@@ -339,7 +339,6 @@ void MainWindow::importFilesFromFinder(const QStringList &droppedPaths)
     QStringList patterSingingTypes = songTypeNamesForPatter + songTypeNamesForSinging; // no single quotes
     QString allTypes = quotedListInWords(patterSingingTypes); // with single quotes, for the user dialog
 
-    // qDebug() << "noteLabel:" << songTypeNamesForPatter << songTypeNamesForSinging << allTypes;
 
     QLabel *noteLabel = new QLabel(QString("Note: the NEW tag will be set on files that are copied to: ") + allTypes + ".");
     QFont font = noteLabel->font();
@@ -406,7 +405,6 @@ void MainWindow::importFilesFromFinder(const QStringList &droppedPaths)
     // Initial update of OK button text
     okButton->setText(tr("Copy %1 Files").arg(countCheckedImportRows(table)));
 
-    // qDebug() << "pathsInTable" << pathsInTable;
 
     // 5. Show the dialog and process the result
     if (dialog.exec() == QDialog::Accepted) {
@@ -550,7 +548,6 @@ QString MainWindow::defaultImportDestination(const QString &baseName, const QStr
     QString noExtraName = proposeCanonicalName(baseName.toLower(), false);
     noExtraName.replace(parenRegex,"");
     noExtraName = noExtraName.simplified();
-    // qDebug() << baseName << noExtraName << htmlBasenames;
 
     QStringList noCopyLyricsExtensions;
     noCopyLyricsExtensions << "pdf" << "doc" << "rtf";
@@ -605,7 +602,6 @@ QColor MainWindow::importDestinationColor(const QString &destination)
 void MainWindow::copyImportSelections(QTableWidget *table, const QStringList &pathsInTable,
                                       const QStringList &patterSingingTypes, bool calcSections)
 {
-    // qDebug() << "--- Begin Import Selections ---";
 
     // Our own copies must NOT trigger the FileWatcher's debounce + full rescan --
     // we update the pathStacks and songTable incrementally ourselves below,
@@ -628,9 +624,6 @@ void MainWindow::copyImportSelections(QTableWidget *table, const QStringList &pa
 
             QString finalPath = musicRootPath + "/" + dest + "/" + newTitleFromTable;
 
-            // qDebug() << "COPYING "
-            //          << "From:" << originalPath
-            //          << "To:" << finalPath;
 
             bool cancelAll = false;
             bool didCopy = copyOneImportedFile(originalPath, finalPath, cancelAll);
@@ -651,14 +644,11 @@ void MainWindow::copyImportSelections(QTableWidget *table, const QStringList &pa
                 }
             }
 
-            // qDebug() << "FOO:" << didCopy << patterSingingTypes << dest;
             if (didCopy && (patterSingingTypes.contains(dest))) {
-                // qDebug() << "didCopy, so set the NEW tag on" << finalPath;
                 changeTagOnPathToMP3(finalPath, QString("NEW"), true); // add the NEW tag to the copied file
             }
         }
     }
-    // qDebug() << "--- End Import Selections ---";
 
     fileWatcherDisabledTimer->start(std::chrono::milliseconds(5000)); // re-enable the FileWatcher after the dust settles
 

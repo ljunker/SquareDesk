@@ -68,7 +68,6 @@ void MainWindow::initReftab() {
     for (int i = 0; i < list.size(); ++i) {
         QFileInfo fileInfo = list.at(i);
         QString filename = fileInfo.absoluteFilePath();
-//        qDebug() << "filename: " << filename;
 
         QFileInfo info1(filename);
         QString tabname;
@@ -77,7 +76,6 @@ void MainWindow::initReftab() {
         if (info1.isDir()) {
             QFileInfo info2(filename + "/index.html");
             if (info2.exists()) {
-//                qDebug() << "    FOUND INDEX.HTML";
                 tabname = filename.split("/").last();
                 static QRegularExpression re1("^1[0-9][0-9]\\.");
                 tabname.remove(re1);  // 101.foo/index.html -> "foo"
@@ -86,7 +84,6 @@ void MainWindow::initReftab() {
             } else {
                 QFileInfo info3(filename + "/index.htm");
                 if (info3.exists()) {
-//                    qDebug() << "    FOUND INDEX.HTM";
                     tabname = filename.split("/").last();
                     static QRegularExpression re2("^1[0-9][0-9]\\.");
                     tabname.remove(re2);  // 101.foo/index.htm -> "foo"
@@ -107,60 +104,53 @@ void MainWindow::initReftab() {
                 documentsTab->addTab(newView, tabname);
             }
 
-        } else if ((filename.endsWith(".txt",  Qt::CaseInsensitive) ||
-                    filename.endsWith(".htm",  Qt::CaseInsensitive) ||
-                    filename.endsWith(".html", Qt::CaseInsensitive)) &&   // ends in .{txt,htm,html}, AND
-//                   QRegExp("reference/0[0-9][0-9]\\.[a-zA-Z0-9' ]+\\.txt$", Qt::CaseInsensitive).indexIn(filename) == -1) {  // is not a Dance Program file in /reference
-            filename.indexOf(re1) == -1) {
-//                qDebug() << "    FOUND TXT/HTM/HTML FILE";
-                    static QRegularExpression re2(".(txt|htm|html)$", QRegularExpression::CaseInsensitiveOption);
-                tabname = filename.split("/").last().remove(re2);
-                static QRegularExpression re3("^1[0-9][0-9]\\.");
-                tabname.remove(re3);  // 122.bar.txt -> "bar"
+        } else if ((filename.endsWith(".txt", Qt::CaseInsensitive) ||
+                    filename.endsWith(".htm", Qt::CaseInsensitive) ||
+                    filename.endsWith(".html", Qt::CaseInsensitive)) && // ends in .{txt,htm,html}, AND
+                   //                   QRegExp("reference/0[0-9][0-9]\\.[a-zA-Z0-9' ]+\\.txt$", Qt::CaseInsensitive).indexIn(filename) == -1) {  // is not a Dance Program file in /reference
+                   filename.indexOf(re1) == -1) {
+            static QRegularExpression re2(".(txt|htm|html)$", QRegularExpression::CaseInsensitiveOption);
+            tabname = filename.split("/").last().remove(re2);
+            static QRegularExpression re3("^1[0-9][0-9]\\.");
+            tabname.remove(re3); // 122.bar.txt -> "bar"
 
-                // qDebug() << "    txt/htm/html tabname:" << tabname;
 
-                SDWebView *newView = new SDWebView();
-                webViews.append(newView);
+            SDWebView *newView = new SDWebView();
+            webViews.append(newView);
 
-                QString indexFileURL = "file://" + filename;   // UNIX-like OS's only need one slash.
-//                qDebug() << "    indexFileURL:" << indexFileURL;
+            QString indexFileURL = "file://" + filename; // UNIX-like OS's only need one slash.
 
-                newView->setUrl(QUrl(indexFileURL));
-                documentsTab->addTab(newView, tabname);
+            newView->setUrl(QUrl(indexFileURL));
+            documentsTab->addTab(newView, tabname);
 
-        } else if (filename.endsWith(".md", Qt::CaseInsensitive)) {  // is not a Dance Program file in /reference
-                static QRegularExpression re4(".[Mm][Dd]$");
-                tabname = filename.split("/").last().remove(re4);
+        } else if (filename.endsWith(".md", Qt::CaseInsensitive)) { // is not a Dance Program file in /reference
+            static QRegularExpression re4(".[Mm][Dd]$");
+            tabname = filename.split("/").last().remove(re4);
 
-                SDWebView *newView = new SDWebView();
-                webViews.append(newView);
+            SDWebView *newView = new SDWebView();
+            webViews.append(newView);
 
-                QFile f1(filename);
-                f1.open(QIODevice::ReadOnly | QIODevice::Text);
-                QTextStream in(&f1);
-                QString html = markdownToHTMLlyrics(in.readAll(), filename);
+            QFile f1(filename);
+            f1.open(QIODevice::ReadOnly | QIODevice::Text);
+            QTextStream in(&f1);
+            QString html = markdownToHTMLlyrics(in.readAll(), filename);
 
-                // qDebug() << "the HTML:" << html;
 
-                newView->setHtml(html);
-                newView->setZoomFactor(1.5);
-                documentsTab->addTab(newView, tabname);
+            newView->setHtml(html);
+            newView->setZoomFactor(1.5);
+            documentsTab->addTab(newView, tabname);
 
         } else if (filename.endsWith(".pdf")) {
-//                qDebug() << "PDF FILE DETECTED:" << filename;
 
-                SDWebView *newView = new SDWebView();
-                webViews.append(newView);
+            SDWebView *newView = new SDWebView();
+            webViews.append(newView);
 
 #if defined(USE_QWEBENGINE)
                 QString app_path = qApp->applicationDirPath();
-                auto url = QUrl::fromLocalFile(app_path+"/../Resources/minified/web/viewer.html");  // point at the viewer
-//                qDebug() << "    Viewer URL:" << url;
+                auto url = QUrl::fromLocalFile(app_path + "/../Resources/minified/web/viewer.html"); // point at the viewer
 
                 QDir dir(app_path+"/../Resources/minified/web/");
-                QString pdf_path = dir.relativeFilePath(filename);  // point at the file to be viewed (relative!)
-//                qDebug() << "    pdf_path: " << pdf_path;
+                QString pdf_path = dir.relativeFilePath(filename); // point at the file to be viewed (relative!)
 
                 Communicator *m_communicator = new Communicator(this);
                 m_communicator->setUrl(pdf_path);
@@ -175,10 +165,9 @@ void MainWindow::initReftab() {
                 newView->load(QUrl::fromLocalFile(filename));
 #endif
 
-//                QString indexFileURL = "file://" + filename;
-//                qDebug() << "    indexFileURL:" << indexFileURL;
+                //                QString indexFileURL = "file://" + filename;
 
-//                QFileInfo fInfo(filename);
+                //                QFileInfo fInfo(filename);
                 static QRegularExpression re5(".pdf$");
                 tabname = filename.split("/").last().remove(re5);      // get basename, remove .pdf
                 static QRegularExpression re6("^1[0-9][0-9]\\.");
@@ -197,8 +186,8 @@ void MainWindow::initSDtab() {
     copyrightShown = false;  // haven't shown it once yet
 }
 
-void MainWindow::sdActionTriggered(QAction * action) {
-//    qDebug() << "***** sdActionTriggered()" << action << action->isChecked();
+void MainWindow::sdActionTriggered(QAction *action)
+{
     action->setChecked(true);  // check the new one
 //    renderArea->setCoupleColoringScheme(action->text());  // removed: causes crash on Win32, and not needed
     setSDCoupleColoringScheme(action->text());
@@ -206,10 +195,9 @@ void MainWindow::sdActionTriggered(QAction * action) {
 
 // SD VIEW =====================================
 void MainWindow::sdViewActionTriggered(QAction * action) {
-    action->setChecked(true);  // check the new one
-//    qDebug() << "***** sdViewActionTriggered()" << action << action->isChecked();
+    action->setChecked(true); // check the new one
 
-//    ui->labelWorkshop->setHidden(true); // DEBUG
+    //    ui->labelWorkshop->setHidden(true); // DEBUG
 
     if (action->text() == "Sequence Designer") {
         // turn on thumbnails
@@ -283,26 +271,26 @@ void MainWindow::sdViewActionTriggered(QAction * action) {
 }
 
 // SD Colors, Numbers, and Genders ------------
-void MainWindow::sdActionTriggeredColors(QAction * action) {
-//    qDebug() << "***** sdActionTriggeredColors()" << action << action->isChecked();
+void MainWindow::sdActionTriggeredColors(QAction *action)
+{
     action->setChecked(true);  // check the new one
     setSDCoupleColoringScheme(action->text());
 }
 
-void MainWindow::sdActionTriggeredNumbers(QAction * action) {
-//    qDebug() << "***** sdActionTriggeredNumbers()" << action << action->isChecked();
+void MainWindow::sdActionTriggeredNumbers(QAction *action)
+{
     action->setChecked(true);  // check the new one
     setSDCoupleNumberingScheme(action->text());
 }
 
-void MainWindow::sdActionTriggeredGenders(QAction * action) {
-//    qDebug() << "***** sdActionTriggeredGenders()" << action << action->isChecked();
+void MainWindow::sdActionTriggeredGenders(QAction *action)
+{
     action->setChecked(true);  // check the new one
     setSDCoupleGenderingScheme(action->text());
 }
 
-void MainWindow::sdAction2Triggered(QAction * action) {
-//    qDebug() << "***** sdAction2Triggered()" << action << action->isChecked();
+void MainWindow::sdAction2Triggered(QAction *action)
+{
     action->setChecked(true);  // check the new one
     currentSDKeyboardLevel = action->text().toLower();   // convert to all lower case for SD
     microphoneStatusUpdate();  // update status message, based on new keyboard SD level

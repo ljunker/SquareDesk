@@ -42,7 +42,6 @@ void Downloader::doDownload(QUrl url, QString d)
 
 void Downloader::abortTransfer() {
     // abort the transfer in progress...
-//    qDebug() << "Aborting the transfer...";
     if (networkReply) {
         networkReply->abort();
     }
@@ -50,18 +49,13 @@ void Downloader::abortTransfer() {
 
 void Downloader::replyFinished(QNetworkReply *reply)
 {
-//    qDebug() << "Downloader::replyFinished()";
-    if(reply->error()) {
-//        qDebug() << "Downloader -- ERROR:" << reply->errorString();
-    }
-    else {
+    if (reply->error()) {
+    } else {
         QFile file(destPath);
         if (file.open(QIODevice::WriteOnly | QIODevice::Truncate)) {  // delete, if it already exists
             file.write(reply->readAll());
             file.flush();
             file.close();
-//            qDebug() << "Downloader -- Temp File name: "<< file.fileName();
-//            qDebug() << "Downloader -- Downloaded file size:" << file.size() << "Bytes";
         }
     }
 

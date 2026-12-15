@@ -295,7 +295,6 @@ void MainWindow::setCurrentSDDanceProgram(dance_level dance_program)
         default: break;
     }
 
-//    qDebug() << "SETTING SD LEVEL TO: " << currentSDKeyboardLevel;
     prefsManager.SetSDLevel(currentSDKeyboardLevel); // persist the selected dance level
 
 //    ui->tabWidget_2->setTabText(1, QString("Current Sequence: ") + currentSDKeyboardLevel); // Current {Level} Sequence
@@ -381,7 +380,6 @@ void MainWindow::on_actionSDSquareYourSets_triggered() {
         qDebug() << "Something has gone wrong, sdthread is null!";
         restartSDThread(get_current_sd_dance_program());
     }
-//    qDebug() << "Square your sets";
 
     ui->listWidgetSDOutput->clear();  // squaring up, so clear the SDOutput window, too.
     //  this allows us to scan for "(no matches)"
@@ -389,8 +387,8 @@ void MainWindow::on_actionSDSquareYourSets_triggered() {
     ui->lineEditSDInput->setFocus();  // set focus to the input line
 }
 
-void MainWindow::on_actionSDHeadsStart_triggered() {
-//    qDebug() << "(square your sets and) Heads start";
+void MainWindow::on_actionSDHeadsStart_triggered()
+{
     on_actionSDSquareYourSets_triggered();
     QStringList list(QString("heads start"));
     sdthread->resetAndExecute(list);
@@ -405,8 +403,8 @@ void MainWindow::on_actionSDHeadsSquareThru_triggered() {
     sdthread->resetAndExecute(list);
 }
 
-void MainWindow::on_actionSDHeads1p2p_triggered() {
-//    qDebug() << "(square your sets and ) Heads 1p2p";
+void MainWindow::on_actionSDHeads1p2p_triggered()
+{
     on_actionSDSquareYourSets_triggered();
     QStringList list(QString("heads 1p2p"));
     sdthread->resetAndExecute(list);
@@ -436,12 +434,9 @@ bool MainWindow::handleSDFunctionKey(QKeyCombination keyCombo, QString text) {
     const int kGOOD = 1;
     const int kBAD = 2;
 
-//    qDebug() << "handleSDFunctionKey(" << key << ")" << shiftDown;
     if (inPreferencesDialog || !trapKeypresses || (prefDialog != nullptr)) {
-//        qDebug() << "Returning because: " << inPreferencesDialog << !trapKeypresses << (prefDialog != nullptr);
         return false;
     }
-//    qDebug() << "YES: handleSDFunctionKey(" << key << ")";
 
     int centralIndex = frameVisible.indexOf("central");
     int newIndex;
@@ -454,39 +449,41 @@ bool MainWindow::handleSDFunctionKey(QKeyCombination keyCombo, QString text) {
                                                           //   ignore all keys except UP/DOWN (moves Current Sequence selection up/down)
 
     if (inSDEditMode && key != Qt::Key_Up && key != Qt::Key_Down) {
-//        qDebug() << "Ignoring key: " << key << modifiers;
         return(true);
     }
 
     if (shiftDown) {
         // SHIFT-something
         switch (key) {
-        case Qt::Key_Left:  break;  // TODO: go to previous frame
-        case Qt::Key_Right: break;  // TODO: go to next frame
-        case Qt::Key_Up:    break;
-        case Qt::Key_Down:  break;
-        case Qt::Key_F1:
-        case Qt::Key_F2:
-        case Qt::Key_F3:
-        case Qt::Key_F4:    break;
-        case Qt::Key_F10:   break;
-        case Qt::Key_F11:
-//            qDebug() << "SHIFT-F11";
-            newIndex = fmax(centralIndex - 1, 0);
-            // qDebug() << "    central/new index: " << centralIndex << newIndex;
-            frameVisible[centralIndex] = "sidebar";
-            frameVisible[newIndex]     = "central";
-            refreshSDframes(); // load 3 sidebar and 1 central frame, update labels, update context menu for Save button
-            break;
-        case Qt::Key_F12:
-//            qDebug() << "SHIFT-F12";
-            newIndex = fmin(centralIndex + 1, 3);
-            // qDebug() << "    central/new index: " << centralIndex << newIndex;
-            frameVisible[centralIndex] = "sidebar";
-            frameVisible[newIndex]     = "central";
-            refreshSDframes(); // load 3 sidebar and 1 central frame, update labels, update context menu for Save button
-            break;
-        default: break;
+            case Qt::Key_Left:
+                break; // TODO(#36): go to previous frame
+            case Qt::Key_Right:
+                break; // TODO(#36): go to next frame
+            case Qt::Key_Up:
+                break;
+            case Qt::Key_Down:
+                break;
+            case Qt::Key_F1:
+            case Qt::Key_F2:
+            case Qt::Key_F3:
+            case Qt::Key_F4:
+                break;
+            case Qt::Key_F10:
+                break;
+            case Qt::Key_F11:
+                newIndex = fmax(centralIndex - 1, 0);
+                frameVisible[centralIndex] = "sidebar";
+                frameVisible[newIndex] = "central";
+                refreshSDframes(); // load 3 sidebar and 1 central frame, update labels, update context menu for Save button
+                break;
+            case Qt::Key_F12:
+                newIndex = fmin(centralIndex + 1, 3);
+                frameVisible[centralIndex] = "sidebar";
+                frameVisible[newIndex] = "central";
+                refreshSDframes(); // load 3 sidebar and 1 central frame, update labels, update context menu for Save button
+                break;
+            default:
+                break;
         }
     } else if (commandDown) {
         // CMD-something (MacOS) or CTRL-something (others)
@@ -502,14 +499,12 @@ bool MainWindow::handleSDFunctionKey(QKeyCombination keyCombo, QString text) {
         case Qt::Key_F10:   break;
         case Qt::Key_F11:
             // CMD-F11 = go to sequence 1 in current frame
-//            qDebug() << "CMD-F11";
             frameCurSeq[centralIndex] = 1;
             SDSetCurrentSeqs(1); // persist the new Current Sequence numbers
             refreshSDframes();  // load 3 sidebar and 1 central frame, update labels, update context menu for Save button
             break;
         case Qt::Key_F12:
             // go to last sequence in current frame
-//            qDebug() << "CMD-F12";
             frameCurSeq[centralIndex] = frameMaxSeq[centralIndex];
             SDSetCurrentSeqs(2); // persist the new Current Sequence numbers
             refreshSDframes();  // load 3 sidebar and 1 central frame, update labels, update context menu for Save button
@@ -528,7 +523,6 @@ bool MainWindow::handleSDFunctionKey(QKeyCombination keyCombo, QString text) {
         case Qt::Key_F3:
         case Qt::Key_F4:
             // F1, F2, F3, F4 means go to a specific frame
-//            qDebug() << "F1/2/3/4";
             frameVisible[centralIndex] = "sidebar";
             frameVisible[key - Qt::Key_F1] = "central";
             refreshSDframes(); // load 3 sidebar and 1 central frame, update labels, update context menu for Save button
@@ -539,7 +533,6 @@ bool MainWindow::handleSDFunctionKey(QKeyCombination keyCombo, QString text) {
         case Qt::Key_F11:
             // Decrement sequence number in current frame
             // only do something if we are NOT looking at the first sequence in the current frame
-//            qDebug() << "F11";
             if (frameCurSeq[centralIndex] > 1) {
                 frameCurSeq[centralIndex] = (int)(fmax(1, frameCurSeq[centralIndex] - 1)); // decrease, but not below ONE
                 SDSetCurrentSeqs(3); // persist the new Current Sequence numbers
@@ -579,7 +572,7 @@ bool MainWindow::handleSDFunctionKey(QKeyCombination keyCombo, QString text) {
                         // MARK SEQUENCE AS BAD/USED, THEN MOVE TO NEXT SEQUENCE (equiv to CSDS Ctrl-P)
                         //  Note: marking a sequence as BAD will override the GOOD flag that might have been set earlier.
                         //        The LAST indicator in the sequenceUsed file will be the latest one.
-                        out << now << "," << currentSequenceAuthor << "," << currentSequenceRecordNumber << ",BAD,NA\n"; // BAD: reason is always NA right now (TODO: add a reason code here!)
+                        out << now << "," << currentSequenceAuthor << "," << currentSequenceRecordNumber << ",BAD,NA\n"; // BAD: reason is always NA right now (TODO(#36): add a reason code here!)
                     } else if (sequenceStatus[currentSequenceRecordNumberi] == kGOOD) {
                         // MARK SEQUENCE AS GOOD/USED, THEN MOVE TO NEXT SEQUENCE  (equiv to CSDS U)
                         //  Note: marking a sequence as GOOD will override the BAD flag that might have been set earlier.
@@ -605,13 +598,12 @@ bool MainWindow::handleSDFunctionKey(QKeyCombination keyCombo, QString text) {
         case Qt::Key_F12:
             // increment sequence number in current frame
             // only do something if we are NOT looking at the last sequence in the current frame
-//            qDebug() << "F12";
             if (frameCurSeq[centralIndex] < frameMaxSeq[centralIndex]) {
                 frameCurSeq[centralIndex] = (int)(fmin(frameMaxSeq[centralIndex], frameCurSeq[centralIndex] + 1)); // increase, but not above how many we have
                 SDSetCurrentSeqs(4); // persist the new Current Sequence numbers
                 refreshSDframes(); // load 3 sidebar and 1 central frame, update labels, update context menu for Save button
             }
-            // TODO: should set selection to first item in list, if in Dance Arranger
+            // TODO(#36): should set selection to first item in list, if in Dance Arranger
             break;
 
         default: break;
@@ -625,8 +617,7 @@ bool MainWindow::handleSDFunctionKey(QKeyCombination keyCombo, QString text) {
 // ----------------------------------------------------------------------
 void MainWindow::on_actionShow_group_station_toggled(bool showGroupStation)
 {
-//    Q_UNUSED(showGroupStation)
-//    qDebug() << "TOGGLED: " << showGroupStation;
+    //    Q_UNUSED(showGroupStation)
     ui->actionShow_group_station->setChecked(showGroupStation); // when called from constructor
     prefsManager.Setenablegroupstation(showGroupStation);  // persistent menu item
     on_sd_update_status_bar(sdLastFormationName);  // refresh SD graphical display
@@ -634,8 +625,7 @@ void MainWindow::on_actionShow_group_station_toggled(bool showGroupStation)
 
 void MainWindow::on_actionShow_order_sequence_toggled(bool showOrderSequence)
 {
-//    Q_UNUSED(showOrderSequence)
-//    qDebug() << "TOGGLED ORDER SEQUENCE: " << showOrderSequence;
+    //    Q_UNUSED(showOrderSequence)
     ui->actionShow_order_sequence->setChecked(showOrderSequence); // when called from constructor
     prefsManager.Setenableordersequence(showOrderSequence);  // persistent menu item
     on_sd_update_status_bar(sdLastFormationName);  // refresh SD graphical display

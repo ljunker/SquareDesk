@@ -120,7 +120,6 @@ void MainWindow::setPreviewPlaybackDevice(const QString &playbackDeviceName)
     
     // Also remember our choice in preferences for next time
     prefsManager.SetcurrentPreviewPlaybackDeviceName(playbackDeviceName);
-    // qDebug() << "Preview playback device selected:" << playbackDeviceName;
 }
 
 
@@ -139,9 +138,8 @@ QAudioDevice MainWindow::getAudioDeviceByName(const QString &deviceName)
             return device;
         }
     }
-    
+
     // If not found, return the default device, and log an error...
     // NOTE: I don't think we need this in the log anymore...
-    // qDebug() << "Audio device not found:" << deviceName << ", using default device";
     return QMediaDevices::defaultAudioOutput();
 }

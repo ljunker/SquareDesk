@@ -43,7 +43,6 @@
 QString AudioDecoder::makeExternalAudioFile(QString WAVfilename) {
     // makes an audio file on disk, for external processing with VAMP (beat/bar detection or segmentation)
     //  returns the pathname to that file (it might be a temp file or the one specified)
-    // qDebug() << "makeExternalAudioFile" << WAVfilename;
 
     // CREATE MONO VERSION OF AUDIO DATA -------------------------------------
     unsigned char *p_data = (unsigned char *)(m_data->data());
@@ -81,7 +80,6 @@ QString AudioDecoder::makeExternalAudioFile(QString WAVfilename) {
     WAVfilename = temp1.fileName(); // the open created it, if it's a temp file
     temp1.setAutoRemove(false);  // don't remove it until after we process it asynchronously
 
-    // qDebug() << "WAVfilename: " << WAVfilename;
 
     if (!errOpen) {
         qDebug() << "ERROR: beatBarDetection could not open temporary WAV file!" << WAVfilename;
@@ -97,7 +95,6 @@ QString AudioDecoder::makeExternalAudioFile(QString WAVfilename) {
     }
 #endif
 
-    // qDebug() << "Temp WAV filename: " << WAVfilename;
 
     WAV_FILE_INFO wavInfo2 = wav_set_info(SAMPLE_RATE, framesInSong,1,16,2,1);   // assumes 44.1KHz sample rate, floats, range: -1.0 to 1.0
     wav_write_file_float1(monoBuffer, WAVfilename.toStdString().c_str(), wavInfo2, framesInSong);   // write entire song as mono to a file
@@ -114,13 +111,12 @@ QString AudioDecoder::makeExternalAudioFile(QString WAVfilename) {
 }
 
 // ========================================================================================================================
-QString AudioDecoder::runVamp(QString whichModule, QString WAVfilename, QString resultsFilename) {
-    // qDebug() << "runVamp" << whichModule << WAVfilename << resultsFilename;
+QString AudioDecoder::runVamp(QString whichModule, QString WAVfilename, QString resultsFilename)
+{
 
     QString pathNameToVamp(QCoreApplication::applicationDirPath());
     pathNameToVamp.append("/vamp-simple-host");
 
-    // qDebug() << "VAMP path: " << pathNameToVamp;
 
     if (!QFileInfo::exists(pathNameToVamp) ) {
 #if !defined(Q_OS_LINUX)
@@ -141,14 +137,12 @@ QString AudioDecoder::runVamp(QString whichModule, QString WAVfilename, QString 
     resultsFilename = resultsFilenameTemp;
 #endif
 
-    // qDebug() << "runVamp:" << whichModule << resultsFilename;
 
     if (whichModule == "beatbardetect") {
         vamp.disconnect();  // disconnect all previous connections, so we can start up a new one below (just one)
 
         QString workDir = QCoreApplication::applicationDirPath();
         vamp.setWorkingDirectory(workDir);
-        // qDebug() << "working dir: " << workDir;
 
         // vamp.setStandardOutputFile("/Users/mpogue/beatDetect.so.txt"); // DEBUG
         // vamp.setStandardErrorFile("/Users/mpogue/beatDetect.se.txt");  // DEBUG
@@ -156,7 +150,6 @@ QString AudioDecoder::runVamp(QString whichModule, QString WAVfilename, QString 
         vamp.start(pathNameToVamp, QStringList() << "-s" << "qm-vamp-plugins:qm-barbeattracker" << WAVfilename << "-o" << resultsFilename);
 
         if (vamp.waitForStarted()) {
-            // qDebug() << "beatbardetect process started successfully.";
         } else {
             qDebug() << "beatbardetect process didn't start successfully.";
         }
@@ -167,19 +160,15 @@ QString AudioDecoder::runVamp(QString whichModule, QString WAVfilename, QString 
 
         // // SYNCHRONOUS: wait for vamp to finish
         // if (vamp.waitForFinished()) {
-        //     qDebug() << "beatbardetect FINISHED";
         // } else {
-        //     qDebug() << "beatbardetect ERROR"; // timed out, or error, or already finished
         //     return("noResultsAvailable");
         // }
-        // qDebug() << "Process finished.";
     } else if (whichModule == "segmentdetect") {
         // NOTE this code is not used anymore, I think.  The mainwindow_bulk code is now what does this, even if just one file.
         vampSegment.disconnect();  // disconnect all previous connections, so we can start up a new one below (just one)
 
         QString workDir = QCoreApplication::applicationDirPath();
         vampSegment.setWorkingDirectory(workDir);
-        // qDebug() << "SEGMENT working dir: " << workDir;
 
         // vampSegment.setStandardOutputFile("/Users/mpogue/beatDetect.so.txt");  // DEBUG
         // vampSegment.setStandardErrorFile("/Users/mpogue/beatDetect.se.txt");   // DEBUG
@@ -194,9 +183,7 @@ QString AudioDecoder::runVamp(QString whichModule, QString WAVfilename, QString 
 
         // // SYNCHRONOUS: wait for vamp to finish
         // if (vamp.waitForFinished()) {
-        //     qDebug() << "segmentdetect FINISHED";
         // } else {
-        //     qDebug() << "segmentdetect ERROR"; // timed out, or error, or already finished
         //     return("noResultsAvailable");
         // }
     }
@@ -210,8 +197,7 @@ int AudioDecoder::segmentDetection() {
     // NOTE: this can only be called after the file is completely loaded into memory!
     // returns -1 if no vamp
 
-    QString infile = makeExternalAudioFile("/Users/mpogue/segmentDetect.wav");                              // last argument used only if USETEMPFILES is 0
-    // qDebug() << "***** segmentDetection" << infile;
+    QString infile = makeExternalAudioFile("/Users/mpogue/segmentDetect.wav"); // last argument used only if USETEMPFILES is 0
 
     QString resultsFilename = runVamp("segmentdetect", infile, "/Users/mpogue/segmentDetect.results.txt");  // last argument used only if USETEMPFILES is 0
 
@@ -222,21 +208,16 @@ int AudioDecoder::segmentDetection() {
     }
 
     QObject::connect(&vampSegment, static_cast<void (QProcess::*)(int, QProcess::ExitStatus)>(&QProcess::finished),
-                     [=](int exitCode, QProcess::ExitStatus exitStatus)
-                     {
-                         // qDebug() << "***** VAMP SEGMENTATION FINISHED:" << exitCode << exitStatus;
-
+                     [=](int exitCode, QProcess::ExitStatus exitStatus) {
                          if (exitStatus == QProcess::NormalExit && exitCode == 0) {
                              // READ IN THE RESULTS, AND SETUP THE SEGMENT MAPs =====================
 
-                             // qDebug() << "Processing:" << resultsFilename;
 
                              QFile resultsFile(resultsFilename);
                              if (!resultsFile.open(QFile::ReadOnly | QFile::Text)) {
                                  qDebug() << "ERROR 7: Could not open results of Vamp from file:" << resultsFilename;
                                  return; // ERROR from lambda
                              }
-                             // qDebug() << "OPEN SUCCEEDED:" << resultsFilename;
 
                              QTextStream in(&resultsFile);
                              for (QString line = in.readLine(); !line.isNull(); line = in.readLine()) {
@@ -250,10 +231,8 @@ int AudioDecoder::segmentDetection() {
                                  //unsigned long duration_s = p2[1].toULong(&ok2);    // duration of segment, in samples
                                  QString segmentName = p3[1][0];                    // name, e.g. "A", "B", "N", etc. (NOTE: N7 --> N)
 
-                                 // qDebug() << "Line: " << line << start_s << segmentName;
 
                                  if (ok1) {
-                                     // qDebug() << "OK" << line;
                                      segmentMap.push_back(start_s/((double)(SAMPLE_RATE))); // time_sec
                                      segmentMapName.push_back(segmentName); // "A", "B", "N", etc.
                                  } else {
@@ -263,8 +242,6 @@ int AudioDecoder::segmentDetection() {
 
                              resultsFile.close();  // done with it, so close it
 
-                             // qDebug() << "segmentMap:" << segmentMap;
-                             // qDebug() << "segmentMapName:" << segmentMapName;
 
 #if USETEMPFILES==1
                              // delete the temp files
@@ -329,13 +306,11 @@ bool AudioDecoder::parseBeatResultsFile(const QString &filename) {
         bool ok1, ok2;
         unsigned long sampleNum = pieces[0].toULong(&ok1);
         unsigned int beatNum = pieces[1].trimmed().toUInt(&ok2);
-        // qDebug() << "Line: " << line << sampleNum << beatNum;
 
         if (ok1 && ok2) {
-            // qDebug() << "OK" << line;
             beatMap.push_back(sampleNum/((double)(SAMPLE_RATE))); // time_sec
             if (beatNum == 1) {
-                measureMap.push_back(sampleNum/((double)(SAMPLE_RATE))); // time_sec for beat 1's of each measure (NOTE: TODO assumes 4/4 time for all!)
+                measureMap.push_back(sampleNum / ((double)(SAMPLE_RATE))); // time_sec for beat 1's of each measure (NOTE: TODO(#38): assumes 4/4 time for all!)
             }
         } else {
             qDebug() << "ERROR IN CONVERSION: " << line << ok1 << ok2;
@@ -420,14 +395,12 @@ int AudioDecoder::beatBarDetection() {
     // #1662: if we have a valid cached result for this song, use it and skip the whole vamp pipeline
     if (loadBeatMapFromCache()) {
 #ifdef BEATBARTIMINGMEASUREMENT
-        // qDebug().noquote() << QString("BEATBAR CACHE HIT: \"%1\" load=%2ms").arg(currentlyLoadedFilename).arg(beatBarTimer.elapsed());
 #endif
         emit beatMapReady();  // #1604: tell listeners they can query beat/bar alignment now
         return(0);
     }
 
     QString infile = makeExternalAudioFile("/Users/mpogue/beatDetect.wav");
-    // qDebug() << "***** beatBarDetection: " << infile;
 
     QString resultsFilename = runVamp("beatbardetect", infile, "/Users/mpogue/beatDetect.results.txt"); // last argument used only if USETEMPFILES is 0
 
@@ -467,36 +440,33 @@ int AudioDecoder::beatBarDetection() {
 
     // ASYNCHRONOUS: beatMap and measureMap will have non-zero lengths when we're done processing.
     QObject::connect(&vamp, static_cast<void (QProcess::*)(int, QProcess::ExitStatus)>(&QProcess::finished),
-                     [=](int exitCode, QProcess::ExitStatus exitStatus)
-                     {
-        // Q_UNUSED(exitCode)
-        // qDebug() << "***** VAMP BEAT DETECTION FINISHED:" << exitCode << exitStatus;
+                     [=](int exitCode, QProcess::ExitStatus exitStatus) {
+                         // Q_UNUSED(exitCode)
 
-        t->elapsed(__LINE__); // 1600ms to have VAMP process the file
+                         t->elapsed(__LINE__); // 1600ms to have VAMP process the file
 
 #ifdef BEATBARTIMINGMEASUREMENT
-        qint64 beatBarVampDone_ms = beatBarTimer.elapsed();
-        Q_UNUSED(beatBarVampDone_ms)
+                         qint64 beatBarVampDone_ms = beatBarTimer.elapsed();
+                         Q_UNUSED(beatBarVampDone_ms)
 #endif
 
-        if (exitStatus == QProcess::NormalExit && exitCode == 0) {
-            // READ IN THE RESULTS, AND SETUP THE BEATMAP AND THE MEASUREMAP =====================
+                         if (exitStatus == QProcess::NormalExit && exitCode == 0) {
+                             // READ IN THE RESULTS, AND SETUP THE BEATMAP AND THE MEASUREMAP =====================
 
-            // qDebug() << "Processing:" << resultsFilename;
 
-            bool parseOK = parseBeatResultsFile(resultsFilename);
+                             bool parseOK = parseBeatResultsFile(resultsFilename);
 
-            if (parseOK) {
-                saveBeatMapToCache(resultsFilename); // #1662: cache the results, so next load of this song skips vamp
-                emit beatMapReady();  // #1604: tell listeners they can query beat/bar alignment now
-            }
+                             if (parseOK) {
+                                 saveBeatMapToCache(resultsFilename); // #1662: cache the results, so next load of this song skips vamp
+                                 emit beatMapReady(); // #1604: tell listeners they can query beat/bar alignment now
+                             }
 
 #ifdef BEATBARTIMINGMEASUREMENT
-            // one greppable summary line per song, all times in ms; stages are deltas, TOTAL is end-to-end
-            qint64 total_ms = beatBarTimer.elapsed();
-            double songLen_s = (m_data->size()/myPlayer.getBytesPerFrame())/((double)(SAMPLE_RATE));
-            Q_UNUSED(total_ms)
-            Q_UNUSED(songLen_s)
+                             // one greppable summary line per song, all times in ms; stages are deltas, TOTAL is end-to-end
+                             qint64 total_ms = beatBarTimer.elapsed();
+                             double songLen_s = (m_data->size() / myPlayer.getBytesPerFrame()) / ((double)(SAMPLE_RATE));
+                             Q_UNUSED(total_ms)
+                             Q_UNUSED(songLen_s)
             // qDebug().noquote() << QString("BEATBAR TIMING: \"%1\" len=%2s mono=%3ms lpf=%4ms wav=%5ms vampStartup=%6ms vamp=%7ms parse=%8ms TOTAL=%9ms")
             //                           .arg(currentlyLoadedFilename)
             //                           .arg(songLen_s, 0, 'f', 1)
@@ -509,40 +479,38 @@ int AudioDecoder::beatBarDetection() {
             //                           .arg(total_ms);
 #endif
 
-           //  // DEBUG: show me the results -----
-           // for (unsigned long i = 0; i < beatMap.size(); i+=4)
-           // {
-           //     qDebug() << "BEAT:" << beatMap[i] << beatMap[i+1] << beatMap[i+2] << beatMap[i+3];
-           // }
+                             //  // DEBUG: show me the results -----
+                             // for (unsigned long i = 0; i < beatMap.size(); i+=4)
+                             // {
+                             // }
 
-           // for (unsigned long i = 0; i < measureMap.size(); i+=4)
-           // {
-           //     qDebug() << "MEASURE: " << measureMap[i] << measureMap[i+1] << measureMap[i+2] << measureMap[i+3];
-           // }
+                             // for (unsigned long i = 0; i < measureMap.size(); i+=4)
+                             // {
+                             // }
 
-            t->elapsed(__LINE__);
+                             t->elapsed(__LINE__);
 
 #if USETEMPFILES==1
-            // delete the temp files
-            QFile WAVfile(infile);
-            if (!WAVfile.remove()) {
-                qDebug() << "ERROR: Had trouble removing the WAV file:" << WAVfile.fileName();
-                return; // ERROR from lambda
-            }
+                             // delete the temp files
+                             QFile WAVfile(infile);
+                             if (!WAVfile.remove()) {
+                                 qDebug() << "ERROR: Had trouble removing the WAV file:" << WAVfile.fileName();
+                                 return; // ERROR from lambda
+                             }
 
-            if (!QFile::remove(resultsFilename)) {
-                qDebug() << "ERROR: Had trouble removing the RESULTS file:" << resultsFilename;
-                return; // ERROR from lambda
-            }
+                             if (!QFile::remove(resultsFilename)) {
+                                 qDebug() << "ERROR: Had trouble removing the RESULTS file:" << resultsFilename;
+                                 return; // ERROR from lambda
+                             }
 
 #endif
-            t->elapsed(__LINE__);
-        } else {
-            qDebug() << "ERROR: BAD EXIT FROM VAMP: " << exitCode << exitStatus;
-            return; // ERROR from lambda
-        }
+                             t->elapsed(__LINE__);
+                         } else {
+                             qDebug() << "ERROR: BAD EXIT FROM VAMP: " << exitCode << exitStatus;
+                             return; // ERROR from lambda
+                         }
 
-        return;  // NO ERROR from lambda
+                         return; // NO ERROR from lambda
                      });
 
     return(0);  // no error from beatBarDetection()
@@ -575,7 +543,6 @@ unsigned int find_closest(const std::vector<double>& sorted_array, double x) {
 double AudioDecoder::snapToClosest(double time_sec, unsigned char granularity) {
     // returns -time_sec, if Vamp error of some kind
     // passing in 0.1 means a post-load init (not an actual snap)
-//    qDebug() << "AudioDecoder::snapToClosest: " << time_sec;
     if (granularity == GRANULARITY_NONE) {
         // don't bother to calculate the beatMap and measureMap, if snapping is disabled
         return(time_sec);    // no snapping, just return the time we were given
@@ -584,7 +551,6 @@ double AudioDecoder::snapToClosest(double time_sec, unsigned char granularity) {
     // SNAPPING IS ON ==============================
     // if no beapMap has been calculated, do it now
     if (beatMap.empty()) {
-       // qDebug() << "AudioDecoder::snapToClosest, beatMap is empty, so calculating it now...";
         int maybeError = beatBarDetection(); // calculate both the beatMap and the measureMap
 
         if (maybeError != 0) {
@@ -595,13 +561,11 @@ double AudioDecoder::snapToClosest(double time_sec, unsigned char granularity) {
     // if it's a post-load init of beat detection (time_sec == 0.0), just return (beatMap will get filled in after 2 sec)
     if (time_sec == 0.1) {
         // 0.1 means post-load init
-       // qDebug() << "Post-load init of beat detection...";
         return(0.0);
     }
 
     // OOPS: if beatMap is empty here, that means that the Vamp executable wasn't found, and we really can't do anything
     if (beatMap.empty()) {
-       // qDebug() << "ERROR: beatMap is empty, maybe VAMP could not be run?";
         return(-time_sec);  // no snapping, just return the time we were given (times -1 to signal that Vamp needs to be disabled)
     }
 
@@ -628,7 +592,6 @@ double AudioDecoder::snapToClosest(double time_sec, unsigned char granularity) {
         break;
     }
 
-//    qDebug() << "AudioDecoder::snapToClosest: " << time_sec << granularity << ", returns: " << result_index << result_sec;
     return(result_sec); // normal return
 }
 
@@ -663,7 +626,6 @@ void AudioDecoder::updateWaveformMap()
     const float *songPointer = (const float *)p_data; // THIS is where the audio data is. They are interleaved floats.  I think.
 //    float secondsInSong = totalFramesInSong / ((double)(SAMPLE_RATE));
 
-//    qDebug() << "AudioDecoder::updateWaveformMap" << totalFramesInSong << myPlayer.bytesPerFrame << secondsInSong << WAVEFORMWIDTH; // should be 44.1kHz at this point
 
 //    int framesPerWaveformPixel = totalFramesInSong / WAVEFORMWIDTH; // truncated down, so as not to overrun
     int framesPerWaveformPixel = totalFramesInSong / WAVEFORMSAMPLES; // truncated down, so as not to overrun
@@ -708,16 +670,13 @@ void AudioDecoder::updateWaveformMap()
         }
     }
 
-    // qDebug() << "wholeSongPeak:" << wholeSongPeak;
     myPlayer.setTrackPeak(wholeSongPeak);
     wholeTrackPeak = wholeSongPeak;
-
-//    qDebug() << "waveformMap: " << waveformMap;
 }
 
 #ifdef USE_JUCE
-void AudioDecoder::setLoudMaxPlugin(std::unique_ptr<juce::AudioPluginInstance> &p) { // pass by reference
-    // qDebug() << "AudioDecoder::setLoudMaxPlugin()";
+void AudioDecoder::setLoudMaxPlugin(std::unique_ptr<juce::AudioPluginInstance> &p)
+{ // pass by reference
     myPlayer.setLoudMaxPlugin(p);
 }
 #endif

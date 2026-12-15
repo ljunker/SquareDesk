@@ -40,14 +40,9 @@
 #include <algorithm>  // for random_shuffle
 
 #include "mainwindow_sd_internal.h"
+#include "logging.h"
 
 
-
-// -----------------------------------------------------------------------------
-QString MainWindow::translateCall(QString call) {
-    // TODO: lots here
-    return(call);
-}
 
 QString MainWindow::makeLevelString(const char *levelCalls[]) {
     static QRegularExpression regex_numberCommaName(QRegularExpression("^((\\s*\\d+)(\\.\\w+)?)\\,?\\s+(.*)$"));
@@ -59,7 +54,6 @@ QString MainWindow::makeLevelString(const char *levelCalls[]) {
         QString line = QString(levelCalls[i]); // the line that would be in the file
         QString number;
         QString name;
-//        qDebug() << "theLine: " << line;
 
         QRegularExpressionMatch match = regex_numberCommaName.match(line);
         if (match.hasMatch())
@@ -76,7 +70,6 @@ QString MainWindow::makeLevelString(const char *levelCalls[]) {
             static QRegularExpression textInParens1("\\(.*\\)", QRegularExpression::InvertedGreedinessOption);
             name = name.replace(textInParens1, "").trimmed().toLower();
 
-//            qDebug() << number << name;
 
             allCallsString += (name + ";");
         }
@@ -85,14 +78,11 @@ QString MainWindow::makeLevelString(const char *levelCalls[]) {
     return(allCallsString);
 }
 
-// comment IN this line if you want to show SD call coloring on the console
-// #define DEBUGCALLCOLORS 1
-
+// To see on the console which level each call is colored as, run with
+//   QT_LOGGING_RULES="squaredesk.sd.levels.debug=true" (see logging.h).
 QString MainWindow::translateCallToLevel(QString thePrettifiedCall) {
 
-#ifdef DEBUGCALLCOLORS
-    qDebug() << "translateCallToLevel: " << thePrettifiedCall;
-#endif
+    qCDebug(lcSdLevels) << "translateCallToLevel: " << thePrettifiedCall;
 
     static QRegularExpression textInParens("\\(.*\\)");
 
@@ -107,117 +97,100 @@ QString MainWindow::translateCallToLevel(QString thePrettifiedCall) {
     //  based on the current state of the SD engine, BEFORE the call is sent to SD.  It's designed for the "? completion"
     //  feature, and trying to look up something like "pass thru" will return "nope" if pass thru is not a valid
     //  call to ADD to the end of the current sequence.  Nice try, though.  Leaving this comment here for future spelunkers.
-//    dance_level iDanceLevel = sdthread->find_dance_program(theCall); // use SD's leveler
-//    QString strDanceLevel = sdLevelEnumsToStrings[iDanceLevel];      //  human-readable name for the level
-//    qDebug() << "translateCallToLevel: " << theCall << strDanceLevel;
+    //    dance_level iDanceLevel = sdthread->find_dance_program(theCall); // use SD's leveler
+    //    QString strDanceLevel = sdLevelEnumsToStrings[iDanceLevel];      //  human-readable name for the level
 
-    QString allPlusCallsString = makeLevelString(danceprogram_plus);    // make big long string
-    QString allA1CallsString   = makeLevelString(danceprogram_a1);      // make big long string
-    QString allA2CallsString   = makeLevelString(danceprogram_a2);      // make big long string
+    // The level lists don't change, so build them once (issue #18).
+    static const QString allPlusCallsString = makeLevelString(danceprogram_plus);
+    static const QString allA1CallsString = makeLevelString(danceprogram_a1);
+    static const QString allA2CallsString = makeLevelString(danceprogram_a2);
+    static const QString allC1CallsString = makeLevelString(danceprogram_c1);
 
-    QString allC1CallsString = ";ah so;alter the wave;chase your neighbor;checkover;cross and turn;cross by;";
-//    allC1CallsString += "";
-
-    // TODO: not handled yet:
-    // circle by (because that requires numbers, i.e. QRegularExpression
-
-    // ***** TODO: only makeLevelString once at startup for each level
-    // ***** TODO: make a C1 level string, AND stick it into a Dance Programs file
-
-//    qDebug() << "******** CHECKING: " << theCall;
-//    qDebug() << "AGAINST PLUS: " << allPlusCallsString;
-//    qDebug() << "AGAINST A1: " << allA1CallsString;
-//    qDebug() << "AGAINST A2: " << allA2CallsString;
 
     // must go from highest level to lowest!
     if (theCall.contains("alter") ||
         theCall.contains("block") ||
         theCall.contains("butterfly") ||
-            theCall.contains("but ") ||  // NOTE: intentional space after "but"
-            theCall.contains("cast back") ||
-            theCall.contains("circle by") ||
-            theCall.contains("concentric") ||
-            (theCall.contains("counter rotate") && !theCall.contains("split counter rotate") && !theCall.contains("box counter rotate")) ||
-            theCall.contains("cross chain") ||
-            theCall.contains("cross extend") ||
-            theCall.contains("cross roll") ||
-            theCall.contains("cross your neighbor") ||
-            theCall.contains("pass and roll your cross neighbor") ||
-            (theCall.contains("chain thru") && !theCall.contains("spin chain") &&
-             !theCall.contains("scoot chain") && !theCall.contains("diamond chain thru")
-             && !theCall.contains("square chain thru")
-             ) ||
-            theCall.contains("dixie diamond") ||
-            theCall.contains("dixie sashay") ||
-            (theCall.contains("flip") && !theCall.contains("hourglass") && (!theCall.contains("diamond"))) ||
-            theCall.contains("follow thru") ||
-            theCall.contains("galaxy") ||
-            theCall.contains("interlocked") ||
-            theCall.contains("jaywalk") ||
-            theCall.contains("jay walk") ||
-            theCall.contains("linear action") ||
-            theCall.contains("magic") ||
-            theCall.contains("O ") || // NOTE: Intentional space after "O"
-            theCall.contains("the axle") ||
-            theCall.contains("percolate") ||
-            theCall.contains("phantom") ||
-            theCall.contains("press ahead") ||
-            theCall.contains("2/3") ||
-            theCall.contains("box recycle") ||
-            theCall.contains("regroup") ||
-            theCall.contains("relay the shadow") ||
-            theCall.contains("relay the top") ||
-            theCall.contains("reverse explode") ||
-            theCall.contains("rotary spin") ||
-            (theCall.contains("rotate")  && (!theCall.contains("counter rotate"))) ||
-            theCall.contains("scatter") ||
-            theCall.contains("little") ||
-            theCall.contains("plenty") ||
-            theCall.contains("ramble") ||
-            theCall.contains("shakedown") ||
-            theCall.contains("siamese") ||
-            (theCall.contains("the windmill") && !theCall.contains("spin the windmill")) ||
-            theCall.contains("square chain the top") ||
-            theCall.contains("split dixie style to a wave") ||
-            theCall.contains("square the bases") ||
-            theCall.contains("squeeze") ||
-            theCall.contains("step and flip") ||
-            theCall.contains("step and fold") ||
-            theCall.contains("stretch") ||
-            theCall.contains("substitute") ||
-            theCall.contains("swing and circle") ||
-            theCall.contains("fractions") ||
-            theCall.contains("switch the line") ||
-            theCall.contains("t-bone") ||
-            theCall.contains("back to a wave") ||
-            theCall.contains("tally ho") ||
-            theCall.contains("tandem") ||
-            theCall.contains("3 by 2") ||
-            theCall.contains("Track 0") ||
-            theCall.contains("Track 1") ||
-            theCall.contains("Track 3") ||
-            theCall.contains("Track 4") ||
-            theCall.contains("triangle") ||
-            theCall.contains("triple box") ||
-            theCall.contains("triple column") ||
-            theCall.contains("triple wave") ||
-            theCall.contains("twist") ||
-            theCall.contains("vertical") ||
-            (theCall.contains("to a wave") &&
-             !theCall.contains("single circle") &&
-             !theCall.contains("step to a") &&
-             !theCall.contains("roll to a") &&
-             !theCall.contains("dixie style to a wave")) ||
-            (theCall.contains("weave") && !theCall.contains("the ring") && !theCall.contains("scoot and weave")) ||
-            (theCall.contains("wheel and") && !theCall.contains("deal")) ||
-            theCall.contains("wheel fan thru") ||
-            theCall.contains("with the flow") ||
-            theCall.contains("zing") ||
-            allC1CallsString.contains(";" + theCall + ";")
-            ) {
-#ifdef DEBUGCALLCOLORS
-       qDebug() << theCall << "is C1.";
-#endif
+        theCall.contains("but ") || // NOTE: intentional space after "but"
+        theCall.contains("cast back") ||
+        theCall.contains("circle by") ||
+        theCall.contains("concentric") ||
+        (theCall.contains("counter rotate") && !theCall.contains("split counter rotate") && !theCall.contains("box counter rotate")) ||
+        theCall.contains("cross chain") ||
+        theCall.contains("cross extend") ||
+        theCall.contains("cross roll") ||
+        theCall.contains("cross your neighbor") ||
+        theCall.contains("pass and roll your cross neighbor") ||
+        (theCall.contains("chain thru") && !theCall.contains("spin chain") &&
+         !theCall.contains("scoot chain") && !theCall.contains("diamond chain thru") && !theCall.contains("square chain thru")) ||
+        theCall.contains("dixie diamond") ||
+        theCall.contains("dixie sashay") ||
+        (theCall.contains("flip") && !theCall.contains("hourglass") && (!theCall.contains("diamond"))) ||
+        theCall.contains("follow thru") ||
+        theCall.contains("galaxy") ||
+        theCall.contains("interlocked") ||
+        theCall.contains("jaywalk") ||
+        theCall.contains("jay walk") ||
+        theCall.contains("linear action") ||
+        theCall.contains("magic") ||
+        theCall.contains("O ") || // NOTE: Intentional space after "O"
+        theCall.contains("the axle") ||
+        theCall.contains("percolate") ||
+        theCall.contains("phantom") ||
+        theCall.contains("press ahead") ||
+        theCall.contains("2/3") ||
+        theCall.contains("box recycle") ||
+        theCall.contains("regroup") ||
+        theCall.contains("relay the shadow") ||
+        theCall.contains("relay the top") ||
+        theCall.contains("reverse explode") ||
+        theCall.contains("rotary spin") ||
+        (theCall.contains("rotate") && (!theCall.contains("counter rotate"))) ||
+        theCall.contains("scatter") ||
+        theCall.contains("little") ||
+        theCall.contains("plenty") ||
+        theCall.contains("ramble") ||
+        theCall.contains("shakedown") ||
+        theCall.contains("siamese") ||
+        (theCall.contains("the windmill") && !theCall.contains("spin the windmill")) ||
+        theCall.contains("square chain the top") ||
+        theCall.contains("split dixie style to a wave") ||
+        theCall.contains("square the bases") ||
+        theCall.contains("squeeze") ||
+        theCall.contains("step and flip") ||
+        theCall.contains("step and fold") ||
+        theCall.contains("stretch") ||
+        theCall.contains("substitute") ||
+        theCall.contains("swing and circle") ||
+        theCall.contains("fractions") ||
+        theCall.contains("switch the line") ||
+        theCall.contains("t-bone") ||
+        theCall.contains("back to a wave") ||
+        theCall.contains("tally ho") ||
+        theCall.contains("tandem") ||
+        theCall.contains("3 by 2") ||
+        theCall.contains("track 0") ||
+        theCall.contains("track 1") ||
+        theCall.contains("track 3") ||
+        theCall.contains("track 4") ||
+        theCall.contains("triangle") ||
+        theCall.contains("triple box") ||
+        theCall.contains("triple column") ||
+        theCall.contains("triple wave") ||
+        theCall.contains("twist") ||
+        theCall.contains("vertical") ||
+        (theCall.contains("to a wave") &&
+         !theCall.contains("single circle") &&
+         !theCall.contains("step to a") &&
+         !theCall.contains("roll to a") &&
+         !theCall.contains("dixie style to a wave")) ||
+        (theCall.contains("weave") && !theCall.contains("the ring") && !theCall.contains("scoot and weave")) ||
+        (theCall.contains("wheel and") && !theCall.contains("deal")) ||
+        theCall.contains("wheel fan thru") ||
+        theCall.contains("with the flow") ||
+        theCall.contains("zing") ||
+        allC1CallsString.contains(";" + theCall + ";")) {
+        qCDebug(lcSdLevels) << theCall << "is C1.";
         return("C1");
     } else if (theCall.contains("windmill") ||
                (allA2CallsString.contains(";" + theCall + ";") && (theCall != "recycle")) ||
@@ -227,11 +200,9 @@ QString MainWindow::translateCallToLevel(QString thePrettifiedCall) {
                theCall.contains("counter rotate") ||
                theCall.contains("remake") ||
                theCall.startsWith("all 8") ||
-               theCall.contains("motivate")                // takes care of "motivate, turn the star 1/4"
-               ) {
-#ifdef DEBUGCALLCOLORS
-       qDebug() << theCall << "is A2.";
-#endif
+               theCall.contains("motivate") // takes care of "motivate, turn the star 1/4"
+    ) {
+        qCDebug(lcSdLevels) << theCall << "is A2.";
         return("A2");
     } else if (theCall.contains("any hand") ||
                asCouples || //  NOTE: "couples" in "as couples" is removed by the replace of who --> "", so this is special check for "as couples"
@@ -248,26 +219,20 @@ QString MainWindow::translateCallToLevel(QString thePrettifiedCall) {
                theCall.contains("transfer and") ||
                theCall.contains("1/4 in") ||
                theCall.contains("1/4 out") ||
-               theCall.contains("chain reaction") ||    // takes care of "chain reaction, turn the star 1/2"
+               theCall.contains("chain reaction") || // takes care of "chain reaction, turn the star 1/2"
                theCall.contains("wheel thru") ||
                allA1CallsString.contains(";" + theCall + ";")) {
-#ifdef DEBUGCALLCOLORS
-       qDebug() << theCall << "is A1.";
-#endif
+        qCDebug(lcSdLevels) << theCall << "is A1.";
         return("A1");
     } else if (theCall.contains("and roll") ||
                theCall.contains("and spread") ||
                theCall.contains("flip the diamond") ||
                theCall.contains("cut the diamond") ||
                allPlusCallsString.contains(";" + theCall + ";")) {
-#ifdef DEBUGCALLCOLORS
-       qDebug() << theCall << "is PLUS.";
-#endif
+        qCDebug(lcSdLevels) << theCall << "is PLUS.";
         return("Plus");
     }
-#ifdef DEBUGCALLCOLORS
-       qDebug() << theCall << "is Mainstream or below.";
-#endif
+    qCDebug(lcSdLevels) << theCall << "is Mainstream or below.";
 
     return("Mainstream"); // else it's probably Basic or MS
 }
@@ -275,8 +240,8 @@ QString MainWindow::translateCallToLevel(QString thePrettifiedCall) {
 // ---------------------------------------------------------------------------------------------------
 // translates a user command to either 1 (if no comments) or 2 (if comments) strings
 //   if 2, then first is user input line cleaned up, second is the call
-QStringList MainWindow::UserInputToSDCommand(QString userInputString) {
-//    qDebug() << "UserInputToSDCommand input: " << userInputString;
+QStringList MainWindow::UserInputToSDCommand(QString userInputString)
+{
 
     QStringList outList;
 
@@ -333,7 +298,7 @@ QStringList MainWindow::UserInputToSDCommand(QString userInputString) {
         return (outList);
     }
 
-    // TODO: prefix-suffix comment ---------------
+    // TODO(#35): prefix-suffix comment ---------------
     // Example:
     // ( prefix ) call ( suffix )
     // this could be encoded into a single prefix comment for SD, and restored on the other end
@@ -345,9 +310,8 @@ QStringList MainWindow::UserInputToSDCommand(QString userInputString) {
 }
 
 // translates an SD output string to a string to be presented to the user in the Current Sequence table
-QString MainWindow::SDOutputToUserOutput(QString SDoutputString) {
-//    qDebug() << "===============================";
-//    qDebug() << "SDOutputToUserOutput input: " << SDoutputString;
+QString MainWindow::SDOutputToUserOutput(QString SDoutputString)
+{
 
     static QRegularExpression sdCommentAndCall("(.*)\\s*\\{(.*)\\}\\s+(.*)");  // capture the SD prefix comment and call
     // note: 3 cases
@@ -389,7 +353,6 @@ QString MainWindow::SDOutputToUserOutput(QString SDoutputString) {
         finalUserVisibleResult = theCall;
     }
 
-//    qDebug() << "SDOutputToUserOutput output:" << finalUserVisibleResult;
     return finalUserVisibleResult;
 }
 
@@ -402,13 +365,11 @@ void MainWindow::sdtest() {
 //                         "( comment1 ) Square ( comment 2 ) Thru (comment 3) 4 ( comment 4)",
 //                         "Swing Thru"};
 //    UserInputToSDCommand(list1);
-//    qDebug() << "-------------";
 //    UserInputToSDCommand(QStringList("HEADS Square Thru 4"));
 //    UserInputToSDCommand(QStringList("( prefix comment ) HEADS Square Thru 4"));
 //    UserInputToSDCommand(QStringList("HEADS Square  ( infix comment ) Thru 4"));
 //    UserInputToSDCommand(QStringList("HEADS Square Thru 4 ( suffix comment )"));
 //    UserInputToSDCommand(QStringList("( comment1 ) Square ( comment 2 ) Thru (comment 3) 4 ( comment 4)"));
-//    qDebug() << "-------------";
 //    UserInputToSDCommand(QStringList("HEADS Square Thru 4"), true);
 //    UserInputToSDCommand(QStringList("( prefix comment ) HEADS Square Thru 4"), true);
 //    UserInputToSDCommand(QStringList("HEADS Square  ( infix comment ) Thru 4"), true);
@@ -422,7 +383,6 @@ void MainWindow::sdtest() {
 //                         "Sides Square Thru 4 ( suffix comment )",
 //                         "Sides Swing Thru"};
 //    UserInputToSDCommand(list2, true);
-//    qDebug() << "-------------";
 //    SDOutputToUserOutput(QStringList("square thru 4"));
 //    SDOutputToUserOutput(QStringList("{ ( comment1 ) heads Square ( comment 2 ) Thru (comment 3) 4 ( comment 4) } heads square thru 4"));
 //    SDOutputToUserOutput(QStringList("heads square thru 4"));
@@ -444,7 +404,6 @@ void MainWindow::readAbbreviations() {
 
     abbrevs.clear();
 
-//    qDebug() << "reading abbrevs.txt file...";
 
     QString fileName(musicRootPath + "/sd/abbrevs.txt");  // user-editable file in the SD directory
     QFile file(fileName);
@@ -452,11 +411,9 @@ void MainWindow::readAbbreviations() {
     bool fileExists = QFileInfo::exists(fileName);
 
     if (!fileExists) {
-//        qDebug() << "***** readAbbreviations: abbrevs.txt file not found, so making one";
         QString source = QCoreApplication::applicationDirPath() + "/../Resources/abbrevs.txt"; // default abbreviations file location
         QString destination = musicRootPath + "/sd/abbrevs.txt";
         QFile::copy(source, destination);
-//        qDebug() << "***** file copied from: " << source << " to: " << destination;
     }
 
     if ( file.open(QIODevice::ReadOnly) )
@@ -478,21 +435,17 @@ void MainWindow::readAbbreviations() {
                         abbrevs[abbrev] = call.toLower();  // add to the table (lower case it first to make it case insensitive
                 }
             } else {
-//                qDebug() << "Skipping comment: " << line;
             }
         }
         file.close();  // close the file when done reading
     } else {
         qDebug() << "ERROR: COULD NOT OPEN ABBREVS.TXT, EVEN AFTER COPY.";
     }
-//    qDebug() << "abbrevs: " << abbrevs;
-//    qDebug() << "DONE reading abbreviations.";
 }
 
 QString MainWindow::expandAbbreviations(QString s) {
     // expands a string based on the current abbreviations table
 
-//    qDebug() << "expandAbbreviations: " << s;
 
     static QRegularExpression whitespace("\\s+");
     QStringList tokens = s.replace("[", " [ ").replace("]", " ] ").split(whitespace); // Note special handling for brackets
@@ -506,7 +459,6 @@ QString MainWindow::expandAbbreviations(QString s) {
     }
 
     QString r = result.join(" ").replace(" [ ", " [").replace(" ] ", "] ").simplified();
-//    qDebug() << "FINAL RESULT: " << r;
 
     return(r);
 }

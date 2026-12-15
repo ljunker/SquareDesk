@@ -95,12 +95,10 @@ void MainWindow::auditionSetStartMs(QString auditionSongFilePath) {
             }
         }
     }
-
-    // qDebug() << "auditionSetStartMs:" << auditionStartHere_ms;
 }
 
-void MainWindow::auditionByKeyPress(void) {
-    // qDebug() << "***** auditionByKeyPress";
+void MainWindow::auditionByKeyPress(void)
+{
 
     QModelIndexList list1 = ui->playlist1Table->selectionModel()->selectedRows();
     QList<int> rowsPaletteSlot1;
@@ -126,7 +124,6 @@ void MainWindow::auditionByKeyPress(void) {
         rowsSongTable.append(m.row());
     }
 
-    // qDebug() << rowsSongTable.count() << rowsPaletteSlot1.count() << rowsPaletteSlot2.count() << rowsPaletteSlot3.count();
 
     QString auditionSongFilePath = "";
     QString playlistPitch = "";  // a playlist row's own pitch and tempo (empty for the songTable)
@@ -154,10 +151,8 @@ void MainWindow::auditionByKeyPress(void) {
     } else {
         return;  // nothing was selected, so nothing to do
     }
-    // qDebug() << "selection = auditionSongFilePath:" << auditionSongFilePath;
 
     auditionInProgress = true;
-    // qDebug() << "setting auditionInProgress to true";
 
     auditionStart(auditionSongFilePath, playlistPitch, playlistTempo);
 }
@@ -235,8 +230,8 @@ void MainWindow::auditionStart(const QString &auditionSongFilePath,
                          tempoForDetectedBPM);
 }
 
-void MainWindow::auditionByKeyRelease(void) {
-    // qDebug() << "***** auditionByKeyRelease";
+void MainWindow::auditionByKeyRelease(void)
+{
 
     this->auditionPlayer.stop();
     auditionInProgress = false;
@@ -267,7 +262,6 @@ int MainWindow::testVamp() {
 
     QString workDir = QCoreApplication::applicationDirPath();
     vamp.setWorkingDirectory(workDir);
-    // qDebug() << "working dir: " << workDir;
 
     QStringList vampArgs;
     vampArgs << "-l"; //
@@ -278,16 +272,13 @@ int MainWindow::testVamp() {
     }
 
     QStringList vampOutput = QString(vamp.readAllStandardOutput()).split("\n");
-    // qDebug() << "vamp output:" << vampOutput;
 
     bool foundQM = false;
     bool foundSegmentino = false;
     for (const QString &str : vampOutput) {
         if (str.contains("./qm-vamp-plugins.dylib:")) {
-            // qDebug() << "testVamp:" << str;
             foundQM = true;
         } else if (str.contains("./segmentino.dylib:")) {
-            // qDebug() << "testVamp:" << str;
             foundSegmentino = true;
         }
     }

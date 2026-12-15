@@ -373,56 +373,45 @@ struct MainWindow::SongTableLoadContext {
 
 void MainWindow::loadMusicList(QList<QString> *aPathStack, QString typeFilter, bool forceFilter, bool reloadPaletteSlots, bool suppressSelectionChange)
 {
-    // qDebug() << "loadMusicList: " << typeFilter << forceFilter << reloadPaletteSlots;
 
     // if (aPathStack != nullptr) {
     //     int size0 = aPathStack->size();
-    //     qDebug() << "aPathStack.size" << size0;
     //     if (size0 > 0) {
     //             // qDebug() << "aPathStack[0]" << pathStack[0];
     //     }
     // } else {
-    //     qDebug() << "aPathStack == nullptr";
     // }
 
     // if (currentlyShowingPathStack != nullptr) {
     //     int sizeA = currentlyShowingPathStack->size();
-    //     qDebug() << "currentlyShowingPathStack.size" << sizeA;
     //     if (sizeA > 0) {
     //             // qDebug() << "pathStack[0]" << pathStack[0];
     //     }
     // } else {
-    //     qDebug() << "currentlyShowingPathStack == nullptr";
     // }
 
     // if (pathStack != nullptr) {
     //     int size1 = pathStack->size();
-    //     qDebug() << "pathStack.size" << size1;
     //     if (size1 > 0) {
     //             // qDebug() << "pathStack[0]" << pathStack[0];
     //     }
     // } else {
-    //     qDebug() << "pathStack == nullptr";
     // }
 
     // if (pathStackPlaylists != nullptr) {
     //     int size2 = pathStackPlaylists->size();
-    //     qDebug() << "pathStackPlaylists.size" << size2;
     //     if (size2 > 0) {
     //             // qDebug() << "pathStackPlaylists[0]" << pathStackPlaylists[0];
     //     }
     // } else {
-    //     qDebug() << "pathStackPlaylists == nullptr";
     // }
 
     // if (pathStackApplePlaylists != nullptr) {
     //     int size3 = pathStackApplePlaylists->size();
-    //     qDebug() << "pathStackApplePlaylists.size" << size3;
     //     if (size3 > 0) {
     //             // qDebug() << "pathStackApplePlaylists[0]" << pathStackApplePlaylists[0];
     //     }
     // } else {
-    //     qDebug() << "pathStackApplePlaylists == nullptr";
     // }
 
     // if ((currentlyShowingPathStack != nullptr) && (aPathStack == currentlyShowingPathStack)) {
@@ -435,7 +424,6 @@ void MainWindow::loadMusicList(QList<QString> *aPathStack, QString typeFilter, b
 
     // if we get here, for sure we are refreshing the contents of the songTable --------
 
-    // qDebug() << "***** loadMusicList()";
     PerfTimer t("loadMusicList", __LINE__);
     t.start(__LINE__);
 
@@ -458,13 +446,11 @@ void MainWindow::loadMusicList(QList<QString> *aPathStack, QString typeFilter, b
     ctx.showingAppleMusic = (aPathStack == pathStackNewApplePlaylists);
 
     bool takeAll = (typeFilter == "") || (typeFilter == "Tracks") || (typeFilter == "Playlists") || (typeFilter == "Apple Music"); // NOTE: lack of final slash, means this is top level request
-    // qDebug() << "loadMusicList filtering:" << typeFilter << takeAll;
 
     // first, filter down to just those string that are the type we are looking for -------
     QStringList justMyType = pathStackEntriesOfType(*aPathStack, typeFilter, takeAll);
     t.elapsed(__LINE__);
 
-    // qDebug() << "justMyType.size() = " << justMyType.size();
 
     // second, make sure that only audio files are left  -------
     // iterate over every item in the pathStack, and stick songs into the songTable
@@ -487,7 +473,6 @@ void MainWindow::loadMusicList(QList<QString> *aPathStack, QString typeFilter, b
     }
     t.elapsed(__LINE__);
 
-    // qDebug() << "justMusic.size() = " << justMusic.size();
 
     ui->songTable->setRowCount(justMusic.length()); // make all the rows at once for speed
 
@@ -523,7 +508,6 @@ void MainWindow::loadMusicList(QList<QString> *aPathStack, QString typeFilter, b
 
     int i = 0;
     for (const auto &s : justMusic) {
-        // qDebug() << "s:" << s;
         if (fillSongTableRow(i, s, ctx)) {
             i++;
         }
@@ -540,7 +524,6 @@ void MainWindow::loadMusicList(QList<QString> *aPathStack, QString typeFilter, b
     if (!suppressSelectionChange) {
         selectFirstSongTableRowAfterReload();
     } else {
-        // qDebug() << "SELECTION/FOCUS CHANGE SUPPRESSED";
     }
 
     t.elapsed(__LINE__);
@@ -608,14 +591,11 @@ QStringList MainWindow::pathStackEntriesOfType(const QList<QString> &aPathStack,
     QString typeFilterNarrow3 = typeFilter + "$!$"; // special delimiter for Apple playlists
 
     for (auto const &item : aPathStack) {
-        // qDebug() << "ITEM:" << item;
-        if (takeAll
-                || item.startsWith(typeFilterNarrow) // Tracks
-                || item.startsWith(typeFilterNarrow2) // SquareDesk playlists (e.g. "Jokers/2024/Jokers_2024.01.23")
-                || item.startsWith(typeFilterNarrow3) // Apple playlists
-                || (typeFilter.endsWith("/") && item.startsWith(typeFilterNarrow2b))  // SquareDesk non-leaf playlists (e.g. "Jokers/2024")
-            ) {
-            // qDebug() << "TAKEN:" << item;
+        if (takeAll || item.startsWith(typeFilterNarrow) // Tracks
+            || item.startsWith(typeFilterNarrow2) // SquareDesk playlists (e.g. "Jokers/2024/Jokers_2024.01.23")
+            || item.startsWith(typeFilterNarrow3) // Apple playlists
+            || (typeFilter.endsWith("/") && item.startsWith(typeFilterNarrow2b)) // SquareDesk non-leaf playlists (e.g. "Jokers/2024")
+        ) {
             justMyType.append(item);
         }
     }
@@ -674,7 +654,6 @@ bool MainWindow::fillSongTableRow(int i, const QString &s, SongTableLoadContext 
         typeFromPath = ""; // song lives directly in the music root dir, so it has no type
     }
 
-    // qDebug() << "origPath: " << origPath;
     // double check that type is non-music type (see Issue #298)
     if (type == "reference" || type == "soundfx" || type == "sd") {
         return false;
@@ -802,9 +781,8 @@ bool MainWindow::fillSongTableRow(int i, const QString &s, SongTableLoadContext 
     // keep the path around, for loading in when we double click on it
     ui->songTable->item(i, kPathCol)->setData(Qt::UserRole, QVariant(origPath)); // path set on cell in col 0
 
-//        if (i < 10) {
-//            qDebug() << type << label << labelnum << title << shortTitle; // << titlePlusTags;
-//        }
+    //        if (i < 10) {
+    //        }
 
     return true;
 }
@@ -842,7 +820,7 @@ void MainWindow::applyPlaylistEntryTypeAndTitle(const QString &origPath, bool sh
         QStringList sl11 = type.split("%!%");
         QString pitchTempo = sl11[1];
         QStringList sl12 = pitchTempo.split(",");
-        QString pitchOverride = sl12[0]; // TODO: implement this!
+        QString pitchOverride = sl12[0]; // TODO(#38): implement this!
         QString tempoOverride = sl12[1]; // not "" if there is an override because playlist
         // label = "Playlist";
         // title = lineNumber + " - " + title; // use the default SquareDesk name (from the FullPathname), but prepend the line number and a dash
@@ -900,7 +878,6 @@ QColor MainWindow::songTableTextColor(const QString &typeFromPath, const QString
     QColor textCol;
 
     // User preferences for colors
-    // qDebug() << "origPath/typeFromPath:" << typeFromPath << origPath;
     QString cType = typeFromPath.toLower();  // type for Color purposes
     if (cType.right(1)=="*") {
         cType.chop(1);  // remove the "*" for the purposes of coloring
@@ -961,10 +938,8 @@ void MainWindow::addAuditionButtonToSongTableRow(int i, const QString &origPath,
             [this]() {
                 auditionSingleShotTimer.stop();
                 auditionInProgress = true;
-                // qDebug() << "setting auditionInProgress to true";
 
                 QString origPath = ((auditionButton *)(sender()))->origPath;
-                // qDebug() << "AUDITION PATH:" << origPath;
 
                 auditionStart(origPath);
             });
@@ -974,12 +949,10 @@ void MainWindow::addAuditionButtonToSongTableRow(int i, const QString &origPath,
                 // QModelIndexList list = this->ui->songTable->selectionModel()->selectedRows();
                 // int row = list.at(0).row();
                 // QString origPath = this->ui->songTable->item(row,kPathCol)->data(Qt::UserRole).toString();
-                // qDebug() << "QPushButton released, row:" << row << origPath;
                 this->auditionPlayer.stop();
                 this->ui->songTable->setFocus(); // just released a button, so set focus back to the songTable
 
                 auditionSingleShotTimer.start(1000);
-                // qDebug() << "KLUDGE: setting auditionInProgress to false 1000 ms in the future";
                 //  While this is kludgey, I'm not sure that there's an alternative.  If you press an audition button,
                 //  and move off the button (with Left Mouse Button still down), it will initiate a drag and drop, which
                 //  we do not want.  This timer gives you one second to let the left button up, before a drag and drop is inferred.
@@ -1150,8 +1123,7 @@ void MainWindow::setSongTablePlayHistoryCells(int i, const QString &origPath, co
     QTableWidgetItem *twi4 = new TableNumberItem(ageAsIntString); // TableNumberItem so it's numerically sortable
     twi4->setForeground(textBrush);
     twi4->setTextAlignment(Qt::AlignCenter);
-    twi4->setFlags(twi4->flags() & ~Qt::ItemIsEditable);      // not editable
-    // qDebug() << "TITLE/AGE:" << title << ageString << ageAsIntString;
+    twi4->setFlags(twi4->flags() & ~Qt::ItemIsEditable); // not editable
     ui->songTable->setItem(i, kAgeCol, twi4);
 
     // RECENT FIELD (must come after AGE field, because it uses age to determine recent string) -----
@@ -1185,8 +1157,8 @@ void MainWindow::setSongTablePitchTempoCells(int i, const SongSetting &settings,
     if (settings.isSetTempo()) { tempo = settings.getTempo(); }
     if (settings.isSetTempoIsPercent()) { loadedTempoIsPercent = settings.getTempoIsPercent(); }
     QString tempoStr = QString("%1").arg(tempo);
-    if (loadedTempoIsPercent) tempoStr += "%";
-    //        qDebug() << "loadMusicList() is setting the kTempoCol to: " << tempoStr;
+    if (loadedTempoIsPercent)
+        tempoStr += "%";
 
     QTableWidgetItem *twi6 = new QTableWidgetItem(QString("%1").arg(tempoStr));
     twi6->setForeground(textBrush);
@@ -1215,25 +1187,19 @@ void MainWindow::sizeAndSortSongTableAfterReload()
     // performance -----
     // these must be in "backwards" order to get the right order, which
     //   is that Type is primary, Title is secondary, Label is tertiary
-    // qDebug() << "loadMusicList::sortItems";
 
     // NOTE: here is where we set the sort order
 
     QString desiredSortOrder = prefsManager.GetcurrentSortOrder();
-    // qDebug() << "loadMusicList desiredSortOrder: " << desiredSortOrder;
     if (desiredSortOrder == "") {
         // it hasn't been set yet!
         // ui->songTable->sortItems(kLabelCol);  // sort last by label/label #
         // ui->songTable->sortItems(kTitleCol);  // sort second by title in alphabetical order
         // ui->songTable->sortItems(kTypeCol);   // sort first by type (singing vs patter)
-        // qDebug() << "setting to default sort order!";
         sortByDefaultSortOrder();  // this will be persisted...
     } else {
-        // qDebug() << "setting to new sort order!" << desiredSortOrder;
         ui->songTable->setOrderFromString(desiredSortOrder);
     }
-
-    // qDebug() << "loadMusicList::DONE with sortItems";
 }
 
 // loadMusicList(): select the first row and put the focus back where it was.
@@ -1244,28 +1210,27 @@ void MainWindow::selectFirstSongTableRowAfterReload()
     // Title, not Type: QTableView::scrollTo() does nothing at all for a cell in a hidden column, and
     //   Type can be hidden now; Title never can be (issue #1776).
 
-// // PERFORMANCE TESTING --------
-// QFile file("/Users/mpogue/pathStack.txt");
-// if (file.open(QIODevice::WriteOnly | QIODevice::Text)) {
-//     QTextStream out(&file);
-//     for (const QString &str : *pathStack) {
-//         out << str << "\n";
-//     }
-//     file.close();
-// } else {
-//     // Handle file opening error
-//     qDebug() << "Error opening file for pathStack:" << file.errorString();
-// }
+    // // PERFORMANCE TESTING --------
+    // QFile file("/Users/mpogue/pathStack.txt");
+    // if (file.open(QIODevice::WriteOnly | QIODevice::Text)) {
+    //     QTextStream out(&file);
+    //     for (const QString &str : *pathStack) {
+    //         out << str << "\n";
+    //     }
+    //     file.close();
+    // } else {
+    //     // Handle file opening error
+    // }
 
-// QString msg1 = QString::number(ui->songTable->rowCount()) + QString(" audio files found");
-// QString msg1 = QString("Songs found: %1 SquareDesk + %2 Apple Music, pathStack: %3")
-//         .arg(QString::number(totalNumberOfSquareDeskSongs))
-//         .arg(QString::number(totalNumberOfAppleSongs))
-//         .arg(pathStack->size());
-// QString msg1 = QString("Songs found: %1 SquareDesk + %2 Apple Music")
-//         .arg(QString::number(totalNumberOfSquareDeskSongs))
-//         .arg(QString::number(totalNumberOfAppleSongs));
-// ui->statusBar->showMessage(msg1);
+    // QString msg1 = QString::number(ui->songTable->rowCount()) + QString(" audio files found");
+    // QString msg1 = QString("Songs found: %1 SquareDesk + %2 Apple Music, pathStack: %3")
+    //         .arg(QString::number(totalNumberOfSquareDeskSongs))
+    //         .arg(QString::number(totalNumberOfAppleSongs))
+    //         .arg(pathStack->size());
+    // QString msg1 = QString("Songs found: %1 SquareDesk + %2 Apple Music")
+    //         .arg(QString::number(totalNumberOfSquareDeskSongs))
+    //         .arg(QString::number(totalNumberOfAppleSongs));
+    // ui->statusBar->showMessage(msg1);
 
     // do this only if we WANT the selection and focus to go to the search or songTable
     //   when reloading songTable + filter because of a playlist change, do NOT change focus or selection
@@ -1277,7 +1242,6 @@ void MainWindow::selectFirstSongTableRowAfterReload()
     ui->songTable->setSelectionMode(QAbstractItemView::ExtendedSelection);
     bool searchHasFocus = ui->search->hasFocus();
     bool songTableHasFocus = ui->songTable->hasFocus();
-    // qDebug() << "yeah, I don't want to go to row 0 here";
     // ui->songTable->selectRow(0);
     if (searchHasFocus) {
         ui->search->setFocus();
@@ -1294,13 +1258,10 @@ void MainWindow::reloadTracksPaletteSlots()
 {
     // now, if we just loaded the musicList, we have to check the palette slots, to see if they need to
     //  be reloaded, too.  This normally happens just when the fileWatcher is triggered.
-    // qDebug() << "reloading the palette slots too";
     for (int i = 0; i < 3; i++) {
-//        qDebug() << "TRACKS? " << relPathInSlot[i];
         if (relPathInSlot[i].startsWith("/tracks")) {
             QString playlistFilePath = musicRootPath + relPathInSlot[i] + ".csv";
             playlistFilePath.replace("/tracks/", "/Tracks/"); // FIX: someday I'll make this one capitalization
-//            qDebug() << "NEED TO RELOAD THIS SLOT BECAUSE TRACKS" << i << playlistFilePath;
             int songCount;
             loadPlaylistFromFileToPaletteSlot(playlistFilePath, i, songCount);
         }

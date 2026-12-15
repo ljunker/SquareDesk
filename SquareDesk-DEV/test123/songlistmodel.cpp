@@ -62,37 +62,6 @@ QVariant SongListModel::data(const QModelIndex &index, int role) const
 {
     Q_UNUSED(role)
     Q_UNUSED(index)
-//    auto & songRow(songRows[index.row()]);
-#if 0
-    switch (index.column())
-    {
-    case kNumberCol :
-        int playlist_position = (static_cast<SongSetting*>(index.data()))->playlist_position;
-        return QVariant( playlist_position < 0 ? QString("") : QString("%1").arg(playlist_position, 3) );
-        
-    case kTypeCol :
-        return ...;
-        
-    case kLabelCol :
-        return ...;
-        
-    case kTitleCol :
-        return ...;
-        
-    case kRecentCol :
-        return ...;
-        
-    case kAgeCol   :
-        return ;
-        
-    case kPitchCol :
-        return ...;
-        
-    case kTempoCol :
-        return ...;
-        
-    }
-#endif
     return QVariant("<unknown row>");
 }
 

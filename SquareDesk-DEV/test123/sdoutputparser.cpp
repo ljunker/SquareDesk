@@ -41,29 +41,26 @@ void SDOutputParser::reset()
     m_wasNotDrawingPicture = true;
     m_hasSubsidiaryCallContinuation = false;
     m_lastLineWasResolve = false;
+    m_resolveLines.clear();
     m_outputtingAvailableCalls = false;
     m_formation.clear();
 }
 
 QString SDOutputParser::abbreviateResolve(QString str)
 {
-    // Cleanup/shorten resolve line, so it doesn't expand the whole UI section
-    // TODO: This can be generalized.
-
-    if (str == "promenade  (1/8 promenade, or couples 1/2 circulate, bend") {
-        str = "promenade or COUPLES 1/2 circ, BTL, HOME";
-    } else if (str == "reverse promenade  (7/8 promenade, or couples circulate") {
-        str = "rev promenade or COUPLES circ 3-1/2, BTL, HOME";
-    } else if (str == "reverse promenade  (1/8 promenade, or couples 1/2") {
-        str = "rev promenade or COUPLES 1/2 circ, BTL, HOME";
-    } else if (str == "promenade  (7/8 promenade, or couples circulate 3-1/2, bend") {
-        str = "promenade or COUPLES circ 3-1/2, BTL, HOME";
-    }
+    // Cleanup/shorten resolve line, so it doesn't expand the whole UI section.
+    //   SD's promenade getouts name two ways home; keep the couples circulate one, e.g.
+    //   "reverse promenade  (1/8 promenade, or couples 1/2 circulate, bend the line, you're home)"
+    //   -> "rev promenade or couples 1/2 circulate, bend the line, you're home"
+    static const QRegularExpression promenadeOrCouples(
+        "^(reverse )?promenade\\s+\\(.* promenade, or (couples .*, bend the line, you're home)\\)$");
+    str.replace(promenadeOrCouples, "\\1promenade or \\2");
+    str.replace("reverse promenade", "rev promenade");
 
     str.replace("right and left grand", "RLG");
     str.replace("left allemande", "AL");
-    str.replace("promenade", "prom");
     str.replace("swing and promenade", "SwProm");
+    str.replace("promenade", "prom");
     str.replace("couples", "COUPLES");
     str.replace("circulate", "circ");
     str.replace("bend the line", "BTL");
@@ -99,14 +96,25 @@ void SDOutputParser::addLine(QString str, bool drawing_picture)
         }
         if (m_lastLineWasResolve)
         {
-            // TODO: The current algorithm only captures the first of multiple resolve lines.  This could be fixed.
-            str = abbreviateResolve(str);
-            emit resolveTextChanged(str);
-            m_lastLineWasResolve = false;
+            // SD wraps a long resolve at about 60 characters, e.g.
+            //     promenade  (1/8 promenade, or couples 1/2 circulate, bend
+            //     the line, you're home)
+            //   so collect lines until the parentheses are closed (issue #17).  The label shows
+            //   what we have so far, so an unfinished resolve is still visible.
+            m_resolveLines.append(str);
+            QString resolve = m_resolveLines.join(' ');
+            emit resolveTextChanged(abbreviateResolve(resolve));
+            if (resolve.count('(') <= resolve.count(')') || m_resolveLines.size() >= kMaxResolveLines) {
+                m_lastLineWasResolve = false;
+                m_resolveLines.clear();
+            }
+            emit outputLine(str);
+            return;
         }
         if (str.startsWith("resolve is:"))
         {
             m_lastLineWasResolve = true;
+            m_resolveLines.clear();
         }
     } else
     {

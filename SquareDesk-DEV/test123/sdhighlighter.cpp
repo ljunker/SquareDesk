@@ -78,14 +78,13 @@ void Highlighter::highlightBlock(const QString &text)
 {
     for (const auto &rule : std::as_const(highlightingRules)) {
         QRegularExpression expression(rule.pattern);
-//        int index = expression.indexIn(text);
-//        while (index >= 0) {
-//            int length = expression.matchedLength();
-//            setFormat(index, length, rule.format);
-//            index = expression.indexIn(text, index + length);
-//        }
+        //        int index = expression.indexIn(text);
+        //        while (index >= 0) {
+        //            int length = expression.matchedLength();
+        //            setFormat(index, length, rule.format);
+        //            index = expression.indexIn(text, index + length);
+        //        }
         // Reference: https://stackoverflow.com/questions/22489723/qt-c-qregularexpression-multiple-matches
-//        qDebug() << "highlightBlock START: " << text;
         QRegularExpressionMatchIterator i = expression.globalMatch(text);
         while (i.hasNext()) {
             QRegularExpressionMatch match = i.next();
@@ -93,7 +92,5 @@ void Highlighter::highlightBlock(const QString &text)
                 setFormat(match.capturedStart(0), match.capturedLength(0), rule.format);
             }
         }
-//        qDebug() << "highlightBlock END: " << text;
-
     }
 }

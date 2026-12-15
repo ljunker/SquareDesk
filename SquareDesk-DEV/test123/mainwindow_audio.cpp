@@ -96,7 +96,6 @@ int audiodec_load(mp3dec_t *mp3d, const char *file_name, mp3dec_file_info_t *inf
             desiredFormat.setSampleRate(sampleRate);
             desiredFormat.setChannelCount(channels);
             
-            // qDebug() << "Audio format detected: " << sampleRate << "Hz, " << channels << "channels";
         }
         
         // Convert buffer data to float format if needed
@@ -227,8 +226,7 @@ int audiodec_load(mp3dec_t *mp3d, const char *file_name, mp3dec_file_info_t *inf
     info->hz = sampleRate;
     info->layer = layer;
     info->avg_bitrate_kbps = avgBitrate; // QAudioDecoder doesn't provide bitrate info easily
-    
-    // qDebug() << "audiodec_load success: " << sampleCount << "samples, " << channels << "ch, " << sampleRate << "Hz";
-    
+
+
     return 0; // Success
 }

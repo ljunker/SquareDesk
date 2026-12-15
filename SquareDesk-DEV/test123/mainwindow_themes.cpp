@@ -38,7 +38,6 @@
 void MainWindow::themesFileModified()
 {
     // Q_UNUSED(s)
-    // qDebug() << "***** FILEWATCHER: Themes.qss has been modified...";
 
     qApp->setStyleSheet("");  // reset it to NOTHING before setting it again
 
@@ -48,7 +47,6 @@ void MainWindow::themesFileModified()
     lightModeStyleSheet.open(QIODevice::ReadOnly);
     QString lightStyle( lightModeStyleSheet.readAll() );
     qApp->setStyleSheet(lightStyle);
-    // qDebug() << "DONE.";
 }
 
 // helper function for BOOLEAN properties ------------
@@ -68,7 +66,6 @@ void MainWindow::setProp(QWidget *theWidget, const char *thePropertyName, QStrin
 void MainWindow::svgClockStateChanged(QString newStateName) {
     if (newStateName != currentAnalogClockState) {
         currentAnalogClockState = newStateName;
-        // qDebug() << "*** svgClockStateChanged to something new:" << newStateName;
         setProp(ui->warningLabel,     "state", newStateName);
         setProp(ui->warningLabelCuesheet, "state", newStateName);
         setProp(ui->warningLabelSD, "state", newStateName);
@@ -98,14 +95,13 @@ void MainWindow::svgClockStateChanged(QString newStateName) {
 //     }
 // }
 
-void MainWindow::themeTriggered(QAction * action) {
-    // qDebug() << "***** themeTriggered()" << action << action->isChecked() << action->text();
+void MainWindow::themeTriggered(QAction *action)
+{
     action->setChecked(true);  // check this one (the new one)
 
     QApplication::setOverrideCursor(Qt::WaitCursor); // tell user this will be a while...
 
     prefsManager.SetactiveTheme(action->text()); // currently just {Light, Dark}
-    // qDebug() << "activeTheme now set to: " << prefsManager.GetactiveTheme();
 
     setDynamicPropertyOnAllWidgets("theme", action->text()); // use this info in the QSS
     ui->seekBar->updateBgPixmap((float*)1, 1);           // update the cached bg pixmap, too

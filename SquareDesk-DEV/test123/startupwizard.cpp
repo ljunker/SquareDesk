@@ -53,35 +53,30 @@ void StartupWizard::accept()
 {
     // make the top level Music Directory
     QString outputDir = field("outputDir").toString();
-//    qDebug() << "Making " << outputDir;
     QDir dir(outputDir);
     if (!dir.exists()) {
         dir.mkpath(".");
     }
 
     QString patterDirName = outputDir + "/" + field("patterDirName").toString();
-//    qDebug() << "Making " << patterDirName;
     QDir dir2(patterDirName);
     if (!dir2.exists()) {
         dir2.mkpath(".");
     }
 
     QString singingCallsDirName = outputDir + "/" + field("singingCallsDirName").toString();
-//    qDebug() << "Making " << singingCallsDirName;
     QDir dir3(singingCallsDirName);
     if (!dir3.exists()) {
         dir3.mkpath(".");
     }
 
     QString vocalsDirName = outputDir + "/" + field("vocalsDirName").toString();
-//    qDebug() << "Making " << vocalsDirName;
     QDir dir4(vocalsDirName);
     if (!dir4.exists()) {
         dir4.mkpath(".");
     }
 
     QString extrasDirName = outputDir + "/" + field("extrasDirName").toString();
-//    qDebug() << "Making " << extrasDirName;
     QDir dir5(extrasDirName);
     if (!dir5.exists()) {
         dir5.mkpath(".");
@@ -89,7 +84,6 @@ void StartupWizard::accept()
 
     // always make this directory for soundfx
     QString sfxDirName = outputDir + "/soundfx";
-//    qDebug() << "Making " << sdDirName;
     QDir dir5b(sfxDirName);
     if (!dir5b.exists()) {
         dir5b.mkpath(".");
@@ -97,7 +91,6 @@ void StartupWizard::accept()
 
     // always make this directory for sd
     QString sdDirName = outputDir + "/sd";
-//    qDebug() << "Making " << sdDirName;
     QDir dir6(sdDirName);
     if (!dir6.exists()) {
         dir6.mkpath(".");
@@ -105,7 +98,6 @@ void StartupWizard::accept()
 
     // always make this directory for playlists
     QString playlistsDirName = outputDir + "/playlists";
-//    qDebug() << "Making " << playlistsDirName;
     QDir dir7(playlistsDirName);
     if (!dir7.exists()) {
         dir7.mkpath(".");
@@ -113,7 +105,6 @@ void StartupWizard::accept()
 
     // always make this directory for lyrics
     QString lyricsDirName = outputDir + "/lyrics";
-//    qDebug() << "Making " << playlistsDirName;
     QDir dir75(lyricsDirName);
     if (!dir75.exists()) {
         dir75.mkpath(".");
@@ -121,14 +112,13 @@ void StartupWizard::accept()
 
     // always make this directory for internal housekeeping files
     QString squaredeskDirName = outputDir + "/.squaredesk";
-//    qDebug() << "Making " << squaredeskDirName;
     QDir dir8(squaredeskDirName);
     if (!dir8.exists()) {
         dir8.mkpath(".");
     }
 
-    // TODO: factor that stuff into a single function...
-    // TODO: progress bar
+    // TODO(#41): factor that stuff into a single function...
+    // TODO(#41): progress bar
 
     // copy files (it's OK if there are zero files to copy from a certain fromDir) -------------
     if (field("patterDoCopy").toBool()) {
@@ -253,8 +243,7 @@ int countMP3FilesInDir(QDir rootDir) {
     int count = 0;
     while(it.hasNext()) {
         QString s1 = it.next();
-        if (s1.right(4)==".mp3") {
-//            qDebug() << "S1:" << s1;
+        if (s1.right(4) == ".mp3") {
             count++;
         }
     }
@@ -266,8 +255,7 @@ void copyMP3FilesFromTo(QDir fromDir, QDir toDir) {
     while(it.hasNext()) {
         QString fromFilename = it.next();
         QFileInfo fromFile(fromFilename);
-        if (fromFilename.right(4)==".mp3") {
-//            qDebug() << "copying from" << fromFilename << " to " << toDir.absolutePath() + "/" + fromFile.fileName();
+        if (fromFilename.right(4) == ".mp3") {
             QFile::copy(fromFilename, toDir.absolutePath() + "/" + fromFile.fileName());
         }
     }
@@ -339,11 +327,8 @@ CopyFilesPage::CopyFilesPage(QWidget *parent)
         if (!dir.isNull()) {
             patterLineEdit->setText(dir);
             int count = countMP3FilesInDir(QDir(patterLineEdit->text()));
-//            qDebug() << "COUNT:" << count;
             patterCheckBox->setText("Copy " + QString::number(count) + " files to '" + field("patterDirName").toString() + "' from:");
             patterCheckBox->setChecked(true);
-
-//            qDebug() << "field:" << field("patterFrom").toString();  // DEBUG
         }
     }
     );
@@ -360,7 +345,6 @@ CopyFilesPage::CopyFilesPage(QWidget *parent)
         if (!dir.isNull()) {
             singingCallLineEdit->setText(dir);
             int count = countMP3FilesInDir(QDir(singingCallLineEdit->text()));
-//            qDebug() << "COUNT:" << count;
             singingCallCheckBox->setText("Copy " + QString::number(count) + " files to '" + field("singingCallsDirName").toString() + "' from: ");
             singingCallCheckBox->setChecked(true);
         }
@@ -379,7 +363,6 @@ CopyFilesPage::CopyFilesPage(QWidget *parent)
         if (!dir.isNull()) {
             vocalsLineEdit->setText(dir);
             int count = countMP3FilesInDir(QDir(vocalsLineEdit->text()));
-//            qDebug() << "COUNT:" << count;
             vocalsCheckBox->setText("Copy " + QString::number(count) + " files to '" + field("vocalsDirName").toString() + "' from: ");
             vocalsCheckBox->setChecked(true);
         }
@@ -398,7 +381,6 @@ CopyFilesPage::CopyFilesPage(QWidget *parent)
         if (!dir.isNull()) {
             extrasLineEdit->setText(dir);
             int count = countMP3FilesInDir(QDir(extrasLineEdit->text()));
-//            qDebug() << "COUNT:" << count;
             extrasCheckBox->setText("Copy " + QString::number(count) + " files to '" + field("extrasDirName").toString() + "' from: ");
             extrasCheckBox->setChecked(true);
         }

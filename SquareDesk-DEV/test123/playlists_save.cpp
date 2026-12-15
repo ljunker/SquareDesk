@@ -115,14 +115,12 @@ void MainWindow::saveSlotAsPlaylist(int whichSlot)  // slots 0 - 2
     }
 
     QString fullFilePath = PlaylistFileName;
-    // qDebug() << "fullFilePath Save Playlist As: " << fullFilePath;
 
     // // not null, so save it in Settings (File Dialog will open in same dir next time)
     // QFileInfo fInfo(PlaylistFileName);
     // prefsManager.Setdefault_playlist_dir(fInfo.absolutePath());
 
-    QString playlistShortName = PlaylistFileName.replace(musicRootPath,"").split('/').last().replace(CSV_FILE_EXTENSION,""); // PlaylistFileName is now altered
-//    qDebug() << "playlistShortName: " << playlistShortName;
+    QString playlistShortName = PlaylistFileName.replace(musicRootPath, "").split('/').last().replace(CSV_FILE_EXTENSION, ""); // PlaylistFileName is now altered
 
     // ACTUAL SAVE TO FILE ============
     filewatcherShouldIgnoreOneFileSave = true;  // I don't know why we have to do this, but rootDir is being watched, which causes this to be needed.
@@ -145,8 +143,7 @@ void MainWindow::saveSlotAsPlaylist(int whichSlot)  // slots 0 - 2
 
         // and update the QString array (for later use)
         QString rel = fullFilePath;
-        relPathInSlot[whichSlot] = rel.replace(musicRootPath + PLAYLISTS_PATH_PREFIX, "").replace(CSV_FILE_EXTENSION,""); // relative to musicDir/playlists
-        // qDebug() << "saveSlotsAsPlaylist, relPathInSlot set to: " << relPathInSlot[whichSlot];
+        relPathInSlot[whichSlot] = rel.replace(musicRootPath + PLAYLISTS_PATH_PREFIX, "").replace(CSV_FILE_EXTENSION, ""); // relative to musicDir/playlists
 
         // update the label with the partial path, e.g. "Jokers/2024/playlist_06.05"
         theLabel->setText(QString("<img src=\":/graphics/icons8-menu-64.png\" width=\"%1\" height=\"%2\">%3").arg(PLAYLIST_ICON_WIDTH).arg(PLAYLIST_ICON_HEIGHT).arg(relPathInSlot[whichSlot]));
@@ -294,7 +291,6 @@ void MainWindow::saveSlotNow(MyTableWidget *mtw) {
 
 void MainWindow::saveSlotNow(int whichSlot) {
 
-    // qDebug() << "saveSlotNow" << whichSlot;
 
     if (relPathInSlot[whichSlot] == "") {
         // it's an Untitled playlist (or an empty slot), so there's no playlist file of its own to save to.
@@ -309,17 +305,15 @@ void MainWindow::saveSlotNow(int whichSlot) {
     }
 
     QString PlaylistFileName = musicRootPath + PLAYLISTS_PATH_PREFIX + relPathInSlot[whichSlot] + CSV_FILE_EXTENSION;
-//    qDebug() << "Let's save this slot:" << whichSlot << ":" << PlaylistFileName;
 
-//    return; // TEST TEST TEST
+    //    return; // TEST TEST TEST
 
     // which tableWidget are we dealing with?
     auto [theTableWidget, theLabel] = getSlotWidgets(whichSlot);
     QString theTableLabelText = theLabel->text();
 
     QString playlistShortName = PlaylistFileName;
-    playlistShortName = playlistShortName.replace(musicRootPath,"").split('/').last().replace(CSV_FILE_EXTENSION,""); // PlaylistFileName is now altered
-//    qDebug() << "playlistShortName: " << playlistShortName;
+    playlistShortName = playlistShortName.replace(musicRootPath, "").split('/').last().replace(CSV_FILE_EXTENSION, ""); // PlaylistFileName is now altered
 
     // ACTUAL SAVE TO FILE ============
     filewatcherShouldIgnoreOneFileSave = true;  // I don't know why we have to do this, but rootDir is being watched, which causes this to be needed.
@@ -331,7 +325,6 @@ void MainWindow::saveSlotNow(int whichSlot) {
         return;
     }
 
-    // qDebug() << "***** Saving playlist: " << PlaylistFileName;
 
     if (file.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
         QTextStream stream(&file);
@@ -346,21 +339,16 @@ void MainWindow::saveSlotNow(int whichSlot) {
     // special case:  If a CSV playlist is in a Palette Slot, and also is visible as a playlist in the songTable,
     //   we need to reload the songTable when the Palette Slot is changed (10s after the last change).
 
-    // qDebug() << "saveSlotNow: currentTreePath = " << currentTreePath; // e.g. "Playlists/Jokers/2025/"
-    // qDebug() << "saveSlotNow: header title = " << theTableLabelText; // e.g. "<img src=\":/graphics/icons8-menu-64.png\" width=\"10\" height=\"9\">Jokers/2025/Test_2025.05.22"
 
     if (currentTreePath.startsWith("Playlists/")) {
         QString ctp = currentTreePath;
         ctp.replace(QRegularExpression("^Playlists/"), ""); // e.g. "Jokers/2025/" or "Jokers/2025/Test_2025.05.22"
         QString headerTitle = theTableLabelText.replace(QRegularExpression("^<img.*>"), "");
-        // qDebug() << "ctp and headerTitle:" << ctp << headerTitle;
         if (headerTitle.startsWith(ctp)) {
             // it's a playlist, and the title of the modified playlist would be visible in the songTable right now
-            // qDebug() << "***** NEED TO RELOAD THE SONG TABLE: ";
 
             // // before removal
             // for (const auto &item : *pathStackPlaylists) {
-            //     qDebug() << "before: " << item;
             // }
 
             // first we get rid of the old playlist items in pathStackPlaylists
@@ -371,7 +359,6 @@ void MainWindow::saveSlotNow(int whichSlot) {
 
             // then we stick in the new playlist
             // for (const auto &item : *pathStackPlaylists) {
-            //     qDebug() << "after 1: " << item;
             // }
 
             for (int i = 0; i < theTableWidget->rowCount(); i++) {
@@ -386,12 +373,10 @@ void MainWindow::saveSlotNow(int whichSlot) {
                 QString tempo = theTableWidget->item(i, COLUMN_TEMPO)->text();
 
                 QString newItem = headerTitle + "%!%" + pitch + "," + tempo + "," + itemNumber + "#!#" + path;
-                // qDebug() << "newItem:" << newItem;
                 pathStackPlaylists->append(newItem);
             }
 
             // for (const auto &item : *pathStackPlaylists) {
-            //     qDebug() << "after 2: " << item;
             // }
             // then finally we force a refresh of the songTable
             loadMusicList(pathStackPlaylists, currentTypeFilter, true, false, true);  // refresh and force same filter, and YES suppress focus/selection change
@@ -405,8 +390,7 @@ void MainWindow::playlistSlotWatcherTriggered() {
     for (int i = 0; i < 3; i++) {
         if (slotModified[i]) {
             saveSlotNow(i);
-            // qDebug() << "SAVING SLOT " << i << "which was modified";
-//            slotModified[i] = false; // redundant for testing  // THIS SHOULD NOT BE ACTIVE CODE UNDER NORMAL OPERATION
+            //            slotModified[i] = false; // redundant for testing  // THIS SHOULD NOT BE ACTIVE CODE UNDER NORMAL OPERATION
         }
     }
 
@@ -577,13 +561,11 @@ void MainWindow::printPlaylistFromSlot(int whichSlot)
 void MainWindow::paletteTitleLabelDoubleClicked(QMouseEvent * e)
 {
     Q_UNUSED(e)
-    // qDebug() << "SOME PALETTE TITLE FIELD HAS BEEN DOUBLE-CLICKED.";
 
     // Let's figure out which palette slot has a selected item. THAT is the double-clicked one.
     QTableWidget *playlistTables[3] = {ui->playlist1Table, ui->playlist2Table, ui->playlist3Table};
 
     for (int i = 0; i < 3; i++) {
-        // qDebug() << "LOOK AT SLOT:" << i;
         QTableWidget *theTable = playlistTables[i];
 
         QItemSelectionModel *selectionModel = theTable->selectionModel();
@@ -595,22 +577,19 @@ void MainWindow::paletteTitleLabelDoubleClicked(QMouseEvent * e)
             QModelIndex index = selected.at(0);
             row = index.row();
 
-            // qDebug() << "Table:" << i << ", Row:" << row << " DOUBLE CLICKED";
 
             QString path = theTable->item(row, COLUMN_PATH)->text();
-            // qDebug() << "Path: " << path;
 
             // pretend we clicked on the tempo label of that row, and let the existing functions do the work...
             handlePlaylistDoubleClick(theTable->item(row, COLUMN_TEMPO));
 
             break; // break out of the for loop, because we found what was clicked on
         } // else more than 1 row or no rows, just return -1
-
     }
 }
 
-void MainWindow::refreshAllPlaylists() {
-    // qDebug() << "Refreshing playlist views, because TAGS visibility changed.";
+void MainWindow::refreshAllPlaylists()
+{
     // bool tagsAreVisible = ui->actionViewTags->isChecked();
 
     QTableWidget *playlistTables[3] = {ui->playlist1Table, ui->playlist2Table, ui->playlist3Table};
@@ -620,7 +599,6 @@ void MainWindow::refreshAllPlaylists() {
     songSettings.loadSettingsForAllSongs(settingsCache);
 
     for (int i = 0; i < 3; i++) {
-        // qDebug() << "LOOK AT SLOT:" << i;
 
         // Tip numbers depend only on which rows are markers, so they're valid for every kind of
         //   slot, and they must be redone here because rows may have just moved (issue #1714)
@@ -649,7 +627,6 @@ void MainWindow::refreshAllPlaylists() {
                 relativePath.replace(musicRootPath, "");
 
                 PlaylistFileName = musicRootPath + PLAYLISTS_PATH_PREFIX + relPathInSlot[i] + CSV_FILE_EXTENSION;
-                // qDebug() << "refreshAllPlaylists: relativePath, PlaylistFileName:" << relativePath << PlaylistFileName;
 
                 // Determine if this row should be indented (issue #1547)
                 bool shouldIndent = shouldIndentPlaylistRow(theTable, j);

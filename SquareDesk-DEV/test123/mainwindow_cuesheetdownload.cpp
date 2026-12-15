@@ -53,13 +53,13 @@
 // -------------------------------------
 // LYRICS CUESHEET FETCHING
 
-void MainWindow::fetchListOfCuesheetsFromCloud() {
-//    qDebug() << "MainWindow::fetchListOfCuesheetsFromCloud() -- Download is STARTING...";
+void MainWindow::fetchListOfCuesheetsFromCloud()
+{
 
-    // TODO: only fetch if the time is newer than the one we got last time....
-    // TODO:    check Expires date.
+    // TODO(#37): only fetch if the time is newer than the one we got last time....
+    // TODO(#37):    check Expires date.
 
-//    QList<QString> cuesheets;
+    //    QList<QString> cuesheets;
 
     Downloader *d = new Downloader(this);
 
@@ -67,8 +67,6 @@ void MainWindow::fetchListOfCuesheetsFromCloud() {
     QUrl cuesheetListURL(QString(CURRENTSQVIEWCUESHEETSDIR));
     QString cuesheetListFilename = musicRootPath + "/.squaredesk/publishedCuesheets.html";
 
-//    qDebug() << "cuesheet URL to download:" << cuesheetListURL.toDisplayString();
-//    qDebug() << "             put it here:" << cuesheetListFilename;
 
     d->doDownload(cuesheetListURL, cuesheetListFilename);  // download URL and put it into cuesheetListFilename
 
@@ -92,21 +90,20 @@ void MainWindow::fetchListOfCuesheetsFromCloud() {
     progressTimer->start(1000);  // once per second to 33%
 }
 
-bool MainWindow::fuzzyMatchFilenameToCuesheetname(QString s1, QString s2) {
-//    qDebug() << "trying to match: " << s1 << "," << s2;
+bool MainWindow::fuzzyMatchFilenameToCuesheetname(QString s1, QString s2)
+{
 
-// **** EXACT MATCH OF COMPLETE BASENAME (just for testing)
-//    QFileInfo fi1(s1);
-//    QFileInfo fi2(s2);
+    // **** EXACT MATCH OF COMPLETE BASENAME (just for testing)
+    //    QFileInfo fi1(s1);
+    //    QFileInfo fi2(s2);
 
-//    bool match = fi1.completeBaseName() == fi2.completeBaseName();
-//    if (match) {
-//        qDebug() << "fuzzy match: " << s1 << "," << s2;
-//    }
+    //    bool match = fi1.completeBaseName() == fi2.completeBaseName();
+    //    if (match) {
+    //    }
 
-//    return(match);
+    //    return(match);
 
-// **** OUR FUZZY MATCHING (same as findPossibleCuesheets)
+    // **** OUR FUZZY MATCHING (same as findPossibleCuesheets)
 
     // SPLIT APART THE MUSIC FILENAME --------
     QFileInfo mp3FileInfo(s1);
@@ -147,7 +144,6 @@ bool MainWindow::fuzzyMatchFilenameToCuesheetname(QString s1, QString s2) {
 
     // NOW SCORE IT ----------------------------
     int score = 0;
-//    qDebug() << "label: " << label;
     if (completeBaseName.compare(mp3CompleteBaseName, Qt::CaseInsensitive) == 0         // exact match: entire filename
         || title.compare(mp3Title, Qt::CaseInsensitive) == 0                            // exact match: title (without label/labelNum)
         || (shortTitle.length() > 0                                                     // exact match: shortTitle
@@ -162,13 +158,11 @@ bool MainWindow::fuzzyMatchFilenameToCuesheetname(QString s1, QString s2) {
         )
     {
         // Minimum criteria (we will accept as a match, without looking at sorted words):
-//        qDebug() << "fuzzy match (meets minimum criteria): " << s1 << "," << s2;
         return(true);
     } else if ((score = compareSortedWordListsForRelevance(mp3Words, words)) > 0)
     {
         Q_UNUSED(score)
         // fuzzy match, using the sorted words in the titles
-//        qDebug() << "fuzzy match (meets sorted words criteria): " << s1 << "," << s2;
         return(true);
     }
 
@@ -181,14 +175,11 @@ void MainWindow::cuesheetListDownloadEnd() {
         return;
     }
 
-//    qDebug() << "MainWindow::cuesheetListDownloadEnd() -- Download is DONE";
 
-    qApp->processEvents();  // allow the progress bar to move
-//    qDebug() << "MainWindow::cuesheetListDownloadEnd() -- Making list of music files...";
+    qApp->processEvents(); // allow the progress bar to move
     QList<QString> musicFiles = getListOfMusicFiles();
 
-    qApp->processEvents();  // allow the progress bar to move
-//    qDebug() << "MainWindow::cuesheetListDownloadEnd() -- Making list of cuesheet files...";
+    qApp->processEvents(); // allow the progress bar to move
     QList<QString> cuesheetsInCloud = getListOfCuesheets();
 
     progressOffset = 33;
@@ -197,10 +188,7 @@ void MainWindow::cuesheetListDownloadEnd() {
 //    progressDialog->setLabelText("Matching your music with cuesheets...");
     progressTimer->stop();
 
-//    qDebug() << "MainWindow::cuesheetListDownloadEnd() -- Matching them up...";
 
-//    qDebug() << "***** Here's the list of musicFiles:" << musicFiles;
-//    qDebug() << "***** Here's the list of cuesheets:" << cuesheetsInCloud;
 
     double numCuesheets = cuesheetsInCloud.length();
     double numChecked = 0;
@@ -229,14 +217,12 @@ void MainWindow::cuesheetListDownloadEnd() {
         numChecked++;
 
         for (i = musicFiles.begin(); i != musicFiles.end(); ++i) {
-            // qDebug() << "cuesheetListDownloadEnd" << *i << *j;
             // *i and *j are basenames, but they still have .mp3 and .html on the end
             QFileInfo ii(*i);
             QFileInfo jj(*j);
             if (MP3FilenameVsCuesheetnameScore(ii.completeBaseName(), jj.completeBaseName()) > 0) {
                 // yes, let's download it, if we don't have it already.
                 maybeFilesToDownload.append(*j);
-                // qDebug() << "Will maybe download: " << *j << "matches: " << *i;
                 break;  // once we've decided to download this file, go on and look at the NEXT cuesheet
             }
         }
@@ -244,8 +230,6 @@ void MainWindow::cuesheetListDownloadEnd() {
 
     progressDialog->setValue(66);
 
-//    qDebug() << "MainWindow::cuesheetListDownloadEnd() -- Maybe downloading " << maybeFilesToDownload.length() << " files";
-//  qDebug() << "***** Maybe downloading " << maybeFilesToDownload.length() << " files.";
 
     double numDownloads = maybeFilesToDownload.length();
     double numDownloaded = 0;
@@ -269,7 +253,6 @@ void MainWindow::cuesheetListDownloadEnd() {
         downloadCuesheetFileIfNeeded(*k);
     }
 
-// qDebug() << "MainWindow::cuesheetListDownloadEnd() -- DONE.  All cuesheets we didn't have are downloaded.";
 
     progressDialog->setLabelText("Done.");
     progressDialog->setValue(100);  // kill the progress bar
@@ -288,7 +271,6 @@ void MainWindow::cuesheetListDownloadEnd() {
 
 void MainWindow::downloadCuesheetFileIfNeeded(QString cuesheetFilename) {
 
-    // qDebug() << "Maybe fetching: " << cuesheetFilename;
 //    cout << ".";
 
     QString musicDirPath = prefsManager.GetmusicPath();
@@ -346,7 +328,6 @@ void MainWindow::downloadCuesheetFileIfNeeded(QString cuesheetFilename) {
             qWarning() << "ERROR: couldn't write" << destFileName << ":" << saveFile.errorString();
         }
     } else {
-//        qDebug() << "     Not fetching it, because we already have it.";
     }
 }
 
@@ -376,16 +357,14 @@ QList<QString> MainWindow::getListOfCuesheets() {
 //            static QRegularExpression regex_cuesheetName("^<li><a href=\"(.*?)\">(.*)</a></li>$"); // don't be greedy!
             static QRegularExpression regex_cuesheetName("^.*<a href=\"(.*?)\">(.*)</a>.*$"); // don't be greedy!
             QRegularExpressionMatch match = regex_cuesheetName.match(line);
-            // qDebug() << "line: " << line;
             if (match.hasMatch())
             {
 //                QString cuesheetFilename(match.captured(2).trimmed());
                 // we do NOT want the elided filename ending in ".."
                 // AND we want to replace HTML-encoded spaces with real spaces
-                QString cuesheetFilename(match.captured(1).replace("%20"," ").trimmed());
-                // qDebug() << "****** Cloud has cuesheet: " << cuesheetFilename << " *****";
+QString cuesheetFilename(match.captured(1).replace("%20", " ").trimmed());
 
-                list.append(cuesheetFilename);
+list.append(cuesheetFilename);
 //                downloadCuesheetFileIfNeeded(cuesheetFilename, &musicFiles);
             }
         }
@@ -413,7 +392,6 @@ void MainWindow::makeProgress() {
         progressTotal += 0.5;
     } // else no progress for you.
 
-//    qDebug() << "making progress..." << progressOffset << "," << progressTotal;
 
     progressDialog->setValue(static_cast<int>(progressOffset + 33.0*(progressTotal/100.0)));
 #endif
@@ -421,7 +399,6 @@ void MainWindow::makeProgress() {
 
 void MainWindow::cancelProgress() {
 #if defined(Q_OS_MAC)
-//    qDebug() << "cancelling progress...";
     progressTimer->stop();
     progressTotal = 0;
     progressOffset = 0;

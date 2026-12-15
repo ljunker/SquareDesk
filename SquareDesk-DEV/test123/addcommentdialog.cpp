@@ -46,8 +46,8 @@ AddCommentDialog::~AddCommentDialog()
     delete ui;
 }
 
-void AddCommentDialog::populateFields(QString call) {
-//    qDebug() << "populateFields: " << call;
+void AddCommentDialog::populateFields(QString call)
+{
     ui->existingCall->setText(call + " (");
     ui->theComment->setPlaceholderText("type new comment here");
     ui->theComment->setFocus();
@@ -55,6 +55,5 @@ void AddCommentDialog::populateFields(QString call) {
 
 QString AddCommentDialog::getComment() {
     QString newComment = ui->theComment->text();
-//    qDebug() << "getComment(): " << newComment;
     return newComment;
 }

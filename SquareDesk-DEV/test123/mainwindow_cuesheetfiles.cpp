@@ -85,7 +85,6 @@ void MainWindow::betterFindPossibleCuesheets(const QString &MP3Filename, QString
 
         if (fileCategoryIsPatter && (type=="lyrics")) {
             // if it's a patter MP3, then do NOT match it against anything in the lyrics folder
-            // qDebug() << "NOT maching patter MP3 vs cuesheet in lyrics folder" << sl1[1];
             continue;
         }
 
@@ -103,10 +102,8 @@ void MainWindow::betterFindPossibleCuesheets(const QString &MP3Filename, QString
         }
     }
 
-    // qDebug() << "betterFindPossibleCuesheets:" << possibleRankings;
 
     // for (const auto &s : possibleRankings) {
-    //     qDebug() << s->score << s->name;
     // }
 
     std::sort(possibleRankings.begin(), possibleRankings.end(), CompareCuesheetWithRanking);
@@ -115,20 +112,16 @@ void MainWindow::betterFindPossibleCuesheets(const QString &MP3Filename, QString
     {
         CuesheetWithRanking *cswr = iterRanked.next();
         QFileInfo winner(cswr->filename);
-         // qDebug() << "betterFindPossibleCuesheets" << cswr->score << winner.completeBaseName();
         possibleCuesheets.append(cswr->filename);
         delete cswr;
     }
 
     // if the MP3 file contains lyrics in its ID3V2 section, add it to the list:
     QString mp3Lyrics = loadLyrics(MP3Filename);
-    // qDebug() << "betterFindPossibleCuesheets mp3Lyrics:" << mp3Lyrics;
     if (mp3Lyrics.length())
     {
         possibleCuesheets.append(MP3Filename);
     }
-
-    // qDebug() << "betterFindPossibleCuesheets:" << possibleCuesheets;
 }
 
 
@@ -143,7 +136,6 @@ void MainWindow::findPossibleCuesheets(const QString &MP3Filename, QStringList &
     QString fileCategory = filepath2SongCategoryName(MP3Filename); // get the CATEGORY name
     bool fileCategoryIsPatter = (fileCategory == "patter");
 
-    // qDebug() << "findPossibleCuesheets: fileTypeIsPatter = " << fileTypeIsPatter << ", fileTypeIsSinging = " << fileTypeIsSinging;
 
     t.elapsed(__LINE__);
 
@@ -199,11 +191,9 @@ void MainWindow::findPossibleCuesheets(const QString &MP3Filename, QStringList &
         //     patterTemplateCuesheets.append(filename);
         // } else
         if (filename.contains("lyrics.template")) {
-            // qDebug() << "found singing call template:" << filename;
             lyricsTemplateCuesheets.append(filename);
         } // else do nothing
 
-//        qDebug() << "possibleCuesheets(): " << fileTypeIsPatter << filename << filepath2SongType(filename) << type;
         if (fileCategoryIsPatter && (type=="lyrics")) {
             // if it's a patter MP3, then do NOT match it against anything in the lyrics folder
             continue;
@@ -233,25 +223,15 @@ void MainWindow::findPossibleCuesheets(const QString &MP3Filename, QStringList &
             labelnum_short.remove(0,1);
         }
 
-//        qDebug() << "Comparing: " << completeBaseName << " to " << mp3CompleteBaseName;
-//        qDebug() << "           " << type;
-//        qDebug() << "           " << title << " to " << mp3Title;
-//        qDebug() << "           " << shortTitle << " to " << mp3ShortTitle;
-//        qDebug() << "    label: " << label << " to " << mp3Label <<
-//            " and num " << labelnum << " to " << mp3Labelnum <<
-//            " short num " << labelnum_short << " to " << mp3Labelnum_short;
-//        qDebug() << "    title: " << mp3Title << " to " << QString(label + "-" + labelnum);
         int score = 0;
 
         // // DEBUG:
         // QString fn = filename;
         // fn.replace(musicRootPath, "");
 
-        // qDebug() << "*** working on: " << completeBaseName;
 
         // if (completeBaseName.contains("Want To Miss A Thing", Qt::CaseInsensitive) ||
         //     completeBaseName.contains("Want To Cry", Qt::CaseInsensitive)) {
-        //     qDebug() << "DREAM";
         // }
 
         // Minimum criteria:
@@ -268,15 +248,7 @@ void MainWindow::findPossibleCuesheets(const QString &MP3Filename, QStringList &
                 && mp3Title.compare(label + "-" + labelnum, Qt::CaseInsensitive) == 0)
             )
         {
-            score = extensionIndex
-                + (mp3CanonicalPath.compare(fi.canonicalPath(), Qt::CaseInsensitive) == 0 ? 10000 : 0)
-                + (mp3CompleteBaseName.compare(fi.completeBaseName(), Qt::CaseInsensitive) == 0 ? 3000 : 0)
-                + (title.compare(mp3Title, Qt::CaseInsensitive) == 0 ? 3000 : 0)
-                + (shortTitle.compare(mp3ShortTitle, Qt::CaseInsensitive) == 0 ? 50 : 0)
-                + (labelnum.compare(mp3Labelnum, Qt::CaseInsensitive) == 0 ? 10 : 0)
-                + (labelnum_short.compare(mp3Labelnum_short, Qt::CaseInsensitive) == 0 ? 7 : 0)
-                + (mp3Label.compare(mp3Label, Qt::CaseInsensitive) == 0 ? 5 : 0);
-            // qDebug() << "MIN CRITERIA: " << score << completeBaseName << fn;
+            score = extensionIndex + (mp3CanonicalPath.compare(fi.canonicalPath(), Qt::CaseInsensitive) == 0 ? 10000 : 0) + (mp3CompleteBaseName.compare(fi.completeBaseName(), Qt::CaseInsensitive) == 0 ? 3000 : 0) + (title.compare(mp3Title, Qt::CaseInsensitive) == 0 ? 3000 : 0) + (shortTitle.compare(mp3ShortTitle, Qt::CaseInsensitive) == 0 ? 50 : 0) + (labelnum.compare(mp3Labelnum, Qt::CaseInsensitive) == 0 ? 10 : 0) + (labelnum_short.compare(mp3Labelnum_short, Qt::CaseInsensitive) == 0 ? 7 : 0) + (mp3Label.compare(mp3Label, Qt::CaseInsensitive) == 0 ? 5 : 0);
             CuesheetWithRanking *cswr = new CuesheetWithRanking();
             cswr->filename = filename;
             cswr->name = completeBaseName;
@@ -290,7 +262,6 @@ void MainWindow::findPossibleCuesheets(const QString &MP3Filename, QStringList &
             cswr->name = completeBaseName;
             cswr->score = score;
 
-            // qDebug() << "RANKED:" << score << completeBaseName << fn;
             possibleRankings.append(cswr);
         }
     } /* end of looping through all files we know about */
@@ -303,7 +274,6 @@ void MainWindow::findPossibleCuesheets(const QString &MP3Filename, QStringList &
     while (iterRanked.hasNext())
     {
         CuesheetWithRanking *cswr = iterRanked.next();
-        // qDebug() << "findPossibleCuesheets" << cswr->score << cswr->filename;
         possibleCuesheets.append(cswr->filename);
         delete cswr;
     }
@@ -312,9 +282,7 @@ void MainWindow::findPossibleCuesheets(const QString &MP3Filename, QStringList &
     //  after all the other (scored/ranked) cuesheets are added to the list of possibleCuesheets,
     //  so that the default for a new song will be a real cuesheet, rather than the lyrics inside the MP3 file.
 
-    //    qDebug() << "findPossibleCuesheets():";
     QString mp3Lyrics = loadLyrics(MP3Filename);
-    //    qDebug() << "mp3Lyrics:" << mp3Lyrics;
     if (mp3Lyrics.length())
     {
         possibleCuesheets.append(MP3Filename);
@@ -337,14 +305,11 @@ void MainWindow::maybeLoadCuesheets(const QString &MP3FileName, const QString cu
 
 bool MainWindow::loadCuesheets(const QString &MP3FileName, const QString prefCuesheet, QString nextFilename)
 {
-    // qDebug() << "loadCuesheets" << MP3FileName << prefCuesheet << nextFilename;
 
     // if we're loading cuesheets, check to make sure we were not in the process
     //  of editing one already, and if so, ask what to do.
-    // qDebug() << "loadCuesheets: nextFilename = " << nextFilename;
     if (!maybeSaveCuesheet(3))
     {
-//            qDebug() << "USER CANCELLED LOAD, returning FALSE";
         return false; // user clicked CANCEL, so do NOT do the load
     }
 
@@ -389,9 +354,6 @@ bool MainWindow::loadCuesheets(const QString &MP3FileName, const QString prefCue
             possibleCuesheets.removeDuplicates();
         }
 
-        // qDebug() << "attempt:" << attempt;
-        // qDebug() << "possibleCuesheets:" << possibleCuesheets;
-        // qDebug() << "preferredCuesheet:" << preferredCuesheet;
 
         ui->comboBoxCuesheetSelector->clear();
         
@@ -399,12 +361,10 @@ bool MainWindow::loadCuesheets(const QString &MP3FileName, const QString prefCue
             SongSetting settings;
             if (songSettings.loadSettings(filenameToCheck, settings)) {
                 QString cuesheetName = settings.getCuesheetName();
-                // qDebug() << "cuesheetName:" << cuesheetName;
                 if (cuesheetName.length() > 0) {
                     preferredCuesheet = cuesheetName;
                     lyricsForDifferentSong = true;
                     mp3ForDifferentCuesheet = filenameToCheck;
-                    // qDebug() << "*** lyricsForDifferentSong " << mp3ForDifferentCuesheet << ": " << preferredCuesheet;
                 }
             }
         }
@@ -416,14 +376,11 @@ bool MainWindow::loadCuesheets(const QString &MP3FileName, const QString prefCue
 //    QString firstCuesheet(preferredCuesheet);
 
         for (const auto &cuesheet : std::as_const(possibleCuesheets)) {
-                RecursionGuard guard(cuesheetEditorReactingToCursorMovement);
-            // qDebug() << "checking: " << cuesheet << preferredCuesheet;
-                if ((!preferredCuesheet.isNull()) && preferredCuesheet.length() >= 0
-                    && cuesheet == preferredCuesheet)
-                    {
-                        defaultCuesheetIndex = ui->comboBoxCuesheetSelector->count();
-                        // qDebug() << "defaultCuesheetIndex: " << defaultCuesheetIndex;
-                    }
+            RecursionGuard guard(cuesheetEditorReactingToCursorMovement);
+            if ((!preferredCuesheet.isNull()) && preferredCuesheet.length() >= 0 && cuesheet == preferredCuesheet)
+            {
+                defaultCuesheetIndex = ui->comboBoxCuesheetSelector->count();
+            }
 
                 QString displayName = cuesheet;
                 if (displayName.startsWith(musicRootPath)) {
@@ -437,7 +394,6 @@ bool MainWindow::loadCuesheets(const QString &MP3FileName, const QString prefCue
                     //   Show just the filename (issue #1740, item 5).
                     displayName = displayName.split('/').last();
                 }
-                // qDebug() << "displayName:" << displayName << maybeCuesheetLevel(displayName);
                 QString maybeLevelString = maybeCuesheetLevel(displayName);
                 if (maybeLevelString != "") {
                     displayName += " [L: " + maybeLevelString + "]";
@@ -517,7 +473,6 @@ bool MainWindow::loadCuesheets(const QString &MP3FileName, const QString prefCue
         // isPatter = songTypeNamesForPatter.contains(currentSongType);
         isPatter = currentSongIsPatter;
 
-        // qDebug() << "loadCuesheets2: isPatter = " << isPatter;
 
         if (attempt == 0) {
             // Checking the real file;  continue only if patter, even when the patter has entries
@@ -544,16 +499,14 @@ bool MainWindow::loadCuesheets(const QString &MP3FileName, const QString prefCue
             // if (filenameToCheck.contains("/singing/")) {
             if (theCategory == "singing" || nextIsAppleMusic) {
                 // Try this song
-//              qDebug() << "loadCuesheets: now trying " << filenameToCheck;
             } else {
                 break;  // it's not a singer
             }
         } else {
             // Second time around, whether or not we found lyrics the actual song played is patter
             isPatter = true;
-        }               
+        }
     }
-//    qDebug() << "loadCuesheets: " << currentSongType << isPatter;
 
     ui->tabWidget->setTabText(lyricsTabNumber, CUESHEET_TAB_NAME);
     if (isPatter) {
@@ -570,7 +523,6 @@ bool MainWindow::loadCuesheets(const QString &MP3FileName, const QString prefCue
                 // ------------------------------------------------------------------
                 // get pre-made patter.template.html file, if it exists
                 QString patterTemplate = getResourceFile("patter.template.html");
-//              qDebug() << "patterTemplate: " << patterTemplate;
                 if (true || patterTemplate.isEmpty()) {
                     ui->textBrowserCueSheet->setHtml("No cuesheet for this patter song.");
                     cuesheetIsTwoColumnRendered = false; // placeholder replaced any 2-column view
@@ -590,7 +542,6 @@ bool MainWindow::loadCuesheets(const QString &MP3FileName, const QString prefCue
             // ------------------------------------------------------------------
             // get pre-made lyrics.template.html file, if it exists
             QString lyricsTemplate = getResourceFile("lyrics.template.html");
-//            qDebug() << "lyricsTemplate: " << lyricsTemplate;
             if (true || lyricsTemplate.isEmpty()) {
                 ui->textBrowserCueSheet->setHtml("No cuesheet found for this song.");
                 cuesheetIsTwoColumnRendered = false; // placeholder replaced any 2-column view
@@ -611,8 +562,8 @@ bool MainWindow::loadCuesheets(const QString &MP3FileName, const QString prefCue
     return true;  // ALL IS WELL
 }
 
-void MainWindow::maybeLyricsChanged() {
-//    qDebug() << "maybeLyricsChanged()";
+void MainWindow::maybeLyricsChanged()
+{
     // AND, just in case the list of matching cuesheets for the current song has been
     //   changed by the recent addition of cuesheets...
 //    if (!filewatcherShouldIgnoreOneFileSave) {
@@ -652,7 +603,6 @@ void MainWindow::on_actionPrint_Cuesheet_triggered()
     QPrinter printer;
     QPrintDialog printDialog(&printer, this);
 
-    // qDebug() << "on_actionPrint_Cuesheet_triggered(): currentSongTypeName = " << currentSongTypeName;
 
     // PRINT CUESHEET FOR PATTER OR SINGER -------------------------------------------------------
     // if (currentSongType == "singing") {
@@ -686,23 +636,19 @@ void MainWindow::on_pushButtonRevertEdits_clicked()
 bool MainWindow::maybeSaveCuesheet(int optionCount) {
 
 //    bool isBeingModified = ui->pushButtonEditLyrics->isChecked();
-    bool isBeingModified = cuesheetIsUnlockedForEditing;
-//    qDebug() << "maybeSaveCuesheet::isBeingModified = " << isBeingModified << optionCount;
+bool isBeingModified = cuesheetIsUnlockedForEditing;
 
-    if (!isBeingModified) {
-//        qDebug() << "maybeSaveCuesheet() returning, because cuesheet is not being edited...";
-        return true;
-    }
+if (!isBeingModified) {
+    return true;
+}
 
     QFileInfo fi(loadedCuesheetNameWithPath);
     QString shortCuesheetName = fi.baseName();
 
     if (shortCuesheetName == "") {
-//        qDebug() << "maybeSaveCuesheet() returning, because no cuesheet loaded...";
         return true;
     }
 
-//    qDebug() << "maybeSaveCuesheet continuing with the save (ask the user):" << shortCuesheetName;
 
     // QMessageBox::StandardButton ret;
 
@@ -715,7 +661,6 @@ bool MainWindow::maybeSaveCuesheet(int optionCount) {
     //                                QString("The cuesheet '") + shortCuesheetName + "' is being edited.\n\nDo you want to save your changes?",
     //                                QMessageBox::Save | QMessageBox::Discard );
     // } else {
-    //     qDebug() << "maybeSaveCuesheet::optionCount error";
     //     return false;
     // }
 
@@ -748,21 +693,17 @@ bool MainWindow::maybeSaveCuesheet(int optionCount) {
 
     switch (ret) {
         case QMessageBox::Save:
-//            qDebug() << "User clicked SAVE";
             on_actionSave_Cuesheet_triggered(); // Cuesheet > Save 'filename'
-            // TODO: should we provide a Save As option here?
+            // TODO(#37): should we provide a Save As option here?
             return true; // all is well
 
         case QMessageBox::Cancel:
-//            qDebug() << "User clicked CANCEL, returning FALSE";
             return false; // don't load the new song or don't quit!
 
         default:
-//            qDebug() << "DON'T SAVE";
             break;
     }
 
-//    qDebug() << "RETURNING TRUE, ALL IS WELL.";
     return true;
 }
 
@@ -847,15 +788,12 @@ QString MainWindow::loadLyrics(QString MP3FileName)
     ID3v2::FrameList::ConstIterator it = id3v2tag->frameList().begin();
     for (; it != id3v2tag->frameList().end(); it++)
     {
-        // qDebug() << "FRAME FOUND: " << (*it)->frameID().data();
         if ((*it)->frameID() == "SYLT")
         {
-//            qDebug() << "LOAD LYRICS -- found an SYLT frame!";
         }
 
         if ((*it)->frameID() == "USLT" || (*it)->frameID() == "ULT") // ULT == id3V2.2, USLT >= id3V2.3
         {
-//            qDebug() << "LOAD LYRICS -- found a USLT frame!";
 
             ID3v2::UnsynchronizedLyricsFrame* usltFrame = dynamic_cast<ID3v2::UnsynchronizedLyricsFrame*>(*it);
             // UTF-8, not the Latin-1 default: Latin-1 keeps only the low byte of each character,
@@ -863,7 +801,6 @@ QString MainWindow::loadLyrics(QString MP3FileName)
             USLTlyrics = QString::fromUtf8(usltFrame->text().toCString(true)); // true == UTF-8
         }
     }
-//    qDebug() << "Got lyrics:" << USLTlyrics;
     return (USLTlyrics);
 }
 
@@ -918,7 +855,6 @@ void MainWindow::readLabelNames(void) {
                     continue;  // skip lines where we don't know what the labelID is
                 }
 
-                // qDebug() << "found a valid line:" << list1[0] << list1[2]; // e.g. "Wagon Wheel" "WW"
                 labelName2labelID.insert(list1[2].toLower(), list1[0].toLower());  // key "WW" could have multiple values
             }
         }

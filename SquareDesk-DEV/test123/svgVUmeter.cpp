@@ -56,7 +56,6 @@ svgVUmeter::svgVUmeter(QWidget *parent) :
 
     center = vuMeterSize.center();
 
-//    qDebug() << "geometry: " << vuMeterSize << center;
 
     // BARS -----------
     QPen greenPen(QColor(Qt::green), 8, Qt::DashLine, Qt::FlatCap);
@@ -134,24 +133,22 @@ svgVUmeter::svgVUmeter(QWidget *parent) :
     valueL = valueR = 0.0;
 
     connect(&this->VUmeterTimer, &QTimer::timeout,
-            this, [this](){
-//                        qDebug() << "VUMETER!";
-                        updateMeter();
-                      } );
+            this, [this]() {
+                updateMeter();
+            });
 
     VUmeterTimer.start(100); // looks sluggish @ 200ms, pretty good @ 100ms, no real improvement @ 50ms, so 100ms it is
 
     oldLimitL = oldLimitR = -10.0;  // force update on first encounter
 
-//    // measure time -----------
-//    timer.start();
-//    QPixmap px(200,200);
-//    QPainter painter(&px);
-//    for (int i = 0; i < 100; i++) {
-//        scene.render(&painter);
-//    }
-//    qDebug() << "TIME TO RENDER 100 times: " << timer.elapsed() << "ms";
-//    //    // -----------------------
+    //    // measure time -----------
+    //    timer.start();
+    //    QPixmap px(200,200);
+    //    QPainter painter(&px);
+    //    for (int i = 0; i < 100; i++) {
+    //        scene.render(&painter);
+    //    }
+    //    //    // -----------------------
 }
 
 void svgVUmeter::updateMeter() {
@@ -168,7 +165,6 @@ void svgVUmeter::updateMeter() {
     }
 
 #ifdef DEBUG_LIGHT_MODE
-    // qDebug() << "svgVUmeter:" << bgColor();
     QBrush bgBrush(bgColor());
     view.setBackgroundBrush(bgBrush);
 #else
@@ -181,9 +177,8 @@ void svgVUmeter::updateMeter() {
     double bottom = vuMeterY-7;
     double top = vuMeterY*0.08;
 
-//    if (valueL != 0 || valueR != 0) {
-//        qDebug() << "updateMeter:" << valueL << valueR;
-//    }
+    //    if (valueL != 0 || valueR != 0) {
+    //    }
 
     // valueL/R are 0-1.0 here
 
@@ -243,11 +238,10 @@ void svgVUmeter::resizeEvent(QResizeEvent *re)
 }
 
 void svgVUmeter::levelChanged(double peakL_mono, double peakR, bool isMono) {
-    Q_UNUSED(isMono)  // TODO: IMPLEMENT THIS (2 bars --> 1 bar)
+    Q_UNUSED(isMono) // TODO(#38): IMPLEMENT THIS (2 bars --> 1 bar)
 
-//    if (peakL_mono != 0.0 || peakR != 0.0) {
-//        qDebug() << "levelChanged:" << peakL_mono << peakR;
-//    }
+    //    if (peakL_mono != 0.0 || peakR != 0.0) {
+    //    }
     valueL = peakL_mono;
     valueR = peakR;
 }

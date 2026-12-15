@@ -222,7 +222,6 @@ void ImportDialog::readImportFile(SongSettings &settings,
         if (fields.size() > ui->comboBoxColumnTempo->currentIndex())
         {
             QString v(fields[ui->comboBoxColumnTempo->currentIndex()]);
-            // qDebug() << "Setting " << filename << " Tempo " << " to " << v;
             QString v1 = v.replace("%","");
 
             if (v1 != v) setting.setTempoIsPercent(true);
@@ -244,7 +243,6 @@ void ImportDialog::readImportFile(SongSettings &settings,
         {
             QString v(fields[ui->comboBoxColumnPitch->currentIndex()]);
             int t = v.toInt();
-            // qDebug() << "Setting " << filename << " Pitch " << " to " << t;
             if (t)
                 setting.setPitch(t);
         }
@@ -252,7 +250,6 @@ void ImportDialog::readImportFile(SongSettings &settings,
         {
             QString v(fields[ui->comboBoxColumnIntro->currentIndex()]);
             double d = timeToDouble(v);
-            // qDebug() << "Setting " << filename << " Intro " << " to " << d;
             setting.setIntroPos(d);
             setting.setIntroOutroIsTimeBased(true);
         }
@@ -261,13 +258,11 @@ void ImportDialog::readImportFile(SongSettings &settings,
             QString v(fields[ui->comboBoxColumnOutro->currentIndex()]);
             double d = timeToDouble(v);
             setting.setOutroPos(d);
-            // qDebug() << "Setting " << filename << " Outro " << " to " << d;
             setting.setIntroOutroIsTimeBased(true);
         }
         if (fields.size() > ui->comboBoxColumnVolume->currentIndex())
         {
             QString v(fields[ui->comboBoxColumnVolume->currentIndex()]);
-            // qDebug() << "Setting " << filename << " Volume " << " to " << v;
             int t = v.toInt();
             if (t)
                 setting.setVolume(t);
@@ -275,7 +270,6 @@ void ImportDialog::readImportFile(SongSettings &settings,
         if (fields.size() > ui->comboBoxColumnCuesheet->currentIndex())
         {
             QString v(fields[ui->comboBoxColumnCuesheet->currentIndex()]);
-            // qDebug() << "Setting " << filename << " Cuesheet " << " to " << v;
             if (!v.isEmpty())
             {
                 if (ui->comboBoxFormatCuesheet->currentIndex() == 0)

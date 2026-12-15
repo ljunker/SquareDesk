@@ -52,21 +52,17 @@ flexible_audio::flexible_audio(void)
 
     QList<QAudioDevice> audioOutputList = QMediaDevices::audioOutputs();
 
-//    qDebug() << "AUDIO OUTPUT DEVICES:";
-//    QAudioDevice ad;
-//    for (const auto &ad : std::as_const(audioOutputList)) {
-//      qDebug() << ad.description();
-//    }
+    //    QAudioDevice ad;
+    //    for (const auto &ad : std::as_const(audioOutputList)) {
+    //    }
     Q_UNUSED(audioOutputList)
 
     QAudioDevice defaultAD = QMediaDevices::defaultAudioOutput();
-//    qDebug() << "DEFAULT AUDIO DEVICE: " << defaultAD.description();
 
     currentAudioDevice = defaultAD.description();  // this will show up in the statusBar
 
     bool b = connect(&md, SIGNAL(audioOutputsChanged()), this, SLOT(systemAudioOutputsChanged()));
     Q_UNUSED(b)
-//    qDebug() << "Connection: " << b;
 
     // #1683: don't swap the audio sink from inside the audioOutputsChanged() handler itself.  See
     //   systemAudioOutputsChanged() for why.
@@ -85,7 +81,6 @@ flexible_audio::~flexible_audio(void)
 // ------------------------------------------------------------------
 void flexible_audio::systemAudioOutputsChanged()
 {
-//    qDebug() << "***** systemAudioOutputsChanged!";
 
     // #1683: SquareDesk used to tear down and rebuild the QAudioSink right here, synchronously inside
     //   Qt's own device-notification delivery.  On macOS that is exactly when Qt's CoreAudio backend has
@@ -118,14 +113,11 @@ void flexible_audio::applySystemAudioOutputsChange()
     // The above is no longer true.  The isDefault appears to work.  BUT, sometimes when switching dynamically (while music is playing)
     //   playback will switch to the new device, and sometimes it doesn't.
 
-//    qDebug() << "AUDIO OUTPUT DEVICES:";
-//    QAudioDevice ad;
-//    for (const auto &ad : std::as_const(audioOutputList)) {
-//      qDebug() << ad.description() << ad.isDefault();
-//    }
+    //    QAudioDevice ad;
+    //    for (const auto &ad : std::as_const(audioOutputList)) {
+    //    }
 
     QAudioDevice defaultAD = QMediaDevices::defaultAudioOutput();
-//    qDebug() << "DEFAULT AUDIO DEVICE IS NOW: " << defaultAD.description();
 
     currentAudioDevice = defaultAD.description();
 
@@ -146,26 +138,22 @@ void flexible_audio::applySystemAudioOutputsChange()
 // ------------------------------------------------------------------
 void flexible_audio::Init(void)
 {
-//    qDebug() << "flexible_audio::Init()";
 }
 
 // ------------------------------------------------------------------
 void flexible_audio::Exit(void)
 {
-//    qDebug() << "flexible_audio::Exit()";
 }
 
 // ------------------------------------------------------------------
 void flexible_audio::SetVolume(int inVolume)  // inVolume range: {0, 100}
 {
-//    qDebug() << "Setting new volume: " << inVolume;
     decoder.setVolume(inVolume);
 }
 
 // ------------------------------------------------------------------
 void flexible_audio::SetTempo(int newTempoPercent)  // range: {80, 120}
 {
-//    qDebug() << "Setting new tempo: " << newTempoPercent << "%";
     Stream_Tempo = newTempoPercent;
     decoder.setTempo(newTempoPercent);
 }
@@ -173,7 +161,6 @@ void flexible_audio::SetTempo(int newTempoPercent)  // range: {80, 120}
 // ------------------------------------------------------------------
 void flexible_audio::SetPitch(int newPitch)  // range: {-5, 5}
 {
-//    qDebug() << "Setting new pitch: " << newPitch;
     Stream_Pitch = newPitch;
     decoder.setPitch(newPitch);
 }
@@ -181,7 +168,6 @@ void flexible_audio::SetPitch(int newPitch)  // range: {-5, 5}
 // ------------------------------------------------------------------
 void flexible_audio::SetPan(double newPan)  // range: {-1.0,1.0}
 {
-//    qDebug() << "Setting new pan: " << newPan;
     decoder.setPan(newPan);
 }
 
@@ -189,7 +175,6 @@ void flexible_audio::SetPan(double newPan)  // range: {-1.0,1.0}
 // SetEq (band = 0,1,2), value = -15..15 (double)
 void flexible_audio::SetEq(int band, double val)
 {
-//    qDebug() << "Setting new EQ: " << band << val;
     Stream_Eq[band] = val;
 
     switch (band) {
@@ -203,7 +188,6 @@ void flexible_audio::SetEq(int band, double val)
         decoder.setTrebleBoost(val);
         break;
     default:
-//        qDebug() << "BAD EQ BAND: " << band << ", val:" << val;
         break;
     }
 }
@@ -237,7 +221,6 @@ void flexible_audio::SetGlobals()
     //   before that, there is no Stream to set EQ on.
     // So, call this from loadMP3File() after song is loaded, so that global EQ is set, too,
     //   from the Global_IntelBoostEq parameters.
-//    qDebug() << "NOT IMPLEMENTED: SetGlobals:";
     SetIntelBoost(FREQ_KHZ, Global_IntelBoostEq[FREQ_KHZ]);
     SetIntelBoost(BW_OCT, Global_IntelBoostEq[BW_OCT]);
     SetIntelBoost(GAIN_DB, Global_IntelBoostEq[GAIN_DB]);
@@ -253,7 +236,6 @@ void flexible_audio::songStartDetector(const char *filepath, double  *pSongStart
     Q_UNUSED(filepath)
     Q_UNUSED(pSongStart)
     Q_UNUSED(pSongEnd)
-//    qDebug() << "NOT IMPLEMENTED: songStartDetector:" << *filepath << *pSongStart << *pSongEnd;
 }
 
 // ------------------------------------------------------------------
@@ -264,7 +246,6 @@ void flexible_audio::StreamCreate(const char *filepath, double  *pSongStart_sec,
     Q_UNUSED(intro1_frac)
     Q_UNUSED(outro1_frac)
 
-//    qDebug() << "flexible_audio::StreamCreate: " << filepath << *pSongStart_sec << *pSongEnd_sec << intro1_frac << outro1_frac;
     decoder.setSource(filepath, musicRootPath);  // decode THIS file, with THIS musicRoot
     Stream_BPM = -1;  // means "not available yet"
     decoder.start();              // start the decode
@@ -274,7 +255,6 @@ qint64 flexible_audio::readData(char* data, qint64 maxlen)
 {
     Q_UNUSED(data);
     Q_UNUSED(maxlen);
-//    qDebug() << "UNEXPECTED flexible_audio::readData()";
     return(0);
 }
 
@@ -282,42 +262,35 @@ qint64 flexible_audio::writeData(const char* data, qint64 len)
 {
     Q_UNUSED(data);
     Q_UNUSED(len);
-//    qDebug() << "UNEXPECTED flexible_audio::writeData()";
     return 0;
 }
 
 void flexible_audio::decoder_error()
 {
-//    qDebug() << "***** flexible_audio::decoder_error";
 }
 
 void flexible_audio::posChanged(qint64 a)
 {
     Q_UNUSED(a)
-//    qDebug() << "***** flexible_audio::posChanged" << a;
 }
 
 void flexible_audio::durChanged(qint64 a)
 {
     Q_UNUSED(a)
-//    qDebug() << "***** flexible_audio::durChanged" << a;
 }
 
 void flexible_audio::decoderDone(const QString &filename) // SLOT
 {
-//    qDebug() << "flexible_audio::decoder_done() time to alert the cBass!";
     Stream_BPM = decoder.getBPM();  // -1 = not ready yet, 0 = undetectable, else returns double
     emit haveDuration(filename);  // tell others that we have a valid duration and Stream_BPM now
 }
 
 void flexible_audio::bufferReady() // SLOT
 {
-//    qDebug() << "***** flexible_audio::bufferReady()";
 }
 
 void flexible_audio::finished() // SLOT
 {
-//    qDebug() << "***** flexible_audio::finished()";
 }
 // ------------------------------------------------------------------
 bool flexible_audio::isPaused(void)
@@ -328,7 +301,6 @@ bool flexible_audio::isPaused(void)
 // ------------------------------------------------------------------
 void flexible_audio::StreamSetPosition(double Position_sec)
 {
-//    qDebug() << "StreamSetPosition:" << Position_sec;
     decoder.setStreamPosition(Position_sec);  // tell the decoder, which will tell myPlayer
 }
 
@@ -336,27 +308,24 @@ void flexible_audio::StreamSetPosition(double Position_sec)
 void flexible_audio::StreamGetLength(void)
 {
     FileLength = decoder.getStreamLength();
-//    qDebug() << "StreamGetLength:" << FileLength;
 }
 
 // ------------------------------------------------------------------
 void flexible_audio::StreamGetPosition(void)
 {
     Current_Position = decoder.getStreamPosition(); // double in seconds
-//    qDebug() << "flexible_audio::StreamGetPosition:" << Current_Position << ", isDecoding:" << m_decoder.isDecoding() << ", errorStr:" << m_decoder.errorString();
 }
 
 // always asks the engine what the state is (NOT CACHED), then returns one of:
 //    BASS_ACTIVE_STOPPED, BASS_ACTIVE_PLAYING, BASS_ACTIVE_STALLED, BASS_ACTIVE_PAUSED
-uint32_t flexible_audio::currentStreamState() {
-//    qDebug() << "flexible_audio::currentStreamState()";
+uint32_t flexible_audio::currentStreamState()
+{
     return(decoder.getCurrentState());
 }
 
 // ------------------------------------------------------------------
 int flexible_audio::StreamGetVuMeterL_mono(void)
 {
-    // qDebug() << "NOT IMPLEMENTED: StreamGetVuMeter()";
     uint32_t Stream_State = currentStreamState();
 
     if (Stream_State == BASS_ACTIVE_PLAYING) {
@@ -370,7 +339,6 @@ int flexible_audio::StreamGetVuMeterL_mono(void)
 // ------------------------------------------------------------------
 int flexible_audio::StreamGetVuMeterR(void)
 {
-    // qDebug() << "NOT IMPLEMENTED: StreamGetVuMeter()";
     uint32_t Stream_State = currentStreamState();
 
     if (Stream_State == BASS_ACTIVE_PLAYING) {
@@ -384,7 +352,6 @@ int flexible_audio::StreamGetVuMeterR(void)
 // ------------------------------------------------------------------
 void flexible_audio::SetLoop(double fromPoint_sec, double toPoint_sec)
 {
-//    qDebug() << "flexible_audio::SetLoop: (" << fromPoint_sec << "," << toPoint_sec << ")";
     loopFromPoint_sec = fromPoint_sec;
     loopToPoint_sec = toPoint_sec;
 
@@ -393,7 +360,6 @@ void flexible_audio::SetLoop(double fromPoint_sec, double toPoint_sec)
 
 void flexible_audio::ClearLoop()
 {
-//    qDebug() << "flexible_audio::ClearLoop";
     loopFromPoint_sec = loopToPoint_sec = 0.0;  // both 0.0 means disabled
     decoder.clearLoop();
 }
@@ -414,10 +380,8 @@ bool flexible_audio::GetMono(void)
 // ------------------------------------------------------------------
 void flexible_audio::Play(void)
 {
-//    QAudioDevice defaultAD = QMediaDevices::defaultAudioOutput();
-//    qDebug() << "PLAY (DEFAULT AUDIO DEVICE: " << defaultAD.description() << ")";
+    //    QAudioDevice defaultAD = QMediaDevices::defaultAudioOutput();
 
-//    qDebug() << "flexible_audio::Play";
     if (decoder.isPlaying()) {
         decoder.Pause();
     } else {
@@ -429,7 +393,6 @@ void flexible_audio::Play(void)
 
 void flexible_audio::Stop(void)
 {
-//    qDebug() << "flexible_audio::Stop";
     decoder.Stop();
     StreamSetPosition(0);
     StreamGetPosition();  // tell the position bar in main window where we are
@@ -438,33 +401,31 @@ void flexible_audio::Stop(void)
 
 void flexible_audio::Pause(void)
 {
-//    qDebug() << "flexible_audio::Pause";
     decoder.Pause();
     StreamGetPosition();  // tell the position bar in main window where we are
     bPaused = true;
 }
 
 // ------------------------------------------------------------------
-void flexible_audio::FadeOutAndPause(void) {
-//    qDebug() << "FadeOutAndPause";
+void flexible_audio::FadeOutAndPause(void)
+{
     decoder.fadeOutAndPause(0.0, 6.0);  // go to volume 0.0 in 6.0 seconds
 }
 
 // SOUND FX ------------------------------------------------------------------
-void flexible_audio::StartVolumeDucking(int duckToPercent, double forSeconds) {
-//    qDebug() << "Start volume ducking to: " << duckToPercent << " for " << forSeconds << " seconds...";
-//    qDebug() << "StartVolumeDucking volume set to: " << static_cast<float>(Stream_MaxVolume * duckToPercent)/100.0f;
+void flexible_audio::StartVolumeDucking(int duckToPercent, double forSeconds)
+{
 
     decoder.StartVolumeDucking(duckToPercent, forSeconds);
 }
 
-void flexible_audio::StopVolumeDucking() {
-//    qDebug() << "StopVolumeducking, vol set to: " << Stream_MaxVolume;
+void flexible_audio::StopVolumeDucking()
+{
     decoder.StopVolumeDucking();
 }
 
-void flexible_audio::FXChannelStartPlaying(const char *filename) {
-//    qDebug() << "FXChannelStartPlaying():" << filename;
+void flexible_audio::FXChannelStartPlaying(const char *filename)
+{
     soundEffect.setSource(QUrl::fromLocalFile(filename));
 
     QAudioOutput *audioOutput = new QAudioOutput; // always update the output device, based on the CURRENT default audio device
@@ -474,22 +435,20 @@ void flexible_audio::FXChannelStartPlaying(const char *filename) {
     soundEffect.play();
 }
 
-void flexible_audio::FXChannelStopPlaying() {
-//    qDebug() << "FXChannelStopPlaying()";
+void flexible_audio::FXChannelStopPlaying()
+{
     soundEffect.stop();
 }
 
-bool flexible_audio::FXChannelIsPlaying() {
-//    qDebug() << "FXChannelIsPlaying()";
-//    return(soundEffect.isPlaying());
+bool flexible_audio::FXChannelIsPlaying()
+{
+    //    return(soundEffect.isPlaying());
     return(soundEffect.playbackState() == QMediaPlayer::PlayingState);
 }
 
 void flexible_audio::FXChannelStatusChanged(QMediaPlayer::MediaStatus status) {
-//    QMediaPlayer::MediaStatus status = soundEffect.mediaStatus();
-//    qDebug() << "flexible_audio::FXChannelStatusChange to: " << status;
+    //    QMediaPlayer::MediaStatus status = soundEffect.mediaStatus();
     if (status == QMediaPlayer::EndOfMedia) {
-//        qDebug() << "status change caused early stoppage of volume ducking";
         StopVolumeDucking();  // stop ducking early, if media finishes before 2.0 seconds
     }
 }
@@ -513,16 +472,16 @@ void flexible_audio::PlayOrStopSoundEffect(int which, const char *filename, int 
     currentSoundEffectID = which;               // keep track of which sound effect is playing
 }
 
-void flexible_audio::StopAllSoundEffects() {
-//    qDebug() << "StopAllSoundEffects";
+void flexible_audio::StopAllSoundEffects()
+{
 
     FXChannelStopPlaying();     // stop any in-progress sound FX
     StopVolumeDucking();        // stop ducking of music, if it was in effect...
     currentSoundEffectID = 0;   // no sound effect is playing now
 }
 
-double flexible_audio::snapToClosest(double time_sec, unsigned char granularity) {
-//    qDebug() << "flexible_audio::snapToClosest: " << time_sec << granularity;
+double flexible_audio::snapToClosest(double time_sec, unsigned char granularity)
+{
 
     double result_sec = decoder.snapToClosest(time_sec, granularity);  // ask the AudioDecoder
     return(result_sec);  // NOTE: could be negative, if error
@@ -546,17 +505,17 @@ int flexible_audio::segmentDetection() {
     return(e);
 }
 
-void flexible_audio::getWaveform(float *f, size_t t) {
-//    qDebug() << "flexible_audio::getWaveform waveform:" << decoder.waveformMap << decoder.waveformMap.size();
+void flexible_audio::getWaveform(float *f, size_t t)
+{
 
     for (size_t i = 0; i < t; i++) {
-        f[i] = decoder.waveformMap[i];  // TODO: eliminate this step
+        f[i] = decoder.waveformMap[i]; // TODO(#38): eliminate this step
     }
 }
 
 #ifdef USE_JUCE
-void flexible_audio::setLoudMaxPlugin(std::unique_ptr<juce::AudioPluginInstance> &p) { // pass by reference
-    // qDebug() << "flexible_audio::setLoudMaxPlugin";
+void flexible_audio::setLoudMaxPlugin(std::unique_ptr<juce::AudioPluginInstance> &p)
+{ // pass by reference
     decoder.setLoudMaxPlugin(p);
 }
 #endif

@@ -132,7 +132,6 @@ using namespace TagLib;
 void MainWindow::reloadCurrentMP3File() {
     // if there is a song loaded, reload it (to pick up, e.g. new cuesheets)
     if ((currentMP3filenameWithPath != "") && (currentSongTitle != "") && (currentSongTypeName != "")) {
-//        qDebug() << "reloading song: " << currentMP3filename;
         // loadMP3File(currentMP3filenameWithPath, currentSongTitle, currentSongTypeName, currentSongLabel);
         loadMP3File(currentMP3filenameWithPath, currentSongTitle, currentSongTypeName, "NA");
     }
@@ -145,7 +144,6 @@ void MainWindow::loadMP3File(QString MP3FileName, QString songTitle, QString son
     on_loopButton_toggled(false); // when we load a new file, make sure looping is turned OFF (turn it on when needed for patter)
 
     // loadTimer.start();
-    // qDebug() << "loadMP3File: nextFilename = " << nextFilename;
     override_filename = "";
     override_cuesheet = "";
 
@@ -170,7 +168,6 @@ void MainWindow::loadMP3File(QString MP3FileName, QString songTitle, QString son
     //  Apple Music tracks used to be forced to "EXTRAS" here; they now carry whatever Type the
     //  metadata mapping in Preferences > Apple Music gave them, handled first below.
 
-    // qDebug() << "loadMP3File::songType: " << songType << songType[0];
 
     // An Apple Music track lives in the iTunes media folder, not the Music Directory, so there is
     //   no type folder in its path to recover a Type from.  Preferences > Apple Music
@@ -214,10 +211,8 @@ void MainWindow::loadMP3File(QString MP3FileName, QString songTitle, QString son
 
     filewatcherIsTemporarilyDisabled = true;  // disable the FileWatcher for a few seconds to workaround the Ventura extended attribute problem
     fileWatcherDisabledTimer->start(std::chrono::milliseconds(5000)); // re-enable the FileWatcher after 5s
-//    qDebug() << "***** filewatcher is disabled for 5 seconds!";
 
-//    qDebug() << "MainWindow::loadMP3File: songTitle: " << songTitle << ", songType: " << songType << ", songLabel: " << songLabel;
-//    RecursionGuard recursion_guard(loadingSong);
+    //    RecursionGuard recursion_guard(loadingSong);
     loadingSong = true;
     firstTimeSongIsPlayed = true;
 
@@ -280,16 +275,13 @@ void MainWindow::loadMP3File(QString MP3FileName, QString songTitle, QString son
     }
 
     if (songTitle != "") {
-        // qDebug() << "loadMP3File: " << songTitle;
         setNowPlayingLabelWithColor(songTitle);
-    }
-    else {
+    } else {
         setNowPlayingLabelWithColor(currentMP3filename);
     }
     currentSongTitle = ui->title->text();  // save, in case we are Flash Calling
 
     // now clear out the waveform (if there is one)
-    // qDebug() << "updateBgPixmap called from loadMP3File with nullptr, 0 to clear out";
     ui->seekBar->updateBgPixmap(nullptr, 0); // this means clear it out!
 //    QDir md(MP3FileName);
 //    QString canonicalFN = md.canonicalPath();
@@ -306,16 +298,14 @@ void MainWindow::loadMP3File(QString MP3FileName, QString songTitle, QString son
         if (settings1.isSetIntroPos()) {
             intro1 = settings1.getIntroPos();
             // isSetIntro1 = true;
-            // qDebug() << "loadMP3File: intro was set to: " << intro1 << isSetIntro1;
         }
         if (settings1.isSetOutroPos()) {
             outro1 = settings1.getOutroPos();
             // isSetOutro1 = true;
-            // qDebug() << "loadMP3File: outtro was set to: " << outro1 << isSetOutro1;
         }
     }
 
-    // TODO: intro1 and outro1 are NOT used in cBass anymore
+    // TODO(#38): intro1 and outro1 are NOT used in cBass anymore
     cBass->StreamCreate(MP3FileName.toStdString().c_str(), &startOfSong_sec, &endOfSong_sec, intro1, outro1);  // load song, and figure out where the song actually starts and ends
 
     t.elapsed(__LINE__);
@@ -324,7 +314,6 @@ void MainWindow::loadMP3File(QString MP3FileName, QString songTitle, QString son
     //   if DB had one, we didn't scan, and just used that one
     //   if DB did not have one, we scanned
 
-    //    qDebug() << "song starts: " << startOfSong_sec << ", ends: " << endOfSong_sec;
 
 #ifdef REMOVESILENCE
         startOfSong_sec = (startOfSong_sec > 1.0 ? startOfSong_sec - 1.0 : 0.0);  // start 1 sec before non-silence

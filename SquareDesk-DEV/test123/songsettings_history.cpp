@@ -432,7 +432,6 @@ QString SongSettings::getSongAge(const QString &filename, const QString &filenam
     //                         // Using "999" in case this shows up somewhere.  (So far, I don't see any...)
 #if 1
     QString filenameWithPathNormalized = songKeyFor(filenameWithPath);
-    // qDebug() << "getSongAge" << filename << filenameWithPath << show_all_sessions << filenameWithPathNormalized;
     QString sql = "SELECT julianday('now') - julianday(played_on) FROM song_plays JOIN songs ON songs.rowid = song_plays.song_rowid WHERE ";
     if (!show_all_sessions)
     {
@@ -468,12 +467,10 @@ QString SongSettings::getSongAge(const QString &filename, const QString &filenam
         {
 //            int age = q.value(0).toInt();
 //            QString str(QString("%1").arg(age, 3));
-            QString str = q.value(0).toString();  // leave it as a float string
-            // qDebug() << "found it 2" << str;
-            return str;
+QString str = q.value(0).toString(); // leave it as a float string
+return str;
         }
     }
-    // qDebug() << "    nope. did not find it 3";
     return QString("");
 #endif
 }

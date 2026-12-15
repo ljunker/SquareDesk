@@ -449,7 +449,6 @@ void SongSettings::openDatabase(const QString& path,
     else
     {
         databaseOpened = true;
-//        qDebug() << "Database: connection ok";
     }
     ensureSchema(&song_table);
     ensureSchema(&session_table);
@@ -598,7 +597,6 @@ void SongSettings::removeTags(const QString &str)
         }
         else
         {
-//            qDebug() << "Trying to remove nonexistent tag " << tag;
         }
     }
 }

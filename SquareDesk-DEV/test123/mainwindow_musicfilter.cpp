@@ -113,7 +113,6 @@ bool filterContains(QString str, const QStringList &list)
 // --------------------------------------------------------------------------------
 void MainWindow::filterMusic()
 {
-    // qDebug() << "filterMusic()" << typeSearch << labelSearch << titleSearch << searchAllFields;
 
     PerfTimer t("filterMusic", __LINE__);
     t.start(__LINE__);
@@ -126,7 +125,6 @@ void MainWindow::filterMusic()
     QStringList type  = typeSearch.split(rx);
     QStringList title = titleSearch.split(rx);
 
-    //    qDebug() << "filterMusic: title: " << title;
     ui->songTable->verticalHeader()->setSectionResizeMode(QHeaderView::Fixed);  // DO NOT SET height of rows (for now)
 
     ui->songTable->setSortingEnabled(false);
@@ -191,7 +189,6 @@ void MainWindow::filterMusic()
         //     show = false;
         // }
 
-        // qDebug() << "filter: " << searchAllFields << songTitle << title << filterContains(songTitle, title);
         // show = (searchAllFields
         //           ? filterContains(songLabel,label) || filterContains(songType, type) || filterContains(songTitle, title)
         //           : !(!filterContains(songLabel,label) || !filterContains(songType, type) || !filterContains(songTitle, title))
@@ -231,7 +228,6 @@ void MainWindow::filterMusic()
 
     t.elapsed(__LINE__);
 
-    // qDebug() << "filterMusic::firstVisibleRow: " << firstVisibleRow;
 
     // When nothing is filtered out (e.g. the search field was just cleared with its "X"), keep the
     //   song that was already highlighted, and scroll back to it, instead of jumping to row 0
@@ -247,7 +243,6 @@ void MainWindow::filterMusic()
         ui->songTable->doItemsLayout();
         ui->songTable->scrollTo(selectedRows.first(), QAbstractItemView::PositionAtCenter);
     } else if (rowsVisible > 0) {
-        // qDebug() << "good select row!" << firstVisibleRow;
         ui->songTable->selectRow(firstVisibleRow);
     }
     ui->search->setFocus();  // restore focus after selectRow

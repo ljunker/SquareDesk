@@ -78,16 +78,13 @@ QString MyTableWidget::fullPathOfSelectedSong() {
     QString fullPath; // null string will be returned, if nothing was selected (call not meant for this table)
 
     QModelIndexList list = selectionModel()->selectedRows();
-//    qDebug() << "list:" << list;
 
     if (list.count() == 1) {
         // if exactly one row selected...the call was meant for us
         int row = list.at(0).row(); // only 1 row can ever be selected, this is its number 0 - N-1
-//        qDebug() << "row: " << row;
 
         fullPath = item(row, 4)->text();
     }
-//    qDebug() << "fullPath: " << fullPath;
     return(fullPath);
 }
 
@@ -160,7 +157,6 @@ void MyTableWidget::onHeaderClicked(int column) {
 
     QHeaderView *header = this->horizontalHeader();
     Qt::SortOrder order = header->sortIndicatorOrder();
-    // qDebug() << "onHeaderClicked to sort: " << column << order;
 
     // push into the FIFO -----
     if (sortOperations.size() >= maxSortOperations) {
@@ -180,7 +176,6 @@ void MyTableWidget::onHeaderClicked(int column) {
 
     // DEBUG: tell me what's in the FIFO now -----
     QString allSortOperationsString = "";
-    // qDebug() << "*** updated sortOperations ***";
     for (int i = 0; i < sortOperations.size(); i++) {
         allSortOperationsString += sortOperations[i].toString();
 
@@ -189,13 +184,11 @@ void MyTableWidget::onHeaderClicked(int column) {
         }
     }
 
-    // qDebug() << "onHeaderClicked allSortOperations =" << allSortOperationsString;
     emit newStableSort(allSortOperationsString); // asks MainWindow to persist it
 }
 
 void MyTableWidget::setOrderFromString(QString s) {
     // called from darkloadMusicList to set the sort order in the songTable
-    // qDebug() << "setOrderFromString:" << s;
 
     // sortOperations.clear(); // NO, DON'T clear out the old here, do it only when told in initializeSortOrder() (when resetting)
 

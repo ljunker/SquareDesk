@@ -80,12 +80,10 @@ void MainWindow::initializeMusicPlaybackControls() {
     soundFXfilenames.clear();
     soundFXname.clear();
 
-    //    qDebug() << "preferences recentFenceDateTime: " << prefsManager.GetrecentFenceDateTime();
     recentFenceDateTime = QDateTime::fromString(prefsManager.GetrecentFenceDateTime(),
                                                 "yyyy-MM-dd'T'hh:mm:ss'Z'");
     // recentFenceDateTime.setTimeSpec(Qt::UTC);  // set timezone (all times are UTC) <-- deprecated soon
-    recentFenceDateTime.setTimeZone(QTimeZone::UTC);  // set timezone (all times are UTC)
-    // qDebug() << "recent fence time (definition of 'recent'): " << recentFenceDateTime;
+    recentFenceDateTime.setTimeZone(QTimeZone::UTC); // set timezone (all times are UTC)
 
     songLoaded = false;     // no song is loaded, so don't update the currentLocLabel
 
@@ -315,7 +313,6 @@ void MainWindow::initializeMusicPlaybackControls() {
     connect(&auditionSingleShotTimer, &QTimer::timeout, this,
             [this]() {
                 // if the timer ever times out, it will set auditionInProgress to false;
-                // qDebug() << "setting auditionInProgress to false";
                 auditionInProgress = false;
             });
 
@@ -441,7 +438,6 @@ void MainWindow::showPaletteSlotTableMenu(int slot)
 {
     QTableWidget *table = getSlotWidgets(slot).first;
 
-    // qDebug() << "***** PLAYLIST" << slot + 1 << "CONTEXT MENU REQUESTED";
 
     int rowCount = table->selectionModel()->selectedRows().count();
     if (rowCount < 1) {
@@ -471,7 +467,6 @@ void MainWindow::showPaletteSlotTableMenu(int slot)
         plMenu->addSeparator();
         QString fullPath = table->item(theRow, COLUMN_PATH)->text();
         QString enclosingFolderName = QFileInfo(fullPath).absolutePath();
-        //                        qDebug() << "customContextMenu for playlist table" << fullPath << enclosingFolderName;
 
         QFileInfo fi(fullPath);
         QString menuString = "Reveal Audio File In Finder";
@@ -520,12 +515,9 @@ void MainWindow::showPaletteSlotTableMenu(int slot)
         if (songSettings.loadSettings(fullMP3Path, settings1)) {
             cuesheetPath = settings1.getCuesheetName();
         } else {
-            // qDebug() << "Tried to revealAttachedLyricsFile, but could not get settings for: " << currentMP3filenameWithPath;
         }
 
-        // qDebug() << "convertCuesheetPathNameToCurrentRoot BEFORE:" << cuesheetPath;
         cuesheetPath = convertCuesheetPathNameToCurrentRoot(cuesheetPath);
-        // qDebug() << "convertCuesheetPathNameToCurrentRoot AFTER:" << cuesheetPath;
 
         if (cuesheetPath != "") {
             plMenu->addAction(QString("Reveal Current Cuesheet in Finder"),
@@ -635,7 +627,7 @@ void MainWindow::initializeMusicSongTable() {
     ui->songTable->setColumnWidth(kLabelCol,80);
 
     ui->songTable->setColumnWidth(kTitleCol,350);
-    //  TODO: kTitleCol should be always expandable, so don't set width here
+    //  TODO(#40): kTitleCol should be always expandable, so don't set width here
 
     ui->songTable->setColumnWidth(kLevelsCol, 60);
     ui->songTable->setColumnWidth(kRecentCol, 70);
@@ -690,8 +682,7 @@ void MainWindow::initializeMusicSongTable() {
 
     // At this point, the pathStack was populated by findMusic, so we can do the status message:
     vampStatus = -1;  // UNKNOWN
-    vampStatus = testVamp();  // 0 = GOOD, otherwise positive integer error code
-    // qDebug() << "testVamp:" << testVamp();
+    vampStatus = testVamp(); // 0 = GOOD, otherwise positive integer error code
 
     // QString vampIndicator = (vampStatus == 0 ? QString(QChar(0x263a)) + " " : QString(QChar(0x26a0)) + " "); // smiley vs ! warning triangle
     QString vampIndicator = (vampStatus == 0 ? "" : QString(QChar(0x26a0))); // <nothing> vs ! warning triangle

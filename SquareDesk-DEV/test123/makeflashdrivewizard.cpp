@@ -108,7 +108,6 @@ void VolumeMakeFlashDrivePage::initializePage()
     for (const auto &storage : QStorageInfo::mountedVolumes()) {
             if (storage.isValid() && storage.isReady()) {
                 if (!storage.isReadOnly() && !storage.isRoot()) {
-//                    qDebug() << "Storage:" << storage.name();
                     combobox->addItem(storage.name());
                 }
             }

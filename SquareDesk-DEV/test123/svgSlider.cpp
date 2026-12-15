@@ -32,7 +32,6 @@
 svgSlider::svgSlider(QWidget *parent) :
     QSlider(parent)
 {
-//    qDebug() << "======== svgSlider default constructor!";
     // these are all explicitly uninitialized until the call to finishInit()
     //   which is initiated by setCenterVeinType(), called LAST.
     bg = nullptr;
@@ -48,7 +47,6 @@ svgSlider::~svgSlider()
 void svgSlider::paintEvent(QPaintEvent *pe)
 {
     Q_UNUSED(pe)
-//    qDebug() << "qSVGSlider::paintEvent";
 }
 
 void svgSlider::resizeEvent(QResizeEvent *re)
@@ -67,8 +65,7 @@ double svgSlider::valueFromMouseEvent(QMouseEvent* e) {
     } else {
         sliderValue = ((104-14) - (value100 - 14)) * (100.0/(104-14));
     }
-    sliderValue = minimum() + (maximum() - minimum()) * sliderValue/100.0;
-//    qDebug() << "valueFromMouseEvent: " << sliderValue << sliderValue;
+    sliderValue = minimum() + (maximum() - minimum()) * sliderValue / 100.0;
     return sliderValue;  // a number between min and max of this slider
 }
 
@@ -87,9 +84,8 @@ void svgSlider::mouseMoveEvent(QMouseEvent* e) {
 //    double offset = bot - (this->value()/100.0) * (104-14) + 2.5;
 //    handle->setPos(0, bSize.height()/2.0 + offset);  // initial position of the handle
 
-//    double endVein = bSize.height()/2.0 + offset + 7;
-//    vein->setLine(21, startVein, 21, endVein);
-//    qDebug() << "mouseMoveEvent: new value is " << value;
+    //    double endVein = bSize.height()/2.0 + offset + 7;
+    //    vein->setLine(21, startVein, 21, endVein);
 }
 
 void svgSlider::setValue(int value) {
@@ -146,7 +142,6 @@ void svgSlider::mousePressEvent(QMouseEvent* e) {
 
         endVein = bSize.height()/2.0 + offset + 7;
         vein->setLine(21, startVein, 21, endVein);
-//        qDebug() << "mousePressEvent: " << m_increment << value << roundedValue;
         break;
     case Qt::MiddleButton:
     case Qt::RightButton:
@@ -156,8 +151,8 @@ void svgSlider::mousePressEvent(QMouseEvent* e) {
     }
 }
 
-void svgSlider::mouseDoubleClickEvent(QMouseEvent* e) {
-//    qDebug() << "mouseDoubleClickEvent: " << e;
+void svgSlider::mouseDoubleClickEvent(QMouseEvent *e)
+{
 
     // Check if double-click is on the + button (top-left region) - treat as increment
     if (e->pos().x() <= 12 && e->pos().y() <= 14) {
@@ -201,7 +196,6 @@ void svgSlider::reinit() {
         return;
     }
 
-    // qDebug() << "svgSlider::reinit() ===========" << m_bgFile << m_handleFile;
     QString pathToResources = QCoreApplication::applicationDirPath() + "/";
 
 #if defined(Q_OS_MAC)
@@ -222,7 +216,6 @@ void svgSlider::reinit() {
     bSize = bg->renderer()->defaultSize();
     hSize = handle->renderer()->defaultSize();
 
-    //    qDebug() << bSize << hSize;
 
     // bg->setTransformOriginPoint(bSize.width()/2, bSize.height()/2);
     // handle->setTransformOriginPoint(hSize.width()/2, hSize.height()/2);
@@ -235,11 +228,9 @@ void svgSlider::reinit() {
     //    this->setMaximum(100);
     //    this->setValue(m_increment * round(m_defaultValue/m_increment));    // initial position
 
-    //    qDebug() << "finishInit:" << getDefaultValue();
 
     // setValue(getDefaultValue());    // initial position and double-click position to return to
 
-    // qDebug() << "current slider value is" << value();
     setValue(value());  // force recalculation of the vein
 
     setFixedSize(42,107); // no need for this
@@ -288,8 +279,8 @@ void svgSlider::reinit() {
     // view.setParent(this);
 }
 
-void svgSlider::finishInit() {
-    // qDebug() << "svgSlider::finishInit() ===========" << m_bgFile << m_handleFile;
+void svgSlider::finishInit()
+{
 
     QString pathToResources = QCoreApplication::applicationDirPath() + "/";
 
@@ -315,7 +306,6 @@ void svgSlider::finishInit() {
     bSize = bg->renderer()->defaultSize();
     hSize = handle->renderer()->defaultSize();
 
-    //    qDebug() << bSize << hSize;
 
     //    bg->setTransformOriginPoint(bSize.width()/2, bSize.height()/2);
     //    handle->setTransformOriginPoint(hSize.width()/2, hSize.height()/2);
@@ -328,7 +318,6 @@ void svgSlider::finishInit() {
 //    this->setMaximum(100);
 //    this->setValue(m_increment * round(m_defaultValue/m_increment));    // initial position
 
-//    qDebug() << "finishInit:" << getDefaultValue();
 
     setValue(getDefaultValue());    // initial position and double-click position to return to
 

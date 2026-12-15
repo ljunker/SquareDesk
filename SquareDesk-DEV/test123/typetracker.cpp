@@ -39,7 +39,7 @@ TypeTracker::TypeTracker()
     // Right now, the break timer is a count-down timer, while the patter timer is a count-up timer.
     //
     // changed to 60s at suggestion of David Dvorak (I think he's right)
-    // TODO: make a Preference for this value
+    // TODO(#39): make a Preference for this value
     consolidateNSecondsOfNone = 60;
 
     TimeSegment t;
@@ -100,7 +100,6 @@ void TypeTracker::addSecond(int Type)
 
     // get rid of *all* STOP segments (NONE:0), when they reach the bottom (again, in case the last segment was deleted and some STOP segments remain)
     while (timeSegmentList.length() >= 1 && timeSegmentList.last().length == 0) {
-//        qDebug() << "removed last...";
         timeSegmentList.removeLast();
     }
 

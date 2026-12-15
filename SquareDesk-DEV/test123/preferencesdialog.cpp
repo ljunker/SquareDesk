@@ -184,7 +184,6 @@ PreferencesDialog::PreferencesDialog(QMap<int, QString> *soundFXname, QWidget *p
     QMapIterator<int, QString> i(*soundFXname);
     while (i.hasNext()) {
         i.next();
-//        qDebug() << i.key() << ": " << i.value();
         QString thisName = i.value();
         if (thisName != QString("")) {
             ui->afterLongTipAction->addItem("play " + thisName + " sound");
@@ -232,7 +231,6 @@ PreferencesDialog::PreferencesDialog(QMap<int, QString> *soundFXname, QWidget *p
     clubsTab = new ClubsTab(mw->currentThemeString);
     ui->tabWidget->insertTab(ui->tabWidget->indexOf(ui->tab) + 1, clubsTab, "Clubs");
 
-    // qDebug() << "setting tab to music!";
     ui->tabWidget->setCurrentIndex(0); // Music tab (not Experimental tab) is primary, regardless of last setting in Qt Designer
 
     on_intelBoostEnabledCheckbox_toggled(ui->intelBoostEnabledCheckbox->isChecked());
@@ -796,13 +794,11 @@ void PreferencesDialog::finishPopulation()
 
 int PreferencesDialog::getActiveTab()
 {
-    // qDebug() << "getActiveTab will return: " << ui->tabWidget->currentIndex();
     return ui->tabWidget->currentIndex();
 }
 
 void PreferencesDialog::setActiveTab(int tabnum)
 {
-    // qDebug() << "setActiveTab: " << tabnum;
     ui->tabWidget->setCurrentIndex(tabnum);
 }
 
@@ -817,7 +813,6 @@ void PreferencesDialog::on_afterLongTipAction_currentIndexChanged(int index)
     } else if (index == 1) {
         mw->playSFX("long_tip");
     } else {
-//        qDebug() << "index: " << index;
         mw->playSFX(QString::number(index-1));
     }
 }
@@ -833,10 +828,8 @@ void PreferencesDialog::on_afterBreakAction_currentIndexChanged(int index)
     } else if (index == 1) {
         mw->playSFX("break_over");
     } else {
-//        qDebug() << "index: " << index;
         mw->playSFX(QString::number(index-1));
     }
-
 }
 
 
@@ -844,10 +837,8 @@ void PreferencesDialog::on_afterBreakAction_currentIndexChanged(int index)
 //void PreferencesDialog::on_replayGainCheckbox_toggled(bool checked)
 //{
 //    if (checked) {
-////        qDebug() << "replayGainCheckbox checked";
 //        cBass->SetReplayGainVolume(mw->songLoadedReplayGain_dB); // restore to last loaded song
 //    } else {
-////        qDebug() << "replayGainCheckbox NOT checked";
 //        cBass->SetReplayGainVolume(0.0); // set to 0.0dB (replayGain disabled)
 //    }
 //}

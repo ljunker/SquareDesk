@@ -51,36 +51,31 @@ using namespace std;
 
 
 
-void MainWindow::fileWatcherTriggered() {
-    // qDebug() << "fileWatcherTriggered()";
+void MainWindow::fileWatcherTriggered()
+{
     musicRootModified(QString("DONE"));
 }
 
-void MainWindow::fileWatcherDisabledTriggered() {
-    // qDebug() << "***** fileWatcherDisabledTriggered(): FileWatcher is re-enabled now....";
+void MainWindow::fileWatcherDisabledTriggered()
+{
     filewatcherIsTemporarilyDisabled = false;   // no longer disabled when this fires!
-    fileWatcherDisabledTimer->stop();  // 5s expired, so we don't need to be notified again
-
+    fileWatcherDisabledTimer->stop(); // 5s expired, so we don't need to be notified again
 }
 
 void MainWindow::musicRootModified(QString s)
 {
-    // qDebug() << "musicRootModified() = " << s;
 
     if (s != "MANUAL_RESCAN") {
         if (!prefsManager.GetenableNewFileWatcher()) {
             // in the Preference UI, this is called "Rescan Music Directory when new songs are added"
-            // qDebug() << "filewatcher is INTENTIONALLY disabled by User Preference, skipping the re-scan of songTable....";
             return;
         }
 
         if (filewatcherIsTemporarilyDisabled) {
-            // qDebug() << "filewatcher is TEMPORARILY disabled, skipping the re-scan of songTable....";
             return;
         }
 
         if (s != "DONE") {
-            // qDebug() << "(Re)triggering File Watcher for 2 seconds...";
             fileWatcherTimer->start(std::chrono::milliseconds(2000)); // wait 2000ms for things (like iCloud replication) to settle down
             // this timeout means that after a couple of seconds, after iCloud replication has happened,
             //  SquareDesk will rescan and pick up the new songs.  NOTE: If we use a shorter timeout, like 500ms, we actually end up
@@ -92,13 +87,10 @@ void MainWindow::musicRootModified(QString s)
     }
 
 
-    // qDebug() << "Music root modified (File Watcher awakened for real!): " << s;
     if (s == "MANUAL_RESCAN" || !filewatcherShouldIgnoreOneFileSave) { // yes, we need this here, too...because root watcher watches playlists (don't ask me!)
         // NOTE: a MANUAL_RESCAN must never be suppressed by a stale filewatcherShouldIgnoreOneFileSave flag (#1648)
-        // qDebug() << "*** File watcher awakens!!!";
         // reload the musicTable.  Note that it will switch to default sort order.
-        //   TODO: At some point, this probably should save the sort order, and then restore it.
-//        qDebug() << "WE ARE RELOADING THE SONG TABLE NOW ------";
+        //   TODO(#40): At some point, this probably should save the sort order, and then restore it.
 
         // // STATUS MESSAGE: START
         // ui->statusBar->showMessage("Scanning Music Directory....");
@@ -139,8 +131,8 @@ void MainWindow::musicRootModified(QString s)
 // this function stores the absolute paths of each file in a QVector
 // finds music and cuesheets, but NOT Local playlists or Apple playlists
 
-void MainWindow::checkLockFile() {
-//    qDebug() << "checkLockFile()";
+void MainWindow::checkLockFile()
+{
     QString musicRootPath = prefsManager.GetmusicPath();
 
     QString databaseDir(musicRootPath + "/.squaredesk");
@@ -189,14 +181,13 @@ void MainWindow::checkLockFile() {
     QFile file2(databaseDir + "/lock.txt");
     file2.open(QIODevice::WriteOnly | QIODevice::Text);
     QTextStream outfile(&file2);
-//    qDebug() << "localHostName: " << QHostInfo::localHostName();
     outfile << QHostInfo::localHostName();
     file2.close();
 }
 
-void MainWindow::clearLockFile(QString musicRootPath) {
-//    qDebug() << "clearLockFile()";
-//    QString musicRootPath = prefsManager.GetmusicPath();
+void MainWindow::clearLockFile(QString musicRootPath)
+{
+    //    QString musicRootPath = prefsManager.GetmusicPath();
 
     QString databaseDir(musicRootPath + "/.squaredesk");
     QFileInfo checkFile(databaseDir + "/lock.txt");
@@ -265,9 +256,8 @@ QList<QString> MainWindow::getListOfMusicFiles()
         QString type = sl1[0].toLower();      // the type (of original pathname, before following aliases)
         QString filename = sl1[1];  // everything else
 
-        // qDebug() << "getListOfMusicFiles(): type = " << type;
 
-        // TODO: should we allow "patter" to match cuesheets?
+        // TODO(#37): should we allow "patter" to match cuesheets?
         // if ((type == "singing" || type == "vocals") &&
         if ((songTypeNamesForSinging.contains(type) || songTypeNamesForCalled.contains(type)) &&
                                                         (filename.endsWith("mp3", Qt::CaseInsensitive) ||
@@ -277,7 +267,6 @@ QList<QString> MainWindow::getListOfMusicFiles()
             QFileInfo fi(filename);
             QString justFilename = fi.fileName();
             list.append(justFilename);
-//            qDebug() << "music that might have a cuesheet: " << type << ":" << justFilename;
         }
     }
 
@@ -287,8 +276,6 @@ QList<QString> MainWindow::getListOfMusicFiles()
 int MainWindow::getRsyncFileCount(QString sourceDir, QString destDir) {
 #if defined(Q_OS_MAC)
     QString rsyncCommand = "/usr/bin/rsync";
-//    qDebug() << "sourceDir" << sourceDir;
-//    qDebug() << "destDir" << destDir;
 
     QStringList parmsDryRun;
     parmsDryRun << "-avn" << "--no-times" << "--no-perms" << "--size-only" << sourceDir << destDir;
@@ -300,8 +287,6 @@ int MainWindow::getRsyncFileCount(QString sourceDir, QString destDir) {
     QString outputString(rsync.readAllStandardOutput());
     QStringList pieces = outputString.split( "\n" );
 
-//    qDebug() << outputString << pieces << pieces4.length()-5;
-//    qDebug() << pieces.length() << pieces;
 
     return(pieces.length());
 #else
@@ -319,12 +304,10 @@ void MainWindow::on_actionMake_Flash_Drive_Wizard_triggered()
 
     if (dialogCode == QDialog::Accepted) {
         QString destVol = wizard.field("destinationVolume").toString();
-//        qDebug() << "MAKE FLASH DRIVE WIZARD ACCEPTED." << destVol;
 
         // make the directory, if it doesn't already exist
         QDir dir(QString("/Volumes/%1/SquareDesk").arg(destVol));
         if (!dir.exists()) {
-//            qDebug() << "Making it...";
             dir.mkpath(".");
         }
 
@@ -335,7 +318,6 @@ void MainWindow::on_actionMake_Flash_Drive_Wizard_triggered()
         QString destDir1 = QString("/Volumes/%1/SquareDesk/SquareDesk.app").arg(destVol); // e.g. /Volumes/PATRIOT/squareDesk
 
         int AppDryRunCount = getRsyncFileCount(sourceDir1, destDir1);
-//        qDebug() << "AppDryRunCount: " << AppDryRunCount;
 
         // DRY RUN for the music files ----
         PreferencesManager prefs;
@@ -344,7 +326,6 @@ void MainWindow::on_actionMake_Flash_Drive_Wizard_triggered()
         QString destDir = QString("/Volumes/%1/SquareDesk").arg(destVol); // e.g. /Volumes/PATRIOT/SquareDesk/ (NOTE: no trailing '/')
 
         int MusicDryRunCount = getRsyncFileCount(sourceDir, destDir);
-//        qDebug() << "Music count:" << MusicDryRunCount;
 
         int filesToBeCopied = AppDryRunCount + MusicDryRunCount; // total files to be copied
         double p = 0;
@@ -356,7 +337,6 @@ void MainWindow::on_actionMake_Flash_Drive_Wizard_triggered()
 
         // COPY THE APP -----------
         QString rsyncCommand = "/usr/bin/rsync";
-//        qDebug() << "Copying the SquareDesk.app files ....\n----------";
 
         QStringList appParms;
         appParms << "-av" << "--no-times" << "--no-perms" << "--size-only" << sourceDir1 << destDir1;
@@ -379,7 +359,6 @@ void MainWindow::on_actionMake_Flash_Drive_Wizard_triggered()
                 QString line4 = QString::fromLocal8Bit(rsync.readLine());
                 int count4 = line4.count("\n");
                 p += count4;
-//                qDebug() << count4 << line4;
                 progress.setValue(static_cast<int>(p));
             }
 
@@ -391,7 +370,6 @@ void MainWindow::on_actionMake_Flash_Drive_Wizard_triggered()
         }
 
         // COPY THE MUSIC FILES ==========
-//        qDebug() << "Copying music files....\n----------";
         progress.setLabelText(QString("Copying Music..."));
 
         QStringList musicParms;
@@ -413,8 +391,7 @@ void MainWindow::on_actionMake_Flash_Drive_Wizard_triggered()
         while(1) {
             if (rsync3.waitForFinished(1000)) { // 1 sec at a time
                 // rsync completed
-                progress.setValue(filesToBeCopied);  // all done!
-//                qDebug() << "rsync of music finished.";
+                progress.setValue(filesToBeCopied); // all done!
                 break;
             }
 
@@ -422,7 +399,6 @@ void MainWindow::on_actionMake_Flash_Drive_Wizard_triggered()
                 QString line = QString::fromLocal8Bit(rsync3.readLine());
                 int count = line.count("\n");
                 p += count;
-//                qDebug() << count << line;
                 progress.setValue(static_cast<int>(p));
             }
 
@@ -433,10 +409,9 @@ void MainWindow::on_actionMake_Flash_Drive_Wizard_triggered()
             }
         }
 
-//        qDebug() << "Done with copy.\n----------";
 
         // FINAL DIALOG: copy is done, remember to Eject!
-        //    TODO: provide a button to eject it!
+        //    TODO(#40): provide a button to eject it!
         QMessageBox msgBox;
         msgBox.setText(QString("The SquareDesk application and your Music Directory have been copied to '%1'.").arg(destVol));
         msgBox.setInformativeText("NOTE: Be sure to use Finder to eject the flash drive before unplugging it.");
@@ -465,10 +440,8 @@ void MainWindow::revealInFinder()
             QFileInfo fi(f);
             fiExists = fi.exists();
             pathPieces.removeLast();
-            // qDebug() << "CHECKING: " << fiExists << pathToOpen;
         } while (!fiExists);
 
-        // qDebug() << "FILE OR FOLDER TO OPEN TO FIX THIS PROBLEM: " << pathToOpen;
 
         showInFinderOrExplorer(pathToOpen);
     }
@@ -480,6 +453,5 @@ void MainWindow::revealInFinder()
 
 void MainWindow::on_actionRescan_Music_Directory_triggered()
 {
-    // qDebug() << "on_actionRescan_Music_Directory_triggered";
     musicRootModified(QString("MANUAL_RESCAN"));
 }

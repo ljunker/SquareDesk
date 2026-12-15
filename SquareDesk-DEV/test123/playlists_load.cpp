@@ -52,7 +52,6 @@
 // returns false if the user cancelled (because the slot held an unsaved Untitled playlist), true otherwise
 bool MainWindow::loadPlaylistFromFileToPaletteSlot(QString PlaylistFileName, int slotNumber, int &songCount) {
 
-    // qDebug() << "===== loadPlaylistFromFileToPaletteSlot: " << PlaylistFileName << slotNumber << songCount;
 
     // NOTE: Slot number is 0 to 2
     // --------
@@ -169,8 +168,6 @@ void MainWindow::loadTrackFilterToSlot(QString PlaylistFileName, QString relativ
             shortTitle.replace("&quot;","\"").replace("&amp;","&").replace("&gt;",">").replace("&lt;","<");  // if title contains HTML encoded chars, put originals back
 
             if (shortTitle.contains("span")) { // DEBUG DEBUG
-                // qDebug() << "FOUND SPAN BEFORE: " << dynamic_cast<QLabel*>(ui->songTable->cellWidget(i, kTitleCol))->text();
-                // qDebug() << "FOUND SPAN AFTER: " << shortTitle;
             }
 
             QString pitch = ui->songTable->item(i, kPitchCol)->text();
@@ -320,7 +317,7 @@ void MainWindow::loadAppleMusicPlaylistToSlot(QString PlaylistFileName, QString 
             theTableWidget->setItem(songCount-1, COLUMN_NUMBER, num);
 
             // TITLE column
-            QString appleSymbol = QChar(APPLE_SYMBOL_UNICODE); // TODO: factor into global?
+            QString appleSymbol = QChar(APPLE_SYMBOL_UNICODE); // TODO(#40): factor into global?
             QString shortTitle = sl[1];
             shortTitle.replace("/", QChar(APPLE_MUSIC_SLASH_UNICODE)); // '/' is a path separator in setTitleField (issue #1778)
             shortTitle = appleSymbol + " " + shortTitle;
@@ -565,7 +562,6 @@ void MainWindow::handlePlaylistDoubleClick(QTableWidgetItem *item)
 
     currentSongPlaylistTable = tableWidget;
     currentSongPlaylistRow = tableWidget->selectedRanges()[0].topRow();
-    // qDebug() << "currentSongPlaylistRow" << currentSongPlaylistRow;
 
     QFileInfo fi(pathToMP3);
     if (!fi.exists()) {

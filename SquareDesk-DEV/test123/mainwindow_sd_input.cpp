@@ -43,14 +43,12 @@
 void MainWindow::on_tableWidgetCurrentSequence_itemDoubleClicked(QTableWidgetItem *item)
 {
     Q_UNUSED(item)
-//    qDebug() << "on_tableWidgetCurrentSequence_itemDoubleClicked: " << item;
     // regardless of clicking on col 0 or 1, use the variant formation squirreled away in column 1 (even if not visible)
 //    render_sd_item_data(ui->tableWidgetCurrentSequence->item(item->row(),1));
 }
 
 void MainWindow::on_tableWidgetCurrentSequence_itemSelectionChanged()
 {
-//    qDebug() << "on_tableWidgetCurrentSequence_itemSelectionChanged()";
     // regardless of clicking on col 0 or 1, use the variant formation squirreled away in column 1 (even if not visible)
     QList<QTableWidgetItem *> selected = ui->tableWidgetCurrentSequence->selectedItems();
     if (selected.count() >= 1) {
@@ -103,9 +101,7 @@ void MainWindow::do_sd_double_click_call_completion(QListWidgetItem *item)
     {
         call = calls[0];
     }
-//    qDebug() << "Double click " << call;
     ui->lineEditSDInput->setText(call);
-//    qDebug() << "Highlighting replaceables";
     highlight_sd_replaceables();
 }
 
@@ -269,11 +265,6 @@ void MainWindow::do_sd_tab_completion()
         originalText       = originalText.replace(thePrefixComment, "");  // remove it from the originalText, for searching
     }
 
-//    qDebug() << "-------------------";
-//    qDebug() << "originalText: " << originalText;
-//    qDebug() << "callSearch: " << callSearch;
-//    qDebug() << "prefix: " << prefix;
-//    qDebug() << "thePrefixComment: " << thePrefixComment;
 
     QString longestMatch(get_longest_match_from_list_widget(ui->listWidgetSDOptions,
                                                             originalText,
@@ -282,8 +273,7 @@ void MainWindow::do_sd_tab_completion()
                                                       originalText,
                                                       originalText,
                                                       longestMatch);
-//    qDebug() << "longestMatch: " << longestMatch;
-    
+
     if (longestMatch.length() > callSearch.length())
     {
         if (prefix.length() != 0 && !prefix.endsWith(" "))
@@ -315,7 +305,6 @@ void MainWindow::do_sd_tab_completion()
             else if (new_line.contains(strBracketsSubsidiaryCall))
             {
                 int indexStart = new_line.indexOf(strBracketsSubsidiaryCall) + 1;
-//                qDebug() << "Setting subsidiary call at " << indexStart;
                 ui->lineEditSDInput->setSelection(indexStart, static_cast<int>(strlen(strBracketsSubsidiaryCall) - 2));
                 ui->lineEditSDInput->setFocus();
             }
@@ -482,7 +471,7 @@ static QString bracketCompoundCalls(QString cmd)
     //   NOTE: don't do anything, if we added manual brackets.  The user is in control in that case.
     if (!cmd.contains("[")) {
 
-        // TODO: might want to make this A-level specific?
+        // TODO(#35): might want to make this A-level specific?
         // at A-level, "Pass and Roll" must not be turned into "[Pass] and Roll"
         // at C-level, "Cross Chain and Roll" must not be turned into "[Cross Chain] and Roll"
         if (!cmd.contains("pass and roll") && !cmd.contains("cross chain and roll")) {
@@ -617,13 +606,11 @@ void MainWindow::startSequenceForFirstCall(QString &cmd, int firstCall)
          firstCall == 1     // loading a frame, and this is the first call in the frame
          ) &&
             !cmd.contains("1p2p")) {
-        // TODO: something like "HEAD BOYS do X" as the first call will probably fail here...
+        // TODO(#35): something like "HEAD BOYS do X" as the first call will probably fail here...
         if (cmd.startsWith("heads ")) {
-//                qDebug() << "ready to call do_user_input in submit_lineEditSDInput_contents_to_sd with: heads start";
             sdthread->do_user_input("heads start");
             cmd.replace("heads ", "");
         } else if (cmd.startsWith("sides")) {
-//                qDebug() << "ready to call do_user_input in submit_lineEditSDInput_contents_to_sd with: sides start";
             sdthread->do_user_input("sides start");
             cmd.replace("sides ", "");
         } else if (cmd.startsWith("create ")) {
@@ -636,7 +623,6 @@ void MainWindow::submit_lineEditSDInput_contents_to_sd(QString s, int firstCall)
 {
     // SDCOMMENTS: INPUT SIDE OF COMMENT HANDLING ========================================
 
-//    qDebug() << "submit_lineEditSDInput_contents_to_sd: " << s;
     QString cmd;
     if (s.isEmpty()) {
         // if s was empty, it means "get the input from the SDInput field
@@ -646,9 +632,8 @@ void MainWindow::submit_lineEditSDInput_contents_to_sd(QString s, int firstCall)
         cmd = s;
     }
 
-    cmd.replace(",","");  // DELETE COMMENTS (TODO: Is this too aggressive?  Are some comments actually required?)
+    cmd.replace(",", ""); // DELETE COMMENTS (TODO(#35): Is this too aggressive?  Are some comments actually required?)
 
-//    qDebug() << "original cmd: " << cmd << ", firstCall = " << firstCall;
 
     // A trailing '?' or '!' asks SD to list the possible calls; it does not consume the
     // call itself.  Since we clear the input field just below, remember what the user
@@ -671,44 +656,37 @@ void MainWindow::submit_lineEditSDInput_contents_to_sd(QString s, int firstCall)
 //    // Example:
 //    // Square Thru ( this is a suffix comment )
 
-//    static QRegularExpression suffixComment("([/a-zA-Z0-9\\s]+)\\s*[\\(\\{](.*)[\\)\\}]$"); // with capture of the comment (not including the parens/curly braces)
-//    // must not match single line comments
-//    QRegularExpressionMatch matchSC = suffixComment.match(cmd);
-//    if (matchSC.hasMatch()) {
-//        QString theSC    = matchSC.captured(2).simplified(); // and trim whitespace
-//        QString theCall1 = matchSC.captured(1).simplified(); // and trim whitespace
-////        qDebug() << "SUFFIX COMMENT DETECTED: " << cmd << theSC << theCall1;
+    //    static QRegularExpression suffixComment("([/a-zA-Z0-9\\s]+)\\s*[\\(\\{](.*)[\\)\\}]$"); // with capture of the comment (not including the parens/curly braces)
+    //    // must not match single line comments
+    //    QRegularExpressionMatch matchSC = suffixComment.match(cmd);
+    //    if (matchSC.hasMatch()) {
+    //        QString theSC    = matchSC.captured(2).simplified(); // and trim whitespace
+    //        QString theCall1 = matchSC.captured(1).simplified(); // and trim whitespace
 
-//        // modify cmd to reverse, and use vertical bars to delimit, that is: suffix-as-prefix comment (with vertical bars)
-//        cmd = QString("(|") + theSC + "|) " + theCall1; // reverse to "(|suffix comment|) call" == a type of prefix comment
+    //        // modify cmd to reverse, and use vertical bars to delimit, that is: suffix-as-prefix comment (with vertical bars)
+    //        cmd = QString("(|") + theSC + "|) " + theCall1; // reverse to "(|suffix comment|) call" == a type of prefix comment
 
-////        qDebug() << "submit_lineEditSDInput_contents_to_sd SUFFIX COMMENT: " << theSC << theCall1 << cmd;
-//    }
+    //    }
 
-//    // PREFIX COMMENTS --------------------------
-//    // Example:
-//    // ( this is a prefix comment ) Square Thru
+    //    // PREFIX COMMENTS --------------------------
+    //    // Example:
+    //    // ( this is a prefix comment ) Square Thru
 
-//    // BUG: cannot put a comment on the very first line, because it's waiting for HEADS/SIDES START
-//    static QRegularExpression prefixComment("^[\\(\\{](.*)[\\)\\}][ ]+(.*)$"); // with capture of the comment (not including the parens/curly braces)
-//    QRegularExpressionMatch matchPC = prefixComment.match(cmd);
-//    if (matchPC.hasMatch()) {
-//        QString thePC   = matchPC.captured(1).simplified(); // and trim whitespace
-//        QString theCall = matchPC.captured(2).simplified(); // and trim whitespace
-////        qDebug() << "submit_lineEditSDInput_contents_to_sd PREFIX COMMENT: " << thePC << theCall;
+    //    // BUG: cannot put a comment on the very first line, because it's waiting for HEADS/SIDES START
+    //    static QRegularExpression prefixComment("^[\\(\\{](.*)[\\)\\}][ ]+(.*)$"); // with capture of the comment (not including the parens/curly braces)
+    //    QRegularExpressionMatch matchPC = prefixComment.match(cmd);
+    //    if (matchPC.hasMatch()) {
+    //        QString thePC   = matchPC.captured(1).simplified(); // and trim whitespace
+    //        QString theCall = matchPC.captured(2).simplified(); // and trim whitespace
 
-//        sdthread->do_user_input("insert a comment"); // insert the comment into the SD stream
-//        sdthread->do_user_input(thePC);
+    //        sdthread->do_user_input("insert a comment"); // insert the comment into the SD stream
+    //        sdthread->do_user_input(thePC);
 
-//        cmd = theCall;  // and then send the call itself
-//    }
-
-//    // TODO:
-//    // IDEA: Perhaps SINGLE LINE comments should be encoded as ( SINGLE LINE COMMENT ) nullcall
+    //        cmd = theCall;  // and then send the call itself
+    //    }
 
 
     QStringList todo = UserInputToSDCommand(cmd); // returns either 1 (call) or 2 items (entire user input, call)
-//    qDebug() << "TODO: " << todo;
 
     if (todo.count() == 2) {
 //        sdthread->do_user_input("insert a comment"); // insert the comment into the SD stream
@@ -726,7 +704,6 @@ void MainWindow::submit_lineEditSDInput_contents_to_sd(QString s, int firstCall)
 
         // NOTE: submitted just like a normal call below, but without any of the processing in between.
 
-        // qDebug() << "SUBMIT SPECIAL: " << cmd;
         // NO PROCESSING, BUT ALLOW "Undo"
         submitCallAndRememberForRedo(cmd);
         restoreInputIfCallListRequest(cmd);
@@ -737,7 +714,7 @@ void MainWindow::submit_lineEditSDInput_contents_to_sd(QString s, int firstCall)
     cmd = cmd.replace("circle by ", "CBY ").replace("touch by ", "TBY ").replace("x 1/4", "by 1/4").replace("x 1/2", "by 1/2").replace("x 2/4", "by 2/4").replace("x 3/4", "by 3/4").replace("x [", "by [");
 
     // ***** EXPAND ABBREVIATIONS *****
-    cmd = expandAbbreviations(cmd); // TODO: maybe not when read from file, but yes when user input?
+    cmd = expandAbbreviations(cmd); // TODO(#35): maybe not when read from file, but yes when user input?
 
     cmd = cmd.replace("by 1/4", "x 1/4").replace("by 1/2", "x 1/2").replace("by 2/4", "x 2/4").replace("by 3/4", "x 3/4").replace("by [", "x [").replace("CBY ", "circle by ").replace("TBY ", "touch by ");
 
@@ -746,18 +723,15 @@ void MainWindow::submit_lineEditSDInput_contents_to_sd(QString s, int firstCall)
     cmd = normalizeCallEndings(cmd);
 
     if (
-         ((firstCall == 0 && ui->tableWidgetCurrentSequence->rowCount() == 0) ||  // SD Input AND this is the first call being entered
-          firstCall == 1     // loading a frame, and this is the first call in the frame
+        ((firstCall == 0 && ui->tableWidgetCurrentSequence->rowCount() == 0) || // SD Input AND this is the first call being entered
+         firstCall == 1 // loading a frame, and this is the first call in the frame
          ) &&
-         (cmd == "from squared set")
-       ) {
-        // qDebug() << "first call was 'From Squared Set'";
+        (cmd == "from squared set")) {
         cmd = "just as they are";
     }
 
     // SD COMMANDS -------
 
-    // qDebug() << "CMD: " << cmd << firstCall;
 
     // square your|the set -> square thru 4
     if (cmd == "square the set" || cmd == "square your set"
@@ -771,9 +745,7 @@ void MainWindow::submit_lineEditSDInput_contents_to_sd(QString s, int firstCall)
         sdthread->do_user_input("two couples only");
         gTwoCouplesOnly = true;
     } else {
-//        qDebug() << "ui->tableWidgetCurrentSequence->rowCount(): " << ui->tableWidgetCurrentSequence->rowCount() << "firstCall: " << firstCall;
         startSequenceForFirstCall(cmd, firstCall);
-        // qDebug() << "ready to call do_user_input in submit_lineEditSDInput_contents_to_sd with: " << cmd;
 
         if (todo.count() == 2) {
             // if first call is "HEADS ( foo ) Square Thru"
@@ -788,17 +760,12 @@ void MainWindow::submit_lineEditSDInput_contents_to_sd(QString s, int firstCall)
 
         if (cmd.isEmpty()) {
             // nothing to submit, e.g. was a single-line comment like "( NEW SEQUENCE )"
-//            qDebug() << "no call here, so returning...";
-//            qDebug() << "------------";
             return;
         }
 
-        // qDebug() << "SUBMIT NORMAL: " << cmd;
         submitCallAndRememberForRedo(cmd);
 
         restoreInputIfCallListRequest(cmd);
-
-//        qDebug() << "------------";
     }
 }
 
@@ -831,8 +798,7 @@ void MainWindow::on_lineEditSDInput_textChanged()
         if (currentTextLastChar < sdLineEditSDInputLengthWhenAvailableCallsWasBuilt)
             sdAvailableCalls.clear();
     }
-    
-//    qDebug() << "on_lineEditSDInput_textChanged: " << currentText;
+
 
     static QRegularExpression prefixComment("^([\\(\\{].*[\\)\\}]\\s*)(.*)$"); // with capture of the comment (INCLUDES the parens/curly braces)
     QRegularExpressionMatch matchPrefixComment = prefixComment.match(currentText);
@@ -841,8 +807,7 @@ void MainWindow::on_lineEditSDInput_textChanged()
 
     if (matchPrefixComment.hasMatch()) {
         thePrefixComment   = matchPrefixComment.captured(1);              // do NOT trim whitespace here
-        currentText        = matchPrefixComment.captured(2).simplified(); // and trim whitespace
-//        qDebug() << "on_lineEditSDInput_textChanged: NEW currentText: " << currentText;
+        currentText = matchPrefixComment.captured(2).simplified(); // and trim whitespace
     }
 
     QString strippedText = sdthread->sd_strip_leading_selectors(currentText);

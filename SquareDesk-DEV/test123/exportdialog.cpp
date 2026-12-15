@@ -91,16 +91,13 @@ QString removeCuesheetDirs(QString s, QStringList songTypeNames) {
     allCuesheetDirs.prepend("lyrics");
     QString leftOverPiece = s;
     for (const auto &dirName : allCuesheetDirs) {
-        // qDebug() << "checking dirName" << dirName << ",s:" << s;
         QRegularExpression rePath("^.*(/" + dirName + "/.*$)");
         QRegularExpressionMatch match1 = rePath.match(s);
         if (match1.hasMatch()) {
             leftOverPiece = match1.captured(1);
-            // qDebug() << "   found a match:" << leftOverPiece;
             return(leftOverPiece);
         }
     }
-    // qDebug() << "    returning:" << s;
     return(s);
 }
 

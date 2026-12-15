@@ -35,24 +35,21 @@
 #include <QVBoxLayout>
 #include <QTimer>
 
-void MainWindow::startTaminationsServer() {
-    // qDebug() << "startTaminationsServer";
+void MainWindow::startTaminationsServer()
+{
 
     // ...
     // Debug: Print all tabs in the tabWidget
-    // qDebug() << "Total tabs in tabWidget:" << ui->tabWidget->count();
     // for (int i = 0; i < ui->tabWidget->count(); ++i) {
     //     QWidget *tab = ui->tabWidget->widget(i);
     //     QString tabName = tab->objectName();
     //     QString tabText = ui->tabWidget->tabText(i);
-    //     qDebug() << "Tab" << i << ":" << tabName << "(" << tabText << ")";
     // }
-    
+
     // Check if TaminationsTab exists, if not, create it
     QWidget *taminationsTab = ui->tabWidget->findChild<QWidget*>("TaminationsTab");
     if (!taminationsTab) {
-        // qDebug() << "TaminationsTab not found, creating it programmatically";
-        
+
         // Create the TaminationsTab
         taminationsTab = new QWidget();
         taminationsTab->setObjectName("TaminationsTab");
@@ -60,21 +57,17 @@ void MainWindow::startTaminationsServer() {
         // Add it to the tabWidget (insert it after SD tab, before Dance Programs tab)
         int insertIndex = 3;  // After SD tab (index 2), before Dance Programs tab
         ui->tabWidget->insertTab(insertIndex, taminationsTab, "Taminations");
-        
-        // qDebug() << "TaminationsTab created and added at index:" << insertIndex;
+
     } else {
-        // qDebug() << "TaminationsTab found!";
-        
+
         // Make sure the tab is visible (not hidden)
         int tabIndex = ui->tabWidget->indexOf(taminationsTab);
         if (tabIndex >= 0) {
-            // qDebug() << "TaminationsTab is at index:" << tabIndex;
             ui->tabWidget->setTabVisible(tabIndex, true);  // Ensure it's visible
         } else {
-            // qDebug() << "TaminationsTab not found in tabWidget!";
         }
     }
-    
+
     taminationsServer = new EmbeddedServer();
 
     if (taminationsServer->start()) {
@@ -83,8 +76,7 @@ void MainWindow::startTaminationsServer() {
             QString url = taminationsServer->getServerUrl();
             url += "?Speed=Fast";  // default the sequencer dancer speed to "Fast", rather than "Normal"
             if (!url.isEmpty()) {
-                // qDebug() << "Loading URL:" << url;
-                
+
                 // Create and set up the webview for the TaminationsTab
                 SDWebView *taminationsWebView = new SDWebView();
 
@@ -126,8 +118,7 @@ void MainWindow::startTaminationsServer() {
                     
                     // Store reference to the webview (optional, for later access)
                     webViews.append(taminationsWebView);
-                    
-                    // qDebug() << "Taminations webview created and URL loaded";
+
                 } else {
                     qWarning() << "Could not find TaminationsTab widget even after creating it!";
                     delete taminationsWebView;  // Clean up if tab not found
@@ -137,5 +128,4 @@ void MainWindow::startTaminationsServer() {
     } else {
         qCritical() << "Failed to start embedded Taminations server";
     }
-
 }

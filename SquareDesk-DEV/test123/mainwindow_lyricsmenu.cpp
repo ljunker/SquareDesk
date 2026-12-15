@@ -50,7 +50,6 @@ void MainWindow::LyricsCopyAvailable(bool yes) {
 
 void MainWindow::newFromTemplate() {
     QString templateName = sender()->property("name").toString();
-    // qDebug() << "newFromTemplate()" << templateName;
 
     // Ask me where to save it...
     RecursionGuard dialog_guard(inPreferencesDialog);
@@ -82,10 +81,9 @@ void MainWindow::newFromTemplate() {
         }
     }
 
-    // qDebug() << "newFromTemplate proposed cuesheet filename: " << maybeFilename;
 
     QString filename = QFileDialog::getSaveFileName(this,
-                                                    tr("Save"), // TODO: this could say Lyrics or Patter
+                                                    tr("Save"), // TODO(#37): this could say Lyrics or Patter
                                                     maybeFilename,
                                                     tr("HTML (*.html *.htm)"));
     if (!filename.isNull())
@@ -97,7 +95,6 @@ void MainWindow::newFromTemplate() {
         QString fromFilename = musicRootPath + "/lyrics/templates" + "/" + templateName + ".html";
         QString toFilename   = filename;
 
-        // qDebug() << "newFromTemplate from/to = " << fromFilename << toFilename;
 
         QFile::copy(fromFilename, toFilename);
 
@@ -115,7 +112,6 @@ void MainWindow::newFromTemplate() {
 
 void MainWindow::on_comboBoxCuesheetSelector_currentIndexChanged(int currentIndex)
 {
-//    qDebug() << "on_comboBoxCuesheetSelector_currentIndexChanged currentIndex = " << currentIndex;
     if (currentIndex != -1 && !cuesheetEditorReactingToCursorMovement) {
         if (currentIndex < 100) {
             // revert adds 100 to the currentIndex to force a reload
@@ -126,14 +122,11 @@ void MainWindow::on_comboBoxCuesheetSelector_currentIndexChanged(int currentInde
         }
 
         QString cuesheetFilename = ui->comboBoxCuesheetSelector->itemData(currentIndex).toString();
-//        qDebug() << "on_comboBoxCuesheetSelector_currentIndexChanged is about to load: " << cuesheetFilename;
         if (override_filename != "") {
-            // qDebug() << "[load-cuesheets] Saving " << cuesheetFilename << " for " << override_filename;
             saveCuesheet(override_filename, cuesheetFilename);
         } else if (lyricsForDifferentSong && !patterOwnCuesheets.contains(cuesheetFilename)) {
             // ...but never save one of the loaded PATTER's own entries as the next singer's cuesheet:
             //   they share the peek dropdown, and only the singer's own cuesheets belong to it (issue #1808)
-            // qDebug() << "[different-song] Saving " << cuesheetFilename << " for " << mp3ForDifferentCuesheet;
             saveCuesheet(mp3ForDifferentCuesheet, cuesheetFilename);
         }
         loadCuesheet(cuesheetFilename);
@@ -189,7 +182,6 @@ void MainWindow::on_menuLyrics_aboutToShow()
     ui->actionSave_Cuesheet_As->setEnabled(hasLyrics);  // Cuesheet > Save Cuesheet As... is enabled if there are lyrics
     ui->actionLyricsCueSheetRevert_Edits->setEnabled(ui->textBrowserCueSheet->document()->isModified());
 
-    // qDebug() << "About to show:" << optionCurrentlyPressed;
 
     // Cuesheet > Explore Cuesheet Matching... dialog box option visible only when OPT is held down
     ui->actionExplore_Cuesheet_Matching->setVisible(true);

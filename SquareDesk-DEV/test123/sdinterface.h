@@ -31,8 +31,7 @@
 #include <QWaitCondition>
 #include <QMutex>
 
-// ZZZZ TODO: I realy don't want to clutter up this with sdlib
-// declarations, but I also don't want to duplicate `enum dance_level`
+// For `enum dance_level`; including it is better than keeping a copy of it.
 #include "../sdlib/database.h"
 
 class SDAvailableCall {

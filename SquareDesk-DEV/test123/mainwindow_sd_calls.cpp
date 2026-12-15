@@ -40,14 +40,9 @@
 #include <algorithm>  // for random_shuffle
 
 #include "mainwindow_sd_internal.h"
+#include "logging.h"
 
 
-
-// -----------------------------------------------------------------------------
-QString MainWindow::translateCall(QString call) {
-    // TODO: lots here
-    return(call);
-}
 
 QString MainWindow::makeLevelString(const char *levelCalls[]) {
     static QRegularExpression regex_numberCommaName(QRegularExpression("^((\\s*\\d+)(\\.\\w+)?)\\,?\\s+(.*)$"));
@@ -59,7 +54,6 @@ QString MainWindow::makeLevelString(const char *levelCalls[]) {
         QString line = QString(levelCalls[i]); // the line that would be in the file
         QString number;
         QString name;
-//        qDebug() << "theLine: " << line;
 
         QRegularExpressionMatch match = regex_numberCommaName.match(line);
         if (match.hasMatch())
@@ -76,7 +70,6 @@ QString MainWindow::makeLevelString(const char *levelCalls[]) {
             static QRegularExpression textInParens1("\\(.*\\)", QRegularExpression::InvertedGreedinessOption);
             name = name.replace(textInParens1, "").trimmed().toLower();
 
-//            qDebug() << number << name;
 
             allCallsString += (name + ";");
         }
@@ -85,14 +78,11 @@ QString MainWindow::makeLevelString(const char *levelCalls[]) {
     return(allCallsString);
 }
 
-// comment IN this line if you want to show SD call coloring on the console
-// #define DEBUGCALLCOLORS 1
-
+// To see on the console which level each call is colored as, run with
+//   QT_LOGGING_RULES="squaredesk.sd.levels.debug=true" (see logging.h).
 QString MainWindow::translateCallToLevel(QString thePrettifiedCall) {
 
-#ifdef DEBUGCALLCOLORS
-    qDebug() << "translateCallToLevel: " << thePrettifiedCall;
-#endif
+    qCDebug(lcSdLevels) << "translateCallToLevel: " << thePrettifiedCall;
 
     static QRegularExpression textInParens("\\(.*\\)");
 
@@ -107,9 +97,8 @@ QString MainWindow::translateCallToLevel(QString thePrettifiedCall) {
     //  based on the current state of the SD engine, BEFORE the call is sent to SD.  It's designed for the "? completion"
     //  feature, and trying to look up something like "pass thru" will return "nope" if pass thru is not a valid
     //  call to ADD to the end of the current sequence.  Nice try, though.  Leaving this comment here for future spelunkers.
-//    dance_level iDanceLevel = sdthread->find_dance_program(theCall); // use SD's leveler
-//    QString strDanceLevel = sdLevelEnumsToStrings[iDanceLevel];      //  human-readable name for the level
-//    qDebug() << "translateCallToLevel: " << theCall << strDanceLevel;
+    //    dance_level iDanceLevel = sdthread->find_dance_program(theCall); // use SD's leveler
+    //    QString strDanceLevel = sdLevelEnumsToStrings[iDanceLevel];      //  human-readable name for the level
 
     // The level lists don't change, so build them once (issue #18).
     static const QString allPlusCallsString = makeLevelString(danceprogram_plus);
@@ -117,10 +106,6 @@ QString MainWindow::translateCallToLevel(QString thePrettifiedCall) {
     static const QString allA2CallsString = makeLevelString(danceprogram_a2);
     static const QString allC1CallsString = makeLevelString(danceprogram_c1);
 
-    //    qDebug() << "******** CHECKING: " << theCall;
-    //    qDebug() << "AGAINST PLUS: " << allPlusCallsString;
-    //    qDebug() << "AGAINST A1: " << allA1CallsString;
-    //    qDebug() << "AGAINST A2: " << allA2CallsString;
 
     // must go from highest level to lowest!
     if (theCall.contains("alter") ||
@@ -205,9 +190,7 @@ QString MainWindow::translateCallToLevel(QString thePrettifiedCall) {
         theCall.contains("with the flow") ||
         theCall.contains("zing") ||
         allC1CallsString.contains(";" + theCall + ";")) {
-#ifdef DEBUGCALLCOLORS
-       qDebug() << theCall << "is C1.";
-#endif
+        qCDebug(lcSdLevels) << theCall << "is C1.";
         return("C1");
     } else if (theCall.contains("windmill") ||
                (allA2CallsString.contains(";" + theCall + ";") && (theCall != "recycle")) ||
@@ -219,9 +202,7 @@ QString MainWindow::translateCallToLevel(QString thePrettifiedCall) {
                theCall.startsWith("all 8") ||
                theCall.contains("motivate") // takes care of "motivate, turn the star 1/4"
     ) {
-#ifdef DEBUGCALLCOLORS
-       qDebug() << theCall << "is A2.";
-#endif
+        qCDebug(lcSdLevels) << theCall << "is A2.";
         return("A2");
     } else if (theCall.contains("any hand") ||
                asCouples || //  NOTE: "couples" in "as couples" is removed by the replace of who --> "", so this is special check for "as couples"
@@ -241,23 +222,17 @@ QString MainWindow::translateCallToLevel(QString thePrettifiedCall) {
                theCall.contains("chain reaction") || // takes care of "chain reaction, turn the star 1/2"
                theCall.contains("wheel thru") ||
                allA1CallsString.contains(";" + theCall + ";")) {
-#ifdef DEBUGCALLCOLORS
-       qDebug() << theCall << "is A1.";
-#endif
+        qCDebug(lcSdLevels) << theCall << "is A1.";
         return("A1");
     } else if (theCall.contains("and roll") ||
                theCall.contains("and spread") ||
                theCall.contains("flip the diamond") ||
                theCall.contains("cut the diamond") ||
                allPlusCallsString.contains(";" + theCall + ";")) {
-#ifdef DEBUGCALLCOLORS
-       qDebug() << theCall << "is PLUS.";
-#endif
+        qCDebug(lcSdLevels) << theCall << "is PLUS.";
         return("Plus");
     }
-#ifdef DEBUGCALLCOLORS
-       qDebug() << theCall << "is Mainstream or below.";
-#endif
+    qCDebug(lcSdLevels) << theCall << "is Mainstream or below.";
 
     return("Mainstream"); // else it's probably Basic or MS
 }
@@ -265,8 +240,8 @@ QString MainWindow::translateCallToLevel(QString thePrettifiedCall) {
 // ---------------------------------------------------------------------------------------------------
 // translates a user command to either 1 (if no comments) or 2 (if comments) strings
 //   if 2, then first is user input line cleaned up, second is the call
-QStringList MainWindow::UserInputToSDCommand(QString userInputString) {
-//    qDebug() << "UserInputToSDCommand input: " << userInputString;
+QStringList MainWindow::UserInputToSDCommand(QString userInputString)
+{
 
     QStringList outList;
 
@@ -323,7 +298,7 @@ QStringList MainWindow::UserInputToSDCommand(QString userInputString) {
         return (outList);
     }
 
-    // TODO: prefix-suffix comment ---------------
+    // TODO(#35): prefix-suffix comment ---------------
     // Example:
     // ( prefix ) call ( suffix )
     // this could be encoded into a single prefix comment for SD, and restored on the other end
@@ -335,9 +310,8 @@ QStringList MainWindow::UserInputToSDCommand(QString userInputString) {
 }
 
 // translates an SD output string to a string to be presented to the user in the Current Sequence table
-QString MainWindow::SDOutputToUserOutput(QString SDoutputString) {
-//    qDebug() << "===============================";
-//    qDebug() << "SDOutputToUserOutput input: " << SDoutputString;
+QString MainWindow::SDOutputToUserOutput(QString SDoutputString)
+{
 
     static QRegularExpression sdCommentAndCall("(.*)\\s*\\{(.*)\\}\\s+(.*)");  // capture the SD prefix comment and call
     // note: 3 cases
@@ -379,7 +353,6 @@ QString MainWindow::SDOutputToUserOutput(QString SDoutputString) {
         finalUserVisibleResult = theCall;
     }
 
-//    qDebug() << "SDOutputToUserOutput output:" << finalUserVisibleResult;
     return finalUserVisibleResult;
 }
 
@@ -392,13 +365,11 @@ void MainWindow::sdtest() {
 //                         "( comment1 ) Square ( comment 2 ) Thru (comment 3) 4 ( comment 4)",
 //                         "Swing Thru"};
 //    UserInputToSDCommand(list1);
-//    qDebug() << "-------------";
 //    UserInputToSDCommand(QStringList("HEADS Square Thru 4"));
 //    UserInputToSDCommand(QStringList("( prefix comment ) HEADS Square Thru 4"));
 //    UserInputToSDCommand(QStringList("HEADS Square  ( infix comment ) Thru 4"));
 //    UserInputToSDCommand(QStringList("HEADS Square Thru 4 ( suffix comment )"));
 //    UserInputToSDCommand(QStringList("( comment1 ) Square ( comment 2 ) Thru (comment 3) 4 ( comment 4)"));
-//    qDebug() << "-------------";
 //    UserInputToSDCommand(QStringList("HEADS Square Thru 4"), true);
 //    UserInputToSDCommand(QStringList("( prefix comment ) HEADS Square Thru 4"), true);
 //    UserInputToSDCommand(QStringList("HEADS Square  ( infix comment ) Thru 4"), true);
@@ -412,7 +383,6 @@ void MainWindow::sdtest() {
 //                         "Sides Square Thru 4 ( suffix comment )",
 //                         "Sides Swing Thru"};
 //    UserInputToSDCommand(list2, true);
-//    qDebug() << "-------------";
 //    SDOutputToUserOutput(QStringList("square thru 4"));
 //    SDOutputToUserOutput(QStringList("{ ( comment1 ) heads Square ( comment 2 ) Thru (comment 3) 4 ( comment 4) } heads square thru 4"));
 //    SDOutputToUserOutput(QStringList("heads square thru 4"));
@@ -434,7 +404,6 @@ void MainWindow::readAbbreviations() {
 
     abbrevs.clear();
 
-//    qDebug() << "reading abbrevs.txt file...";
 
     QString fileName(musicRootPath + "/sd/abbrevs.txt");  // user-editable file in the SD directory
     QFile file(fileName);
@@ -442,11 +411,9 @@ void MainWindow::readAbbreviations() {
     bool fileExists = QFileInfo::exists(fileName);
 
     if (!fileExists) {
-//        qDebug() << "***** readAbbreviations: abbrevs.txt file not found, so making one";
         QString source = QCoreApplication::applicationDirPath() + "/../Resources/abbrevs.txt"; // default abbreviations file location
         QString destination = musicRootPath + "/sd/abbrevs.txt";
         QFile::copy(source, destination);
-//        qDebug() << "***** file copied from: " << source << " to: " << destination;
     }
 
     if ( file.open(QIODevice::ReadOnly) )
@@ -468,21 +435,17 @@ void MainWindow::readAbbreviations() {
                         abbrevs[abbrev] = call.toLower();  // add to the table (lower case it first to make it case insensitive
                 }
             } else {
-//                qDebug() << "Skipping comment: " << line;
             }
         }
         file.close();  // close the file when done reading
     } else {
         qDebug() << "ERROR: COULD NOT OPEN ABBREVS.TXT, EVEN AFTER COPY.";
     }
-//    qDebug() << "abbrevs: " << abbrevs;
-//    qDebug() << "DONE reading abbreviations.";
 }
 
 QString MainWindow::expandAbbreviations(QString s) {
     // expands a string based on the current abbreviations table
 
-//    qDebug() << "expandAbbreviations: " << s;
 
     static QRegularExpression whitespace("\\s+");
     QStringList tokens = s.replace("[", " [ ").replace("]", " ] ").split(whitespace); // Note special handling for brackets
@@ -496,7 +459,6 @@ QString MainWindow::expandAbbreviations(QString s) {
     }
 
     QString r = result.join(" ").replace(" [ ", " [").replace(" ] ", "] ").simplified();
-//    qDebug() << "FINAL RESULT: " << r;
 
     return(r);
 }

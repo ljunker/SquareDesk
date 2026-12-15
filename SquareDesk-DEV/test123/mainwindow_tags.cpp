@@ -76,7 +76,6 @@ void MainWindow::changeTagOnPathToMP3(QString pathToMP3, QString tag, bool add) 
         }
     }
     settings.setTags(tags.join(" "));
-    // qDebug() << "changeTagOnPathToMP3" << settings;
     songSettings.saveSettings(pathToMP3, settings); // and put back the modified tags
 }
 

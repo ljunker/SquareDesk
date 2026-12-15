@@ -40,7 +40,7 @@ SongTempoRange tempoRangeForSong(int detectedBPM, double id3BPM, const QString &
     //   than MiniBPM's auto-detected BPM (which is unreliable near its limits).
     // Also, turn off BPM for xtras (they are all over the place, including round dance cues, which have no BPM at all).
     //
-    // TODO: make the types for turning off BPM detection a preference
+    // TODO(#38): make the types for turning off BPM detection a preference
     bool songBPMinRange = songBPM_fromID3tag ? (songBPM >= 60 && songBPM <= 300)
                                               : (songBPM >= 125-15 && songBPM <= 125+15);
 

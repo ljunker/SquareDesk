@@ -116,9 +116,7 @@ using namespace breakfastquay;
 #define SAMPLE_RATE 44100
 using namespace soundtouch;
 
-// TODO: VU METER (kfr) ********
-// TODO: SOUND EFFECTS (later) ********
-// TODO: allow changing the output device (new feature!) *****
+// TODO(#38): allow changing the output device (new feature!) *****
 
 // ===========================================================================
 class PlayerThread : public QThread
@@ -196,7 +194,6 @@ public:
         // from: https://stackoverflow.com/questions/28660852/qt-qthread-destroyed-while-thread-is-still-running-during-closing
         if(!this->wait(300))    // Wait until it actually has terminated (max. 300 msec)
         {
-//            qDebug() << "force terminating the PlayerThread";
             this->terminate();  // Thread didn't exit in time, probably deadlocked, terminate it!
             this->wait();       // We have to wait again here!
         }
@@ -222,15 +219,11 @@ public:
                     //   framesFree == 0, which I think might be messing up our straddlingLoopFromPoint calculation below,
                     //   and causing the loop back to the start loop point to be missed.
 
-//                    qDebug() << "framesFree OK:" << framesFree; // most of the time it's 512 LR frames = 11.6ms
 
                     // write the smaller of bytesFree and how much we have left in the song
-                    int bytesNeededToWrite = bytesFree;  // default is to write all we can
-                    // qDebug() << "** bytesPerFrame/totalFramesInSong/playPosition_frames/bytesFree" <<
-                        // bytesPerFrame << totalFramesInSong << playPosition_frames << bytesFree << (int)bytesPerFrame * ((int)totalFramesInSong - (int)playPosition_frames);
+                    int bytesNeededToWrite = bytesFree; // default is to write all we can
                     if ((int)bytesPerFrame * ((int)totalFramesInSong - (int)playPosition_frames) < (int)bytesFree) {
                         // but if the song ends sooner than that, just send the last samples in the song
-                        // qDebug() << "ENDS SOONER:";
                         bytesNeededToWrite = (int)bytesPerFrame * ((int)totalFramesInSong - (int)playPosition_frames);
                     }
 
@@ -241,16 +234,13 @@ public:
                             (playPosition_frames < loopEndpoint_frames) &&
                             (playPosition_frames + framesFree) >= loopEndpoint_frames;
 
-                    // qDebug() << "    h: " << loopFrom_sec << loopTo_sec << straddlingLoopFromPoint << playPosition_frames << loopEndpoint_frames << framesFree;
 
                     if (straddlingLoopFromPoint) {
                         // but if the song loops here, just send the frames up to the loop point
-                        // qDebug() << "STRADDLE:";
                         bytesNeededToWrite = bytesPerFrame * (loopEndpoint_frames - playPosition_frames);
                     }
 
                     if (bytesNeededToWrite > 0) {
-                        // qDebug() << "    bytesNeededToWrite:" << bytesNeededToWrite;
                         // if we need bytes, let's go get them.  BUT, if processDSP only gives us less than that, then write just those.
                         numProcessedFrames = 0;
                         sourceFramesConsumed = 0;
@@ -276,15 +266,12 @@ public:
                                 // I think this is the simplest possible solution, since the DSP has in_frames != out_frames.
                                 // If we snuck past, then we need to move the play position later that the loop start by the number of frames
                                 //   by which we went past the end point.  That should allow us to still be frame accurate.
-//                                qDebug() << "***** WARNING: We snuck past the Loop endpoint: " << playPosition_frames << loopEndpoint_frames << loopFrom_sec << loopTo_sec;
                                 playPosition_frames += excessFramesPlayed;
-//                                qDebug() << "   New playPosition_frames: " << excessFramesPlayed << playPosition_frames << loopStartpoint_frames;
                             }
                         } else {
                             playPosition_frames += sourceFramesConsumed; // move the data pointer to the next place to read from
-                                                                          // if at the end, this will point just beyond the last sample
-                                                                          // these were consumed (sent to soundTouch) in any case.
-//                            qDebug() << "consumed: " << sourceFramesConsumed;
+                                // if at the end, this will point just beyond the last sample
+                                // these were consumed (sent to soundTouch) in any case.
                         }
                         if (numProcessedFrames > 0) {  // but, maybe we didn't get any back from soundTouch.
                             DoAMemoryCheck();
@@ -304,7 +291,6 @@ public:
                         Stop(); // we reached the end, so reset the player back to the beginning (disable the writing, move playback position to 0)
                     }
                 } else {
-//                    qDebug() << "***** framesFree was small: " << framesFree;
                 }
             } // activelyPlaying
             else {
@@ -333,8 +319,8 @@ public:
     }
 
     // ---------------------
-    void Play() {
-//        qDebug() << "PlayerThread::Play";
+    void Play()
+    {
 
         // flush the state ------
         if (filter != NULL) {
@@ -362,8 +348,8 @@ public:
 #endif
     }
 
-    void Stop() {
-        // qDebug() << "PlayerThread::Stop";
+    void Stop()
+    {
 
 #ifdef USE_JUCE
         //     for (int j = 0; j < 8192; j++) {
@@ -372,12 +358,10 @@ public:
         //     juce::AudioBuffer<float> b(dataToReferTo, 2, 8192);
         //     juce::MidiBuffer emptyMidiBuffer; // not using MIDI
         //     for (int i = 0; i < 10; i++) {
-        //         qDebug() << "processing block" << i;
         //         pLoudMaxPluginRaw->processBlock(b, emptyMidiBuffer); // processes IN PLACE (so outDataFloat/outDataFloatR are in play)
         //     }
         //     // pLoudMaxPluginRaw->releaseResources(); // no longer need internal buffers, OK to release them now
         // } else {
-        //     qDebug() << "Stop: pLoudMaxPluginRaw was null";
         // }
 
         // NOTE: Nice try.  Allowing stop to be a volume=0.0 suppressed audio for 2 seconds
@@ -389,7 +373,6 @@ public:
         //     fadeOutAndPause(0.0, 2.0); // stop is now a 2s fade, to allow meters to go to zero
         //     return;
         // }
-        // qDebug() << "second half of Stop()";
 
         // Instead: after Stop, the run() loop feeds 2 sec of silence to JUST the LoudMax plugin
         //   (no song data, no soundTouch, no audioSink), so its meters drain to -Inf without
@@ -417,8 +400,8 @@ public:
         fadeFactorDecrementPerFrame = 0.0;
     }
 
-    void Pause() {
-        // qDebug() << "PlayerThread::Pause";
+    void Pause()
+    {
         activelyPlaying = false;
         currentState = BASS_ACTIVE_PAUSED;
 
@@ -445,15 +428,15 @@ public:
         fadeFactorDecrementPerFrame = 1.0 / (secondsToGetThere * sampleRate);  // when non-zero, starts fading.  when 0.0, pauses and restores fade factor to 1.0
     }
 
-    void fadeComplete() {
-        // qDebug() << "fadeComplete()";
-// #ifdef USE_JUCE
-//         if (fadeIsStop) {
-//             // qDebug() << "fadeComplete() now calling Stop()";
-//             activelyPlaying = false;
-//             Stop();  // let Stop() do the rest of the shutdown
-//         }
-// #endif
+    void fadeComplete()
+    {
+        // #ifdef USE_JUCE
+        //         if (fadeIsStop) {
+        //             // qDebug() << "fadeComplete() now calling Stop()";
+        //             activelyPlaying = false;
+        //             Stop();  // let Stop() do the rest of the shutdown
+        //         }
+        // #endif
         Pause();     // pause (which also explicitly cancels and reinits fadeFactor and decrement)
     }
 
@@ -473,8 +456,8 @@ public:
     }
 
     // ---------------------
-    void setMono(bool on) {
-//        qDebug() << "PlayerThread::setMono" << on;
+    void setMono(bool on)
+    {
         m_mono = on;
     }
 
@@ -525,85 +508,80 @@ public:
         bq[2] = biquad_peak(8000.0/((double)(SAMPLE_RATE)),  0.9,   trebleBoost_dB);  // tweaked Q to match Intel version
 
         float W0 = 2 * 3.14159265 * (1000.0 * intelligibilityBoost_fKHz/sampleRate);
-        float Q = 1/(2.0 * sinhf( (logf(2.0)/2.0) * intelligibilityBoost_widthOctaves * (W0/sinf(W0)) ) );
-//        qDebug() << "Q: " << Q << ", boost_dB: " << intelligibilityBoost_dB;
+        float Q = 1 / (2.0 * sinhf((logf(2.0) / 2.0) * intelligibilityBoost_widthOctaves * (W0 / sinf(W0))));
         bq[3] = biquad_peak(1000.0 * intelligibilityBoost_fKHz/((double)(SAMPLE_RATE)), Q, intelligibilityBoost_dB);
 
         newFilterNeeded = true;
 
-        EQdisabled = bassBoost_dB == 0.0 && midBoost_dB == 0.0 && trebleBoost_dB == 0.0
-                     && !(intelligibilityBoost_enabled && intelligibilityBoost_dB != 0.0);
-        // qDebug() << "\tbiquad's are updated: ("<< bassBoost_dB << midBoost_dB << trebleBoost_dB << intelligibilityBoost_dB << EQdisabled << ")";
+        EQdisabled = bassBoost_dB == 0.0 && midBoost_dB == 0.0 && trebleBoost_dB == 0.0 && !(intelligibilityBoost_enabled && intelligibilityBoost_dB != 0.0);
     }
 
-    void setBassBoost(double b) {
-        // qDebug() << "new BASS EQ value: " << b;
+    void setBassBoost(double b)
+    {
         bassBoost_dB = b;
         updateEQ();
     }
 
-    void setMidBoost(double m) {
-        // qDebug() << "new MID EQ value: " << m;
+    void setMidBoost(double m)
+    {
         midBoost_dB = m;
         updateEQ();
     }
 
-    void setTrebleBoost(double t) {
-        // qDebug() << "new TREBLE EQ value: " << t;
+    void setTrebleBoost(double t)
+    {
         trebleBoost_dB = t;
         updateEQ();
     }
 
-    void setTrackPeak(double t) {
-        // qDebug() << "new TRACK PEAK value: " << t;
+    void setTrackPeak(double t)
+    {
         trackPeak = t;
     }
 
-    void setNormalizeTrack(bool b) {
-        // qDebug() << "new NORMALIZE TRACK value: " << b;
+    void setNormalizeTrack(bool b)
+    {
         normalizeTrack = b;
     }
 
-    void SetIntelBoost(unsigned int which, float val) {
-//        qDebug() << "INTEL BOOST: (" << which << ", " << val << ")";
+    void SetIntelBoost(unsigned int which, float val)
+    {
 
         switch (which) {
             case 0: intelligibilityBoost_fKHz            = val;  break;
             case 1: intelligibilityBoost_widthOctaves    = val;  break;
             case 2: intelligibilityBoost_dB              = -val; break; // NOTE MINUS SIGN (control is positive, but Boost is negative (suppression)
             default:
-//                qDebug() << "ERROR: UNKNOWN INTEL BOOST: (" << which << ", " << val << ")";
                 break;
         }
         updateEQ();
     }
 
-    void SetIntelBoostEnabled(bool enable) {
-//        qDebug() << "INTEL BOOST ENABLED: " << enable;
+    void SetIntelBoostEnabled(bool enable)
+    {
         intelligibilityBoost_enabled = enable;
         updateEQ();
     }
 
     void SetPanEQVolumeCompensation(float val) { // val is signed dB
-        currentPanEQFactor = pow(10.0, val/20.0);
-//        qDebug() << "AudioDecoder::setPanEQVolumeCompensation:" << val << currentPanEQFactor;
+        currentPanEQFactor = pow(10.0, val / 20.0);
     }
 
-    void setPitch(float newPitchSemitones) {
-//        qDebug() << "new Pitch value: " << newPitchSemitones << " semitones";
+    void setPitch(float newPitchSemitones)
+    {
         LockHolder soundTouchLockHolder(m_soundTouchMutex);
         soundTouch.setPitchSemiTones(newPitchSemitones);
     }
 
-    void setTempo(float newTempoPercent) {
-//        qDebug() << "new Tempo value: " << newTempoPercent;
+    void setTempo(float newTempoPercent)
+    {
         LockHolder soundTouchLockHolder(m_soundTouchMutex);
         soundTouch.setTempo(newTempoPercent/100.0);
     }
 
 #ifdef USE_JUCE
-    void setLoudMaxPlugin(std::unique_ptr<juce::AudioPluginInstance> &p) { // pass by reference
-        // qDebug() << "PlayerThread::setLoudMaxPlugin";
+    void setLoudMaxPlugin(std::unique_ptr<juce::AudioPluginInstance> &p)
+    { // pass by reference
         pLoudMaxPluginRaw = p.get();
     }
 
@@ -639,7 +617,6 @@ public:
         if (scaled_inLength_frames < 1) {
             scaled_inLength_frames = 1; // this can happen at the very end of the song, if inOutRatio = say 1.02
         }
-        // qDebug() << "inOutRatio:" << inOutRatio << "scaled_inLength_frames" << scaled_inLength_frames << "inLength_frames" << inLength_frames;
 
         // PAN/VOLUME/FORCE MONO/EQ --------
         float KL, KR;
@@ -665,7 +642,6 @@ public:
             KL = (1 - m_pan);
         }
 #endif
-        // qDebug() << "KL/R: " << m_pan << KL << KR;
         float scaleFactor;  // volume and mono scaling
         float currentNormalizeFactor = 1.0;
 
@@ -674,7 +650,6 @@ public:
             //  the 0.1 is protection against divide-by-zero and trying to normalize tracks that
             //  consist of silence (or near-silence).  In those cases, there's probably something else gone wrong.
             currentNormalizeFactor = (1.0 / trackPeak);
-            // qDebug() << "currentNormalizeFactor:" << trackPeak << currentNormalizeFactor;
         }
 
         // EQ -----------
@@ -682,7 +657,6 @@ public:
         //   to avoid crashing the thread when EQ is changed.
         if (newFilterNeeded) {
             LockHolder filterLock(m_filterParameterMutex);
-//            qDebug() << "making a new filter...";
             if (filter != NULL) {
                 delete filter;
             }
@@ -703,20 +677,18 @@ public:
             // Force Mono is ENABLED
             scaleFactor = currentNormalizeFactor * currentPanEQFactor * currentDuckingFactor * currentFadeFactor * m_volume / (100.0 * 2.0);  // divide by 2, to avoid overflow; fade factor goes from 1.0 -> 0.0
             ASSERT(scaled_inLength_frames <= PROCESSED_DATA_BUFFER_SIZE);
-// #ifdef USE_JUCE
-//             scaleFactor = (fadeIsStop ? 0.0 : scaleFactor); // force volume to zero, if we are doing a JUCE-style stop
-// #endif
-//    qDebug() << "scaleFactor: " << scaleFactor;
+            // #ifdef USE_JUCE
+            //             scaleFactor = (fadeIsStop ? 0.0 : scaleFactor); // force volume to zero, if we are doing a JUCE-style stop
+            // #endif
             for (int i = 0; i < (int)scaled_inLength_frames; i++) {
                 // output data is MONO (de-interleaved)
                 outDataFloat[i] = (float)(scaleFactor*KL*inDataFloat[2*i] + scaleFactor*KR*inDataFloat[2*i+1]); // stereo to 2ch mono + volume + pan
             }
 
-//            if (outDataFloat[0] != 0.0) {
-//                for (int i = 0; i < 40; i++) { // DEBUG DEBUG DEBUG
-//                    qDebug() << "B-outDataFloat[" << i << "]: " << outDataFloat[i];
-//                }
-//            }
+            //            if (outDataFloat[0] != 0.0) {
+            //                for (int i = 0; i < 40; i++) { // DEBUG DEBUG DEBUG
+            //                }
+            //            }
 
             // APPLY EQ TO MONO (4 biquads, including B/M/T and Intelligibility Boost) ----------------------
             if (!EQdisabled) {
@@ -731,15 +703,13 @@ public:
             if (pLoudMaxPluginRaw != nullptr) {
                 pLoudMaxPluginRaw->processBlock(buffer, emptyMidiBuffer); // processes IN PLACE (so outDataFloat/outDataFloatR are in play)
             } else {
-                // qDebug() << "ERROR: tried to call processBlock, but pLoudMaxPluginRaw was zero.";
             }
 #endif
 
-//            if (outDataFloat[0] != 0.0) {
-//                for (int i = 0; i < 40; i++) { // DEBUG DEBUG DEBUG
-//                    qDebug() << "A-outDataFloat[" << i << "]: " << outDataFloat[i];
-//                }
-//            }
+            //            if (outDataFloat[0] != 0.0) {
+            //                for (int i = 0; i < 40; i++) { // DEBUG DEBUG DEBUG
+            //                }
+            //            }
             // output data is INTERLEAVED DUAL MONO (Stereo with L and R identical) -- re-interleave to the outDataFloat buffer (which is the final output buffer)
             for (int i = scaled_inLength_frames-1; i >= 0; i--) {
                 outDataFloat[2*i] = outDataFloat[2*i+1] = max(min(1.0f, outDataFloat[i]),-1.0);  // hard limiter
@@ -748,10 +718,9 @@ public:
         } else {
             // stereo (Force Mono is DISABLED)
             scaleFactor = currentNormalizeFactor * currentPanEQFactor * currentDuckingFactor * currentFadeFactor * m_volume / (100.0);
-// #ifdef USE_JUCE
-//             scaleFactor = (fadeIsStop ? 0.0 : scaleFactor); // force volume to zero, if we are doing a JUCE-style stop
-// #endif
-            // qDebug() << "scaleFactor:" << scaleFactor;
+            // #ifdef USE_JUCE
+            //             scaleFactor = (fadeIsStop ? 0.0 : scaleFactor); // force volume to zero, if we are doing a JUCE-style stop
+            // #endif
             if (scaled_inLength_frames > sizeof(processedData)) {
                 // I don't want to dynamically size processedData, because this error really should never happen, if
                 //   we size this output buffer big enough.  I think it needed to get bigger because of changes
@@ -788,7 +757,6 @@ public:
             if (pLoudMaxPluginRaw != nullptr) {
                 pLoudMaxPluginRaw->processBlock(buffer, emptyMidiBuffer); // processes IN PLACE (so outDataFloat/outDataFloatR are in play)
             } else {
-                // qDebug() << "ERROR: tried to call processBlock, but pLoudMaxPluginRaw was zero.";
             }
 #endif
 
@@ -807,9 +775,8 @@ public:
         if (thePeakLevelR < 1E-20) {        // ignore very small numbers
             thePeakLevelR = 0.0;
         }
-//        if (thePeakLevel != 0.0) {
-//            qDebug() << "peak: " << thePeakLevel;
-//        }
+        //        if (thePeakLevel != 0.0) {
+        //        }
 
         if (m_resetPeakDetector) {
             m_peakLevelL_mono = 32768.0 * thePeakLevelL_mono;
@@ -834,10 +801,8 @@ public:
                                                                //  NOTE: it always takes ALL of them in, so outDataFloat is now unused.
         DoAMemoryCheck();
 
-//        qDebug() << "unprocessed: " << soundTouch.numUnprocessedSamples() << ", ready: " << soundTouch.numSamples() << "scaled_frames: " << scaled_inLength_frames;
         ASSERT(inLength_frames <= PROCESSED_DATA_BUFFER_SIZE);
-        int nFrames = soundTouch.receiveSamples(outDataFloat, inLength_frames);  // this is how many frames the AudioSink wants
-//        qDebug() << "    room to write: " << inLength_frames <<  ", received: " << nFrames;
+        int nFrames = soundTouch.receiveSamples(outDataFloat, inLength_frames); // this is how many frames the AudioSink wants
         // get ready to return --------------
         numProcessedFrames   = nFrames;         // it gave us this many frames back (might be less thatn inLength_frames)
         sourceFramesConsumed = scaled_inLength_frames; // we consumed all the input frames we were given
@@ -853,7 +818,7 @@ public:
             StopVolumeDucking();  // resets duckingFactor to 1.0, ducking stops
         }
 
-        return(0);  // TODO: remove
+        return (0);
 }
 
 public:

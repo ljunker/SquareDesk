@@ -32,7 +32,6 @@ PlayerThread myPlayer;  // singleton
 // ===========================================================================
 AudioDecoder::AudioDecoder()
 {
-//    qDebug() << "In AudioDecoder() constructor";
 
     connect(&m_decoder, &QAudioDecoder::bufferReady,
             this, &AudioDecoder::bufferReady);
@@ -52,8 +51,7 @@ AudioDecoder::AudioDecoder()
     m_data = new QByteArray();      // raw data, starts out at zero size, will be expanded when m_input is append()'ed
     m_input = new QBuffer(m_data);  // QIODevice interface
 
-//    QString t = QString("0x%1").arg((quintptr)(m_data->data()), QT_POINTER_SIZE * 2, 16, QChar('0'));
-//    qDebug() << "audio data is at:" << t;
+    //    QString t = QString("0x%1").arg((quintptr)(m_data->data()), QT_POINTER_SIZE * 2, 16, QChar('0'));
 
     myPlayer.assignDataAndTotalFrames((unsigned char *)(m_data->data()), 0);
 
@@ -107,10 +105,8 @@ void AudioDecoder::newSystemAudioOutputDevice() {
 
     myPlayer.setBytesPerFrameAndSampleRate(8,SAMPLE_RATE);
 
-//    qDebug() << "desiredAudioFormat: " << desiredAudioFormat << " )";
 
     QString defaultADName = QMediaDevices::defaultAudioOutput().description();
-//    qDebug() << "newSystemAudioOutputDevice -- LAST AUDIO OUTPUT DEVICE NAME" << m_currentAudioOutputDeviceName << ", CURRENT AUDIO OUTPUT DEVICE NAME: " << defaultADName;
 
     // Also when there is no sink yet: on a machine with no audio output at all (a server, CI), the
     //   default device's name is "", the same as m_currentAudioOutputDeviceName starts out, and
@@ -139,17 +135,14 @@ void AudioDecoder::newSystemAudioOutputDevice() {
             //   calls still queued to them.  We don't want the old device's buffered audio anyway.
             m_audioSink->reset();
             QAudioSink *oldOne = m_audioSink;
-//            qDebug() << "     making a new one atomically...";
             m_audioSink = new QAudioSink(desiredAudioFormat);  // uses the current default audio device, ATOMIC
             delete oldOne;
         } else {
-//            qDebug() << "     making a new one for the first time...";
             m_audioSink = new QAudioSink(desiredAudioFormat);  // uses the current default audio device, ATOMIC
         }
         m_currentAudioOutputDeviceName = defaultADName;    // assuming that succeeded, this is the one we are sending audio to
     }
 
-    // qDebug() << "m_audioSink state = " << m_audioSink->state();
     if (m_audioSink->state() == QAudio::StoppedState) {
         // start it again only if it was Stopped (this prevents a crash when coming back from sleep or back into clamshell mode)
         //   when it crases, m_audioDevice was set to nullptr.  Don't try to start when it's already started!
@@ -157,7 +150,6 @@ void AudioDecoder::newSystemAudioOutputDevice() {
     }
 
     m_audioBufferSize = m_audioSink->bufferSize();
-//    qDebug() << "BUFFER SIZE: " << m_audioBufferSize;
 
     m_decoder.setAudioFormat(desiredAudioFormat);
 
@@ -172,29 +164,22 @@ void AudioDecoder::setSource(const QString &fileName, const QString &rootPath)
     musicRootPath = rootPath;
 
     if (m_decoder.isDecoding()) {
-//        qDebug() << "*** had to stop decoding...";
         m_decoder.stop();
     }
     if (m_input->isOpen()) {
-//        qDebug() << "*** had to close m_input...";
         m_input->close();
     }
     if (!m_data->isEmpty()) {
-//        qDebug() << "*** had to throw away m_data...";
         delete(m_data);  // throw the whole thing away
         m_data = new QByteArray();
         m_input->setBuffer(m_data); // and make a new one (empty)
     }
-//    qDebug() << "***** m_input now has " << m_input->size() << " bytes (should be zero).";
     m_decoder.setSource(QUrl::fromLocalFile(fileName));
-//    qDebug() << "***** back from setSource()";
 }
 
 void AudioDecoder::start()
 {
-//    qDebug() << "AudioDecoder::start -- starting to decode...";
     if (!m_input->isOpen()) {
-//        qDebug() << "\thad to open m_input...";
         m_input->open(QIODeviceBase::ReadWrite);
     }
     m_progress = -1;  // reset the progress bar to the beginning, because we're about to start.
@@ -205,20 +190,17 @@ void AudioDecoder::start()
 
 void AudioDecoder::stop()
 {
-//    qDebug() << "stopping...";
     m_decoder.stop();
 //    m_input->close();
 }
 
 QAudioDecoder::Error AudioDecoder::getError()
 {
-//    qDebug() << "getError...";
     return m_decoder.error();
 }
 
 void AudioDecoder::bufferReady()
 {
-//    qDebug() << "audioDecoder::bufferReady";
     // read a buffer from audio decoder
     QAudioBuffer buffer = m_decoder.read();
     if (!buffer.isValid()) {
@@ -242,7 +224,6 @@ void AudioDecoder::bufferReady()
 
 void AudioDecoder::error(QAudioDecoder::Error error)
 {
-//    qDebug() << "audiodecoder:: error";
     switch (error) {
     case QAudioDecoder::NoError:
         return;
@@ -266,9 +247,7 @@ void AudioDecoder::error(QAudioDecoder::Error error)
 void AudioDecoder::isDecodingChanged(bool isDecoding)
 {
     if (isDecoding) {
-//        qDebug() << "Decoding...";
     } else {
-//        qDebug() << "Decoding stopped...";
     }
 }
 
@@ -277,10 +256,8 @@ float AudioDecoder::BPMsample(float sampleStart_sec, float sampleLength_sec, flo
     // return zero if not in range
 
     unsigned char *p_data = (unsigned char *)(m_data->data());
-    myPlayer.assignDataAndTotalFrames(p_data,  m_data->size()/myPlayer.getBytesPerFrame()); // pre-mixdown is 2 floats per frame = 8
-//    qDebug() << "** AudioDecoder::BPMsample totalFramesInSong: " << myPlayer.totalFramesInSong;  // TODO: this is really frames
+    myPlayer.assignDataAndTotalFrames(p_data, m_data->size() / myPlayer.getBytesPerFrame()); // pre-mixdown is 2 floats per frame = 8
 
-//    qDebug() << "BPMsample: " << m_data->size()/myPlayer.bytesPerFrame << p_data;
 
     return(estimateBPM((const float *)p_data, myPlayer.getTotalFramesInSong(),
                        sampleStart_sec, sampleLength_sec, BPMbase, BPMtolerance));
@@ -310,7 +287,6 @@ float AudioDecoder::estimateBPM(const float *songPointer, unsigned int totalFram
     unsigned int offsetIntoSong_samples = SAMPLE_RATE * start_sec;            // start looking at time T = 10 sec
     unsigned int numSamplesToLookAt = SAMPLE_RATE * (end_sec - start_sec);    //   look at 10 sec of samples
 
-    //    qDebug() << "***** BPM DEBUG: " << songLength_sec << start_sec << end_sec << offsetIntoSong_samples << numSamplesToLookAt;
 
     // ==================
     float *monoBuffer = new float[numSamplesToLookAt];
@@ -324,7 +300,6 @@ float AudioDecoder::estimateBPM(const float *songPointer, unsigned int totalFram
     BPMestimator.setBPMRange(BPMbase-BPMtolerance, BPMbase+BPMtolerance);  // limited range for square dance songs, else use percent
     finalBPMresult = BPMestimator.estimateTempoOfSamples(monoBuffer, numSamplesToLookAt); // 10 seconds of samples
 
-//    qDebug() << "finalBPMresult: " << finalBPMresult;
 
     if (end_sec - start_sec < 10.0) {
         // if we don't have enough song left to really know what the BPM is, just say "I don't know"
@@ -338,14 +313,10 @@ float AudioDecoder::estimateBPM(const float *songPointer, unsigned int totalFram
 
 void AudioDecoder::finished()
 {
-//    qDebug() << "AudioDecoder::finished()" << m_decoder.isDecoding();
-//    qDebug() << "Decoding progress:  100%; m_input:" << m_input->size() << " bytes, m_data:" << m_data->size() << " bytes";
-//    qDebug() << timer1.elapsed() << "milliseconds to decode";  // currently about 250ms to fully read in, decode, and save to the buffer.
 
     if ((m_input->size() == 0) && (m_data->size() == 0)) {
         // if really it's just getting started, just return, and finished() will be called a second time.
         //  This seems to me to be a bug that was introduced in Qt6.5 .
-//        qDebug() << "***** IGNORING FINISHED(), BECAUSE IT'S NOT REALLY FINISHED";
         return;
     }
 
@@ -356,8 +327,6 @@ void AudioDecoder::finished()
 
     t->elapsed(__LINE__); // 74ms
 
-//    qDebug() << "======================================================";
-//    qDebug() << "AudioDecoder::finished is calling beatBarDetection...";
 
     beatMap.clear();  // when a new audio file is loaded, it has no beatMap or measureMap calculated yet
     measureMap.clear();
@@ -379,33 +348,30 @@ void AudioDecoder::updateProgress()
         progress = position / (qreal)duration;
 
     if (progress >= m_progress + 0.1) {
-//        qDebug() << "Decoding progress: " << (int)(progress * 100.0) << "%; m_input:" << m_input->size() << " bytes, m_data:" << m_data->size() << " bytes";
         m_progress = progress;
     }
 }
 
 // --------------------------------------------------------------------------------
-void AudioDecoder::Play() {
-//    qDebug() << "AudioDecoder::Play";
+void AudioDecoder::Play()
+{
 
     QString defaultADName = QMediaDevices::defaultAudioOutput().description();
-//    qDebug() << "AudioDecoder::Play -- LAST AUDIO OUTPUT DEVICE NAME" << m_currentAudioOutputDeviceName << ", CURRENT AUDIO OUTPUT DEVICE NAME: " << defaultADName;
 
     if (defaultADName != m_currentAudioOutputDeviceName) {
-//        qDebug() << "AudioDecoder::Play -- making a new audio output device";
         newSystemAudioOutputDevice();
     }
 
     myPlayer.Play();
 }
 
-void AudioDecoder::Pause() {
-//    qDebug() << "AudioDecoder::Pause";
+void AudioDecoder::Pause()
+{
     myPlayer.Pause();
 }
 
-void AudioDecoder::Stop() {  // FIX: why are there 2 of these, stop and Stop?
-//    qDebug() << "AudioDecoder::Stop";
+void AudioDecoder::Stop()
+{ // FIX: why are there 2 of these, stop and Stop?
     myPlayer.Stop();
 }
 
@@ -482,27 +448,23 @@ double AudioDecoder::getBPM() {
 // ------------------------------------------------------------------
 void AudioDecoder::setTempo(float newTempoPercent)
 {
-//    qDebug() << "AudioDecoder::setTempo: " << newTempoPercent << "%";
     myPlayer.setTempo(newTempoPercent);
 }
 
 // ------------------------------------------------------------------
 void AudioDecoder::setPitch(float newPitchSemitones)
 {
-//    qDebug() << "AudioDecoder::setPitch: " << newPitchSemitones << " semitones";
     myPlayer.setPitch(newPitchSemitones);
 }
 
 // ------------------------------------------------------------------
 void AudioDecoder::setLoop(double fromPoint_sec, double toPoint_sec)
 {
-//    qDebug() << "AudioDecoder::SetLoop: (" << fromPoint_sec << "," << toPoint_sec << ")";
     myPlayer.setLoop(fromPoint_sec, toPoint_sec);
 }
 
 void AudioDecoder::clearLoop()
 {
-//    qDebug() << "AudioDecoder::ClearLoop";
     myPlayer.clearLoop();
 }
 

@@ -399,7 +399,6 @@ void MainWindow::showEvent(QShowEvent *event)
             // MUSIC TAB VERTICAL SPLITTER IS PERSISTENT ---------
             QString sizesStr = prefsManager.GetMusicTabVerticalSplitterPosition();
             //sizesStr = "";  // DEBUG ONLY
-            // qDebug() << "prefsManager Vertical sizes: " << sizesStr;
             QList<int> sizes;
             if (!sizesStr.isEmpty())
             {
@@ -412,13 +411,11 @@ void MainWindow::showEvent(QShowEvent *event)
                 sizes.append(1000);
                 sizes.append(4000);
             }
-            // qDebug() << "    Music Tab Vertical splitter using: " << sizes;
             ui->splitterMusicTabVertical->setSizes(sizes);
 
             // MUSIC TAB HORIZONTAL SPLITTER IS PERSISTENT ---------
             sizesStr = prefsManager.GetMusicTabHorizontalSplitterPosition();
             // sizesStr = "";  // DEBUG ONLY
-            // qDebug() << "prefsManager Horizontal sizes: " << sizesStr;
             sizes.clear();
             if (!sizesStr.isEmpty())
             {
@@ -431,7 +428,6 @@ void MainWindow::showEvent(QShowEvent *event)
                 sizes.append(1000);
                 sizes.append(3000);
             }
-            // qDebug() << "    Music Tab Horizontal splitter using: " << sizes;
             ui->splitterMusicTabHorizontal->setSizes(sizes);
         });
     }
@@ -457,7 +453,6 @@ void MainWindow::closeEvent(QCloseEvent *event)
     }
 
     if (!maybeSaveCuesheet(3)) {
-        //        qDebug() << "closeEvent ignored, because user cancelled.";
         event->ignore();
         return;
     }
@@ -622,11 +617,9 @@ void MainWindow::on_tabWidget_currentChanged(int index)
 
     QString currentTabName = ui->tabWidget->tabText(index);
 
-//    qDebug() << "on_tabWidget_currentChanged: " << index << currentTabName;
 
     if (currentTabName == "Music") {
         // MUSIC PLAYER TAB -------------
-//        qDebug() << "linesInCurrentPlaylist: " << linesInCurrentPlaylist << playlistHasBeenModified;
         // ui->actionSave_Playlist_2->setEnabled(linesInCurrentPlaylist != 0);  // playlist can be saved if there are >0 lines (this is SAVE PLAYLIST)
         // ui->actionSave_Playlist_2->setShortcut(QKeyCombination(Qt::ControlModifier, Qt::Key_S));  // Cmd-S
 
@@ -735,7 +728,6 @@ void MainWindow::customMessageOutputQt(QtMsgType type, const QMessageLogContext 
 //    QString txt = QString("%1: %2").arg(logLevelName, msg);
 
     if (msg.contains("invalid nullptr parameter")) {
-        // qDebug() << "FOUND IT.";
     }
 
     // suppress known warnings from QtCreator Application Output window
@@ -750,7 +742,6 @@ void MainWindow::customMessageOutputQt(QtMsgType type, const QMessageLogContext 
         return;
     }
 
-//    qDebug() << txt; // inside QtCreator, just log it to the console
     qDebug().noquote() << msg; // inside QtCreator, just log it to the console
 
 }
@@ -795,7 +786,6 @@ void MainWindow::on_actionSD_Help_triggered()
     }
 
     if (hasSDpdf) {
-        // qDebug() << "FOUND SD DOC:" << pathToSDdoc;
         QDesktopServices::openUrl(QUrl(pathToSDdoc, QUrl::TolerantMode));
     }
 }

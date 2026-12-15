@@ -61,7 +61,6 @@ void MainWindow::setSongTableFont(QTableWidget *songTable, const QFont &currentF
 {
     currentSongTableFont = currentFont;
     // if (!darkmode) {
-    // qDebug() << "setSongTable" << songTable->rowCount();
     // for (int row = 0; row < songTable->rowCount(); ++row)
     //     dynamic_cast<QLabel*>(songTable->cellWidget(row,kTitleCol))->setFont(currentFont);
     // }
@@ -364,7 +363,6 @@ void MainWindow::adjustFontSizes()
     ui->songTable->horizontalHeader()->setFont(currentFont);
     ui->songTable->horizontalHeader()->setFixedHeight(searchBoxHeight); // protected against index == -1
 
-//    qDebug() << "setting font to: " << currentFont;
 
     ui->tableWidgetCallList->setColumnWidth(kCallListOrderCol,static_cast<int>(36*(currentMacPointSize/13.0)));
     ui->tableWidgetCallList->setColumnWidth(kCallListCheckedCol, static_cast<int>(24*(currentMacPointSize/13.0)));
@@ -480,19 +478,15 @@ void MainWindow::usePersistentFontSize() {
     newPointSize = (newPointSize > BIGGESTZOOM ? BIGGESTZOOM : newPointSize);
     newPointSize = (newPointSize < SMALLESTZOOM ? SMALLESTZOOM : newPointSize);
 
-    //qDebug() << "usePersistentFontSize: " << newPointSize;
 
     t.elapsed(__LINE__);
 
-    QFont currentFont = ui->songTable->font();  // set the font size in the songTable
-//    qDebug() << "index: " << pointSizeToIndex(newPointSize);
-    int platformPS = indexToPointSize(pointSizeToIndex(newPointSize));  // convert to PLATFORM pointsize
-//    qDebug() << "platformPS: " << platformPS;
+    QFont currentFont = ui->songTable->font(); // set the font size in the songTable
+    int platformPS = indexToPointSize(pointSizeToIndex(newPointSize)); // convert to PLATFORM pointsize
     currentFont.setPointSize(platformPS);
 
     int indexToCuesheetZoom[9] = {-4,0,4,8,12,16,20,24,24};
     int index = pointSizeToIndex(newPointSize);
-    // qDebug() << "usePersistentFontSize: " << index << totalZoom;
     if (index < 0 || index > 8) {
         totalZoom = 4;
         qDebug() << "ERROR: indexToCuesheetZoom index was -1 at" << __FILE_NAME__ << "," << __LINE__;
@@ -519,10 +513,8 @@ void MainWindow::usePersistentFontSize() {
 
 void MainWindow::persistNewFontSize(int currentMacPointSize) {
     Q_UNUSED(currentMacPointSize)
-//    qDebug() << "NOT PERSISTING: " << currentMacPointSize;
-//    return;
-    prefsManager.SetsongTableFontSize(currentMacPointSize);  // persist this
-//    qDebug() << "persisting new Mac font size: " << currentMacPointSize;
+    //    return;
+    prefsManager.SetsongTableFontSize(currentMacPointSize); // persist this
 }
 
 void MainWindow::zoomInOut(int increment) {
@@ -547,7 +539,6 @@ void MainWindow::zoomInOut(int increment) {
     }
     applyCuesheetZoom();  // the global zoom level moved; the per-cuesheet offset rides on top of it (#1682)
 
-    // qDebug() << "totalZoom is now: " << totalZoom << ", and currentMacPointSize: " << currentMacPointSize;
 
     t.elapsed(__LINE__);
     int platformPS = indexToPointSize(pointSizeToIndex(newPointSize));  // convert to PLATFORM pointsize
@@ -567,7 +558,6 @@ void MainWindow::zoomInOut(int increment) {
     adjustFontSizes();
     stopLongSongTableOperation("zoomInOut");
     t.elapsed(__LINE__);
-//    qDebug() << "currentMacPointSize:" << newPointSize << ", totalZoom:" << totalZoom;
 }
 
 void MainWindow::on_actionZoom_In_triggered()
@@ -601,7 +591,6 @@ void MainWindow::on_actionReset_triggered()
     adjustFontSizes();
 
     zoomInOut(6); // zoom from level 0 to level 4 out of 8 when CMD-ZERO is pressed to reset to something reasonable that's in the middle
-    // qDebug() << "on_actionReset_triggered = currentMacPointSize:" << currentMacPointSize << ", totalZoom:" << totalZoom;
 }
 
 void MainWindow::fitTempoLabelFont() {

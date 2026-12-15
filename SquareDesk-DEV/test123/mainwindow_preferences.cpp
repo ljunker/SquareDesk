@@ -134,7 +134,6 @@ void MainWindow::on_actionPreferences_triggered()
         QString newMusicRootPath = prefsManager.GetmusicPath();
 
         if (oldMusicRootPath != newMusicRootPath) {
-//            qDebug() << "MUSIC ROOT PATH CHANGED!";
             // before we actually make the change to the music root path,
 
             // Flush anything the playlistSlotWatcherTimer hasn't written yet, while musicRootPath still
@@ -170,8 +169,8 @@ void MainWindow::on_actionPreferences_triggered()
             maybeInstallSoundFX();
             maybeInstallReferencefiles();
 
-            // 3) TODO: clear out the cuesheet from the UI
-            // 4) TODO: clear out the reference tab from the UI and reload
+            // 3) TODO(#41): clear out the cuesheet from the UI
+            // 4) TODO(#41): clear out the reference tab from the UI and reload
         }
 
         // USER SAID "OK", SO HANDLE THE UPDATED PREFS ---------------
@@ -324,7 +323,6 @@ void MainWindow::on_actionPreferences_triggered()
         // appleMusicSettingsChanged: findMusic() re-imported Apple Music above, but reports that
         //   nothing on disk changed, so the table and slots need telling separately (issue #1805).
         if (prefDialog->songTableReloadNeeded || musicDirChanged || appleMusicSettingsChanged) {
-//            qDebug() << "LOAD MUSIC LIST TRIGGERED FROM PREFERENCES TRIGGERED";
 
             loadMusicList(nullptr, currentTypeFilter, true, true); // just refresh whatever is there
             filterMusic();  // and re-apply whatever is in the search field, because loadMusicList
@@ -385,7 +383,6 @@ void MainWindow::on_actionStartup_Wizard_triggered()
         invalidateAppleMusicImport(); // the wizard can change the music root, so the new database needs Apple Music keys and plays too (issue #1784)
         findMusic(musicRootPath, true);  // get the filenames from the user's directories
         filterMusic(); // and filter them into the songTable
-//        qDebug() << "LOAD MUSIC LIST FROM STARTUP WIZARD TRIGGERED";
         loadMusicList(nullptr, kCharStarStringTracks, true, true); // just refresh whatever is showing
 
         // install soundFX if not already present
@@ -443,8 +440,6 @@ void MainWindow::on_actionCheck_for_Updates_triggered()
     unsigned int little2 = static_cast<unsigned int>(match2.captured(3).toInt());
     unsigned int iVersionCurrent = 100*(100*major2 + minor2) + little2;
 
-//    qDebug() << "***** iVersionLatest: " << iVersionLatest << match1.captured(1) << match1.captured(2) << match1.captured(3);
-//    qDebug() << "***** iVersionCurrent: " << iVersionCurrent << match2.captured(1) << match2.captured(2) << match2.captured(3);
 
     QMessageBox msgBox;
     msgBox.setIcon(QMessageBox::Information);
@@ -496,11 +491,9 @@ void MainWindow::maybeInstallReferencefiles() {
         } else if (s1.contains("NOSD", Qt::CaseInsensitive)) {  // if user has done "touch NOSD", then they do NOT want the latest SD_doc.pdf copied in to "196.SD_V<version>.pdf"
             hasNOSD = true;
         }
-        // qDebug() << "Resource: " << s1 << hasSDpdf << hasNOSD;
     }
 
     if (!hasSDpdf && !hasNOSD) {
-        // qDebug() << "Copying in...";
         QString source = QCoreApplication::applicationDirPath() + pathFromAppDirPathToResources + "/sd_doc.pdf";
         QString destination = referenceDir + "/" + latestSDFilename;
         QFile::copy(source, destination);
@@ -527,7 +520,6 @@ void MainWindow::maybeInstallSoundFX() {
     if (!breakOverSound.exists()) {
         QString source = QCoreApplication::applicationDirPath() + pathFromAppDirPathToStarterSet + "/break_over.mp3";
         QString destination = soundfxDir + "/break_over.mp3";
-        //            qDebug() << "COPY from: " << source << " to " << destination;
         QFile::copy(source, destination);
     }
 
@@ -567,8 +559,7 @@ void MainWindow::maybeInstallSoundFX() {
             sections[0].toInt() >= 1 &&
             sections[0].toInt() <= NUMBEREDSOUNDFXFILES &&   // don't allow accesses to go out-of-bounds (e.g. "9.foo.mp3")
             sections[2].compare("mp3",Qt::CaseInsensitive) == 0) {
-            foundSoundFXfile[sections[0].toInt() - 1] = true;  // found file of the form <N>.<something>.mp3
-//            qDebug() << "Found soundfx[" << sections[0].toInt() << "]";
+            foundSoundFXfile[sections[0].toInt() - 1] = true; // found file of the form <N>.<something>.mp3
         }
     } // while
 
@@ -674,8 +665,8 @@ void MainWindow::maybeMakeAllRequiredFolders() {
     maybeMakeRequiredFolder("xtras");
 }
 
-void MainWindow::maybeInstallTemplates() {
-    // qDebug() << "maybeInstallTemplates()";
+void MainWindow::maybeInstallTemplates()
+{
 
 #if defined(Q_OS_MAC)
         QString pathFromAppDirPathToResources = "/../Resources";

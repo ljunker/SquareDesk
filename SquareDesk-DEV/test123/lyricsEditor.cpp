@@ -162,7 +162,6 @@ void MainWindow::lockForEditing() {
 
 void MainWindow::on_pushButtonEditLyrics_toggled(bool checkState)
 {
-//    qDebug() << "on_pushButtonEditLyrics_toggled" << checkState;
     QString cuesheetFilename = ui->comboBoxCuesheetSelector->itemData(ui->comboBoxCuesheetSelector->currentIndex()).toString();
     bool haveCuesheet = !cuesheetFilename.isEmpty();
 
@@ -201,7 +200,6 @@ void MainWindow::on_pushButtonEditLyrics_toggled(bool checkState)
         ui->comboBoxCuesheetSelector->setDisabled(true); // when we are editing, cannot change the cuesheet!
 
         // unlocked now, so must set up button state, too
-//        qDebug() << "setting up button state using lastKnownTextCharFormat...";
         on_textBrowserCueSheet_currentCharFormatChanged(lastKnownTextCharFormat);
         ui->textBrowserCueSheet->setFocusPolicy(Qt::ClickFocus);  // now it can get focus
         if (haveCuesheet) {
@@ -240,7 +238,6 @@ void MainWindow::on_textBrowserCueSheet_selectionChanged()
         if (ui->textBrowserCueSheet->textCursor().hasSelection()) {
             // if it has a non-empty selection, then set the buttons based on what the selection contains
             int selContains = currentSelectionContains();
-//            qDebug() << "currentSelectionContains: " << selContains;
 
             ui->pushButtonCueSheetEditTitle->setChecked(selContains & titleBit);
             ui->pushButtonCueSheetEditLabel->setChecked(selContains & labelBit);
@@ -251,15 +248,8 @@ void MainWindow::on_textBrowserCueSheet_selectionChanged()
             // else, base the button state on the charformat at the current cursor position
             QTextCharFormat tcf = ui->textBrowserCueSheet->textCursor().charFormat();
 
-            //        qDebug() << "tell me about: " << tcf.font();
-            //        qDebug() << "foreground: " << tcf.foreground();
-            //        qDebug() << "background: " << tcf.background();
-            //        qDebug() << "family: " << tcf.font().family();
-            //        qDebug() << "point size: " << tcf.font().pointSize();
-            //        qDebug() << "pixel size: " << tcf.font().pixelSize();
 
             charsType c = FG_BG_to_type(tcf.foreground().color(), tcf.background().color());
-//            qDebug() << "empty selection, charsType: " << c;
 
             ui->pushButtonCueSheetEditTitle->setChecked(c == TitleChars);
             ui->pushButtonCueSheetEditLabel->setChecked(c == LabelChars);
@@ -269,7 +259,6 @@ void MainWindow::on_textBrowserCueSheet_selectionChanged()
         }
     } else {
         // if editing is disabled, all the buttons are disabled.
-//        qDebug() << "selection, but editing is disabled.";
         ui->pushButtonCueSheetEditTitle->setChecked(false);
         ui->pushButtonCueSheetEditLabel->setChecked(false);
         ui->pushButtonCueSheetEditArtist->setChecked(false);
@@ -281,13 +270,12 @@ void MainWindow::on_textBrowserCueSheet_selectionChanged()
 
 static void setSelectedTextToClass(QTextEdit *editor, QString blockClass)
 {
-//    qDebug() << "setSelectedTextToClass: " << blockClass;
     SelectionRetainer retainer(editor);
     QTextCursor cursor = editor->textCursor();
 
     if (!cursor.hasComplexSelection())
     {
-        // TODO: remove <SPAN class="title"></SPAN> from entire rest of the document (title is a singleton)
+        // TODO(#37): remove <SPAN class="title"></SPAN> from entire rest of the document (title is a singleton)
         QString selectedText = cursor.selectedText();
         if (selectedText.isEmpty())
         {
@@ -295,7 +283,6 @@ static void setSelectedTextToClass(QTextEdit *editor, QString blockClass)
             cursor.movePosition(QTextCursor::StartOfLine);
             cursor.movePosition(QTextCursor::EndOfLine, QTextCursor::KeepAnchor);
             selectedText = cursor.selectedText();
-//            qDebug() << "setSelectedTestToClass: " << selectedText;
         }
 
         if (!selectedText.isEmpty())  // this is not redundant.
@@ -303,9 +290,7 @@ static void setSelectedTextToClass(QTextEdit *editor, QString blockClass)
             cursor.beginEditBlock(); // start of grouping for UNDO purposes
             cursor.removeSelectedText();
             QString newText = "<SPAN class=\"" + blockClass + "\">" + selectedText.toHtmlEscaped() + "</SPAN>";
-//            qDebug() << "newText before: " << newText;
-            newText = newText.replace(QChar(0x2028),"</SPAN><BR><SPAN class=\"" + blockClass + "\">");  // 0x2028 = Unicode Line Separator
-//            qDebug() << "newText after: " << newText;
+            newText = newText.replace(QChar(0x2028), "</SPAN><BR><SPAN class=\"" + blockClass + "\">"); // 0x2028 = Unicode Line Separator
             cursor.insertHtml(newText);
             cursor.endEditBlock(); // end of grouping for UNDO purposes
         }
@@ -399,7 +384,6 @@ int MainWindow::currentSelectionContains() {
     QTextCursor cursor = ui->textBrowserCueSheet->textCursor();
     QString theHTML = cursor.selection().toHtml();
 
-//    qDebug() << "\n*****selection (rich text):\n " << theHTML << "\n";
 
     // NOTE: This code depends on using a special cuesheet2.css file...
     if (theHTML.contains("color:#010101")) {
@@ -432,58 +416,50 @@ int MainWindow::currentSelectionContains() {
 
 void MainWindow::on_pushButtonCueSheetClearFormatting_clicked()
 {
-//    qDebug() << "on_pushButtonCueSheetClearFormatting_clicked";
-        SelectionRetainer retainer(ui->textBrowserCueSheet);
-        QTextCursor cursor = ui->textBrowserCueSheet->textCursor();
+    SelectionRetainer retainer(ui->textBrowserCueSheet);
+    QTextCursor cursor = ui->textBrowserCueSheet->textCursor();
 
-//        qDebug() << "\n***** CURSOR: " << cursor.selectionStart() << cursor.selectionEnd() << cursor.position() << cursor.atEnd();
 
-        // now look at it as HTML
-        QString selected = cursor.selection().toHtml();
-//        qDebug() << "\n***** initial selection (HTML): " << selected;
+    // now look at it as HTML
+    QString selected = cursor.selection().toHtml();
 
-        // Qt gives us a whole HTML doc here.  Strip off all the parts we don't want.
-        QRegularExpression startSpan("<span.*>", QRegularExpression::InvertedGreedinessOption);  // don't be greedy!
-//        startSpan.setMinimal(true);  // don't be greedy!
+    // Qt gives us a whole HTML doc here.  Strip off all the parts we don't want.
+    QRegularExpression startSpan("<span.*>", QRegularExpression::InvertedGreedinessOption); // don't be greedy!
+    //        startSpan.setMinimal(true);  // don't be greedy!
 
-        selected.replace(QRegularExpression("<.*<!--StartFragment-->"),"")
-                .replace(QRegularExpression("<!--EndFragment-->.*</html>"),"")
-                .replace(startSpan,"")
-                .replace("</span>","")
-                ;
-//        qDebug() << "current replacement: " << selected;
+    selected.replace(QRegularExpression("<.*<!--StartFragment-->"), "")
+        .replace(QRegularExpression("<!--EndFragment-->.*</html>"), "")
+        .replace(startSpan, "")
+        .replace("</span>", "");
 
-        // SUPER CLEAN -------
-        if (cursor.selectionStart() == 0 && cursor.atEnd()) {
-            // selection starts at beginning of file (position 0), and cursor is at end of file, means everything in the file is selected
-            //   if this is the case, let's do a SUPER CLEAN to get rid of all formatting from say MS Word or OpenOffice.
-//            qDebug() << "BEFORE CLEANING: '" << selected << "'";
-            selected
-                    .replace(QRegularExpression("<HEAD>.*</HEAD>", QRegularExpression::DotMatchesEverythingOption | QRegularExpression::CaseInsensitiveOption | QRegularExpression::InvertedGreedinessOption), "") // delete <head> section
-                    .replace(QRegularExpression("<BR *>",  QRegularExpression::CaseInsensitiveOption), "|BRBRBR|") // preserve line breaks
-                    .replace(QRegularExpression("<BR */>", QRegularExpression::CaseInsensitiveOption), "|BRBRBR|")
-                    .replace(QRegularExpression("<.*>", QRegularExpression::InvertedGreedinessOption), "") // delete ALL TAGS
-                    .replace("|BRBRBR|", "<BR>") // restore line breaks
-                    .replace(QRegularExpression("^(<BR>)+"), "")    // delete extra BR's at the start of the file
-                    .replace(QRegularExpression("^\n+"), "")        // delete extra NL's at the start of the file
-                    .replace("\n", "<BR>\n")     // restore line breaks
-                    ;
-//            qDebug() << "SUPER CLEANED: '" << selected << "'";
-        }
+    // SUPER CLEAN -------
+    if (cursor.selectionStart() == 0 && cursor.atEnd()) {
+        // selection starts at beginning of file (position 0), and cursor is at end of file, means everything in the file is selected
+        //   if this is the case, let's do a SUPER CLEAN to get rid of all formatting from say MS Word or OpenOffice.
+        selected
+            .replace(QRegularExpression("<HEAD>.*</HEAD>", QRegularExpression::DotMatchesEverythingOption | QRegularExpression::CaseInsensitiveOption | QRegularExpression::InvertedGreedinessOption), "") // delete <head> section
+            .replace(QRegularExpression("<BR *>", QRegularExpression::CaseInsensitiveOption), "|BRBRBR|") // preserve line breaks
+            .replace(QRegularExpression("<BR */>", QRegularExpression::CaseInsensitiveOption), "|BRBRBR|")
+            .replace(QRegularExpression("<.*>", QRegularExpression::InvertedGreedinessOption), "") // delete ALL TAGS
+            .replace("|BRBRBR|", "<BR>") // restore line breaks
+            .replace(QRegularExpression("^(<BR>)+"), "") // delete extra BR's at the start of the file
+            .replace(QRegularExpression("^\n+"), "") // delete extra NL's at the start of the file
+            .replace("\n", "<BR>\n") // restore line breaks
+            ;
+    }
 
-        // WARNING: this has a dependency on internal cuesheet2.css's definition of BODY text.
-        QString HTMLreplacement =
-                "<span style=\" font-family:'Verdana'; font-size:large; color:#000000;\">" +
-                selected +
-                "</span>";
+    // WARNING: this has a dependency on internal cuesheet2.css's definition of BODY text.
+    QString HTMLreplacement =
+        "<span style=\" font-family:'Verdana'; font-size:large; color:#000000;\">" +
+        selected +
+        "</span>";
 
-//        qDebug() << "\n***** HTMLreplacement: " << HTMLreplacement;
 
-        cursor.beginEditBlock(); // start of grouping for UNDO purposes
-        cursor.removeSelectedText();  // remove the rich text...
-//        cursor.insertText(selected);  // ...and put back in the stripped-down text
-        cursor.insertHtml(HTMLreplacement);  // ...and put back in the stripped-down text
-        cursor.endEditBlock(); // end of grouping for UNDO purposes
+    cursor.beginEditBlock(); // start of grouping for UNDO purposes
+    cursor.removeSelectedText(); // remove the rich text...
+    //        cursor.insertText(selected);  // ...and put back in the stripped-down text
+    cursor.insertHtml(HTMLreplacement); // ...and put back in the stripped-down text
+    cursor.endEditBlock(); // end of grouping for UNDO purposes
 }
 
 // Knowing what the FG and BG colors are (from internal cuesheet2.css) allows us to determine the character type
@@ -493,13 +469,11 @@ void MainWindow::on_pushButtonCueSheetClearFormatting_clicked()
 
 MainWindow::charsType MainWindow::FG_BG_to_type(QColor fg, QColor bg) {
     Q_UNUSED(bg)
-//    qDebug() << "fg: " << fg.blue() << ", bg: " << bg.blue();
     return(static_cast<charsType>(fg.blue()));  // the blue channel encodes the type
 }
 
 void MainWindow::on_textBrowserCueSheet_currentCharFormatChanged(const QTextCharFormat & f)
 {
-//    qDebug() << "on_textBrowserCueSheet_currentCharFormatChanged" << f;
 
     RecursionGuard guard(cuesheetEditorReactingToCursorMovement);
 
@@ -508,17 +482,10 @@ void MainWindow::on_textBrowserCueSheet_currentCharFormatChanged(const QTextChar
     ui->pushButtonCueSheetEditItalic->setChecked(f.fontItalic());
     ui->pushButtonCueSheetEditBold->setChecked(f.fontWeight() == QFont::Bold);
 
-//    if (f.isCharFormat()) {
-//        QTextCharFormat tcf = (QTextCharFormat)f;
-////        qDebug() << "tell me about: " << tcf.font();
-////        qDebug() << "foreground: " << tcf.foreground();
-////        qDebug() << "background: " << tcf.background();
-////        qDebug() << "family: " << tcf.font().family();
-////        qDebug() << "point size: " << tcf.font().pointSize();
-////        qDebug() << "pixel size: " << tcf.font().pixelSize();
+    //    if (f.isCharFormat()) {
+    //        QTextCharFormat tcf = (QTextCharFormat)f;
 
-//        charsType c = FG_BG_to_type(tcf.foreground().color(), tcf.background().color());
-////        qDebug() << "charsType: " << c;
+    //        charsType c = FG_BG_to_type(tcf.foreground().color(), tcf.background().color());
 
     lastKnownTextCharFormat = f;  // save it away for when we unlock editing
 }
@@ -702,7 +669,6 @@ bool MainWindow::getSectionLimits(int &sectionStart, int &sectionEnd) {
                 cursor.movePosition(QTextCursor::PreviousWord);
             if (!ok) {
                 // If you get here, the cuesheet is probably not formatted by us.
-                // qDebug() << "Could not move further";
                 break;
             }
         }
@@ -719,7 +685,6 @@ bool MainWindow::getSectionLimits(int &sectionStart, int &sectionEnd) {
             cursor.select(QTextCursor::LineUnderCursor);
             html = cursor.selection().toHtml();
             if (html.contains("color:#ff0002")) {
-                // qDebug() << "This line is a header!" << cursor.selectedText();
                 sectionEnd = endOfLastLine;
                 break;
             } else {
@@ -747,7 +712,6 @@ void MainWindow::selectSection(){
         ui->textBrowserCueSheet->setTextCursor(cursor);
         ui->statusBar->showMessage("");
     } else {
-        // qDebug() << "Could not determine limits of section";
         ui->statusBar->showMessage("Could not determine limits of section, try saving cuesheet and trying again.");
     }
 }
@@ -758,9 +722,7 @@ void MainWindow::swapHeadsAndSidesInSelection() {
                                     QRegularExpression::CaseInsensitiveOption);
     QRegularExpressionMatch match;
     QString text = cursor.selection().toHtml();
-    
-    // qDebug() << "Before:" << text;
-    // qDebug() << text;
+
     int pos = 0;
     while (pos < text.length()) {
         match = headsOrSidesRegExp.match(text, pos);
@@ -791,8 +753,6 @@ void MainWindow::swapHeadsAndSidesInSelection() {
             break;        // no more matches
         }
     }
-    // qDebug() << "After:";
-    // qDebug() << text;
 
     cursor.beginEditBlock(); // start of grouping for UNDO purposes
     cursor.removeSelectedText();

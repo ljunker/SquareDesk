@@ -373,7 +373,6 @@ public:
     void writeMetadata(int userID, int nextSequenceID, QString authorID);
     void debugCSDSfile(QString frameName);
     bool checkSDforErrors();
-    QString translateCall(QString call);
     QString translateCallToLevel(QString thePrettifiedCall);
     static QString makeLevelString(const char *levelCalls[]);
 

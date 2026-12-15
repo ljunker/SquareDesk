@@ -162,18 +162,16 @@ void MainWindow::inOrder(struct dancer dancers[])
 }
 
 // GROUPNESS --------
-int MainWindow::groupNum(struct dancer dancers[], bool top, int coupleNum, int gender) {
-//    qDebug() << "searching: " << top << coupleNum << gender;
+int MainWindow::groupNum(struct dancer dancers[], bool top, int coupleNum, int gender)
+{
     for (int i = 0; i < 8; i++) {
         if (!dancers[i].foundInThisRenderingPass) {
             continue;
         }
         if (dancers[i].coupleNum == coupleNum && dancers[i].gender == gender) {
             if (top) {
-//                qDebug() << "found: " << dancers[i].topside;
                 return(dancers[i].topside);
             } else {
-//                qDebug() << "found: " << dancers[i].leftside;
                 return(dancers[i].leftside);
             }
         }
@@ -181,8 +179,8 @@ int MainWindow::groupNum(struct dancer dancers[], bool top, int coupleNum, int g
     return(-1);  // get rid of warning
 }
 
-bool MainWindow::sameGroup(int group1, int group2) {
-//    qDebug() << "checking: " << group1 << group2;
+bool MainWindow::sameGroup(int group1, int group2)
+{
     return (group1 == group2 && group1 != -1 && group2 != -1);
 }
 
@@ -199,7 +197,6 @@ int MainWindow::whichGroup (struct dancer dancers[], bool top) {
         maxx = fmax(maxx, dancers[i].x);
         maxy = fmax(maxy, dancers[i].y);
     }
-//    qDebug() << "min x/y = " << minx << miny << ", max x/y = " << maxx << maxy;
     double dividerx = (minx + maxx)/2.0;  // find midpoint dividers of formation
     double dividery = (miny + maxy)/2.0;
     for (int i = 0; i < 8; i++) {
@@ -208,7 +205,6 @@ int MainWindow::whichGroup (struct dancer dancers[], bool top) {
         }
         dancers[i].leftside = (dancers[i].x < dividerx ? 1 : (dancers[i].x > dividerx ? 0 : -1)); // 1 = left, 0 = right, -1 = i dunno
         dancers[i].topside = (dancers[i].y < dividery ? 1 : (dancers[i].y > dividery ? 0 : -1)); // 1 = top, 0 = bottom, -1 = i dunno
-//        qDebug() << dancers[i].coupleNum + 1 << (dancers[i].gender == 1 ? "G" : "B") << dancers[i].x << dancers[i].y << dancers[i].topside << dancers[i].leftside;
     }
 
     int group = -1;
@@ -216,32 +212,26 @@ int MainWindow::whichGroup (struct dancer dancers[], bool top) {
          sameGroup(groupNum(dancers, top, 1, 0), groupNum(dancers, top, 1, 1)) )
     {
         // 1B and 1G in same top group, and 2B and 2G in same top group, so
-//        qDebug() << "PARTNER GROUP";
         group = 0;
 
     } else if ( sameGroup(groupNum(dancers, top, 0, 0), groupNum(dancers, top, 1, 1)) &&
                 sameGroup(groupNum(dancers, top, 1, 0), groupNum(dancers, top, 2, 1)) )
     {
         // 1B and 2G in same top group, 2B and 3G in same top group, so
-//        qDebug() << "RIGHT HAND LADY GROUP";
         group = 1;
     } else if ( sameGroup(groupNum(dancers, top, 0, 0), groupNum(dancers, top, 2, 1)) &&
                 sameGroup(groupNum(dancers, top, 1, 0), groupNum(dancers, top, 3, 1)) )
     {
         // 1B and 3G in same top group, 2B and 4G in same top group, so
-//        qDebug() << "OPPOSITE GROUP";
         group = 2;
     } else if ( sameGroup(groupNum(dancers, top, 0, 0), groupNum(dancers, top, 3, 1)) &&
                 sameGroup(groupNum(dancers, top, 1, 0), groupNum(dancers, top, 0, 1)) )
     {
         // 1B and 4G in same top group, 2B and 1G in same top group, so
-//        qDebug() << "CORNER GROUP";
         group = 3;
     } else {
-//        qDebug() << "NO GROUP";
     }
 
-//    qDebug() << "TOP GROUP = " << group;
     return(group);
 }
 
@@ -309,7 +299,6 @@ void MainWindow::decode_formation_into_dancer_destinations(
             case '\n':
                 break;
             default:
-                //qDebug() << "Unknown character in SD output" << ch;
                 break;
             }
             if (draw)
@@ -328,8 +317,7 @@ void MainWindow::decode_formation_into_dancer_destinations(
                     else
                     {
                         sdpeople[dancerNum].setDestination(dancer_start_x, y, static_cast<int>(direction) );
-//                        QString gend = (girl == 1 ? "G" : "B");
-//                        qDebug() << "Couple: " << coupleNumber + 1 << gend << ", x/y: " << dancer_start_x << "," << y;
+                        //                        QString gend = (girl == 1 ? "G" : "B");
                         dancers[dancerNum].foundInThisRenderingPass = true;
                         dancers[dancerNum].coupleNum = coupleNumber;
                         dancers[dancerNum].gender = girl;
@@ -347,24 +335,17 @@ void MainWindow::decode_formation_into_dancer_destinations(
         } /* end of for x */
     } /* end of for y */
 
-//    qDebug() << "END";
 
     // group-ness check ------------------------
-//    qDebug() << "CHECKING FOR LEFT GROUP ------";
     leftGroup = whichGroup(dancers, false);
 
-//    qDebug() << "CHECKING FOR TOP GROUP ------";
     topGroup = whichGroup(dancers, true);
 
-//    qDebug() << "------------------------------";
 
-//    qDebug() << "Left Group: " << *lGroup;  // save for later display
-//    qDebug() << "Top Group: " << *tGroup;
 
     // determine order/sequence of boys and girls, sets boyOrder, girlOrder
     inOrder(dancers);
 
-//    qDebug() << "Boy order: " << *bOrder << ", Girl order: " << *gOrder;
 
     // -----------------------------------------
 
@@ -559,8 +540,6 @@ void MainWindow::SetAnimationSpeed(AnimationSpeed speed)
         sd_animation_delta_t = .01;
     if (sd_animation_delta_t > 1)
         sd_animation_delta_t = 1;
-            
-//    qDebug() << "Animation speed: " << speed << " :" << sd_animation_delta_t << "/" << sd_animation_msecs_per_frame;
 }
 
 // ------------------------------
@@ -744,7 +723,6 @@ void MainWindow::setSDCoupleColoringScheme(const QString &colorScheme)
 
 void MainWindow::setSDCoupleNumberingScheme(const QString &numberScheme)
 {
-//    qDebug() << "setSDCoupleNumberingScheme: " << numberScheme;
     setPeopleNumberingScheme(sd_animation_people, numberScheme);
     setPeopleNumberingScheme(sd_fixed_people, numberScheme);
     prefsManager.SetSDNumberingScheme(numberScheme);  // remember it
@@ -752,7 +730,6 @@ void MainWindow::setSDCoupleNumberingScheme(const QString &numberScheme)
 
 void MainWindow::setSDCoupleGenderingScheme(const QString &genderScheme)
 {
-//    qDebug() << "setSDCoupleGenderingScheme: " << genderScheme;
     setPeopleGenderingScheme(sd_animation_people, genderScheme);
     setPeopleGenderingScheme(sd_fixed_people, genderScheme);
     prefsManager.SetSDGenderingScheme(genderScheme);  // remember it

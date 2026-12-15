@@ -45,7 +45,6 @@ static const char *cuesheet_file_extensions[3] = { "htm", "html", "txt" };      
 
 void MainWindow::writeCuesheet(QString filename)
 {
-//    qDebug() << "writeCuesheet: " << filename;
     // Guard against calling during shutdown/early startup
     if (!ui || !ui->textBrowserCueSheet) {
         return;
@@ -54,7 +53,6 @@ void MainWindow::writeCuesheet(QString filename)
     bool needs_extension = true;
     for (size_t i = 0; i < (sizeof(cuesheet_file_extensions) / sizeof(*cuesheet_file_extensions)); ++i)
     {
-        // qDebug() << "writeCuesheet(): " << cuesheet_file_extensions[i];  // DEBUG
         QString ext(".");
         ext.append(cuesheet_file_extensions[i]);
         if (filename.endsWith(ext, Qt::CaseInsensitive))
@@ -94,7 +92,6 @@ void MainWindow::writeCuesheet(QString filename)
                 qDebug().noquote() << "***** editedCuesheet to write:\n" << editedCuesheet;
 
 //                QString postProcessedCuesheet = postProcessHTMLtoSemanticHTML(editedCuesheet);
-//                qDebug().noquote() << "***** I AM THINKING ABOUT WRITING TO FILE postProcessed:\n" << postProcessedCuesheet;
 #endif
 }
 
@@ -127,14 +124,12 @@ bool MainWindow::writeCuesheetHTML(const QString &filename, const QString &html)
 
 void MainWindow::on_pushButtonCueSheetEditSave_clicked()
 {
-//    QTextCursor tc = ui->textBrowserCueSheet->textCursor();  // save text cursor
-//    qDebug() << "on_pushButtonCueSheetEditSave_clicked";
-//    if (ui->textBrowserCueSheet->document()->isModified()) {  // FIX: document is always modified.
-//        ui->textBrowserCueSheet->document()->setModified(false);  // has not been modified now
-//    }
+    //    QTextCursor tc = ui->textBrowserCueSheet->textCursor();  // save text cursor
+    //    if (ui->textBrowserCueSheet->document()->isModified()) {  // FIX: document is always modified.
+    //        ui->textBrowserCueSheet->document()->setModified(false);  // has not been modified now
+    //    }
 
     QString cuesheetFilename = loadedCuesheetNameWithPath;
-    // qDebug() << "******** on_pushButtonCueSheetEditSave_clicked is saving to:" << cuesheetFilename;
 
     // check for template editing, and make darn sure the user wants this!
     if (cuesheetFilename.contains(".template.")) {
@@ -165,7 +160,6 @@ void MainWindow::on_pushButtonCueSheetEditSaveAs_clicked()
 {
 //    QTextCursor tc = ui->textBrowserCueSheet->textCursor();  // save text cursor
 
-    //    qDebug() << "on_pushButtonCueSheetEditSaveAs_clicked";
     // saveLyricsAs sets cueSheetLoaded true which isn't what we want if creating patter lyrics
     bool prevCueSheetLoaded = cueSheetLoaded;
     saveLyricsAs();  // we probably want to save with a different name, so unlike "Save", this is always called here.
@@ -181,7 +175,6 @@ void MainWindow::on_pushButtonCueSheetEditSaveAs_clicked()
 
 void MainWindow::loadCuesheet(const QString cuesheetFilename)
 {
-    // qDebug() << "loadCuesheet: " << cuesheetFilename;
     //loadedCuesheetNameWithPath = ""; // nothing loaded yet
     cuesheetIsMagicCleaned = false;  // only an HTML cuesheet with the mark (below) counts as cleaned (#1789)
 
@@ -215,14 +208,12 @@ void MainWindow::loadCuesheet(const QString cuesheetFilename)
         // regular HTML cuesheet -------------
         QFile f1(cuesheetFilename);
 
-        // qDebug() << "READING: " << cuesheetFilename;
 
         QString cuesheet;
         if ( f1.open(QIODevice::ReadOnly | QIODevice::Text)) {
             QTextStream in(&f1);
             cuesheet = in.readAll();  // read the entire HTML file, assuming it exists
 
-            // qDebug() << "============ Cuesheet ===============\n" << cuesheet;
 
             cuesheet.replace("\xB4","'");  // replace wacky apostrophe, which doesn't display well in QEditText
 
@@ -243,7 +234,6 @@ void MainWindow::loadCuesheet(const QString cuesheetFilename)
             // made by Magic Clean & Save, and not edited by hand since (a hand-edited save rebuilds the file
             //   from the QTextDocument, which drops all HTML comments, so this mark goes away) (#1789)
             cuesheetIsMagicCleaned = cuesheet.contains("<!-- squaredesk:cleaned");
-//            qDebug() << "contains: " << containsSquareDeskVersion << match1.captured(1);
 
             // set the HTML for the cuesheet itself (must set CSS first)
             ui->textBrowserCueSheet->setHtml(cuesheet);
@@ -267,10 +257,8 @@ void MainWindow::loadCuesheet(const QString cuesheetFilename)
     applyCuesheetColumnModeToView();      // re-render as 2 columns, if that mode is selected
     updateMagicCleanButton();
 
-//    qDebug() << "scrolling to top now...";
-//    int minScroll = ui->textBrowserCueSheet->verticalScrollBar()->minimum();
-//    ui->textBrowserCueSheet->verticalScrollBar()->setValue(static_cast<int>(minScroll));
-//    qDebug() << "VERTICAL SCROLL VALUE: " << ui->textBrowserCueSheet->verticalScrollBar()->value();
+    //    int minScroll = ui->textBrowserCueSheet->verticalScrollBar()->minimum();
+    //    ui->textBrowserCueSheet->verticalScrollBar()->setValue(static_cast<int>(minScroll));
 
     // NEW: Let's NOT reset the margins, and let the embedded CSS do that....
 
@@ -295,7 +283,6 @@ void MainWindow::saveLyrics()
 
 //    QString cuesheetFilename = ui->comboBoxCuesheetSelector->itemData(ui->comboBoxCuesheetSelector->currentIndex()).toString();
     QString cuesheetFilename = loadedCuesheetNameWithPath;
-    // qDebug() << "******** saveLyrics is saving to:" << cuesheetFilename;
 
     // check for template editing, and make darn sure the user wants this!
     // if (cuesheetFilename.contains(".template.")) {
@@ -336,7 +323,6 @@ void MainWindow::saveLyrics()
         filewatcherShouldIgnoreOneFileSave = true;  // set flag
         writeCuesheet(cuesheetFilename);            // this will NOT trigger FileWatcher (one time)
 
-//        qDebug() << "saveLyrics is loading it again now...";
         loadCuesheets(currentMP3filenameWithPath, cuesheetFilename); // ignoring return value
         saveCurrentSongSettings();
     }
@@ -357,7 +343,6 @@ void MainWindow::saveLyricsAs()
 
     loadedCuesheetNameWithPath = lastCuesheetSavePath + "/" + fi.baseName().replace(QRegularExpression("\\(.*\\)"),"").simplified() + ".html";
 
-    // qDebug() << "loadedCuesheetNameWithPath: " << loadedCuesheetNameWithPath;
 
     // choose the next name in the series (this won't be done, if we came from a template)
     QString cuesheetBase = loadedCuesheetNameWithPath
@@ -368,7 +353,7 @@ void MainWindow::saveLyricsAs()
     QString maybeFilename = nextNumberedCuesheetFilename(cuesheetBase);  // prefer HTML extension rather than HTM
 
     QString filename = QFileDialog::getSaveFileName(this,
-                                                    tr("Save"), // TODO: this could say Lyrics or Patter
+                                                    tr("Save"), // TODO(#37): this could say Lyrics or Patter
                                                     maybeFilename,
                                                     tr("HTML (*.html *.htm)"));
     if (!filename.isNull())
@@ -378,7 +363,6 @@ void MainWindow::saveLyricsAs()
         filewatcherShouldIgnoreOneFileSave = true;  // set flag so that Filewatcher is NOT triggered (one time)
         writeCuesheet(filename);            // this will NOT trigger FileWatcher
 
-//        qDebug() << "saveLyricsAs is loading it again now...";
         loadCuesheets(currentMP3filenameWithPath, filename); // ignoring return value
         saveCurrentSongSettings();
     }

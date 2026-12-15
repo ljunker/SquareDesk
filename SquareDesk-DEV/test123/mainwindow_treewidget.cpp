@@ -162,7 +162,6 @@ void MainWindow::updateTreeWidget() {
     types.removeDuplicates();
     types.sort(Qt::CaseInsensitive);  // sort them
 
-//    qDebug() << "types: " << types;
 
     QTreeWidgetItem *tracksItem = new QTreeWidgetItem();
     tracksItem->setText(0, kCharStarStringTracks);
@@ -191,7 +190,6 @@ void MainWindow::updateTreeWidget() {
         QString thePath = it.next().replace(musicRootPath + "/", "");
         QString theType = (thePath.split("/"))[0];
 
-//        qDebug() << "thePath/theType = " << theType << thePath;
 
         if (theType == "playlists") {
             QString thePath2 = thePath.replace("playlists/", "");
@@ -221,7 +219,7 @@ void MainWindow::updateTreeWidget() {
         addPlaylistToTree(playlistsItem, fileName);
     }
 
-    // TODO: remove all of the local playlist entries from the pathStack
+    // TODO(#40): remove all of the local playlist entries from the pathStack
 
     // and replace them with:
     // Now, find all of the playlist entries, and stick the songs into the pathStack without Greek Xi
@@ -229,7 +227,6 @@ void MainWindow::updateTreeWidget() {
 
         QString fullPathName = musicRootPath + "/playlists/" + fileName + ".csv";
         QFile file(fullPathName);
-        // qDebug() << "fullPathName:" << fullPathName;
         if (file.open(QIODevice::ReadOnly | QIODevice::Text)) {
             QTextStream in(&file);
             QString line;
@@ -237,7 +234,6 @@ void MainWindow::updateTreeWidget() {
             // header
             line = in.readLine();
             if (line == "relpath,pitch,tempo") {
-                // qDebug() << "GOOD HEADER.";
             } else {
                 continue; // skip playlists whose format we do not understand
             }
@@ -263,7 +259,6 @@ void MainWindow::updateTreeWidget() {
                 QString tempo = SL[2];
                 // e.g. "SquareDeskPlaylistName%!%pitch,tempo,currentPlaylistLineNumber#!#FullPathname"
                 QString pathStackEntry = fileName + "%!%" + pitch + "," + tempo + "," + extraZero + QString::number(currentLineNumber++) + "#!#" + fullPath;
-                // qDebug() << pathStackEntry;
                 pathStackPlaylists->append(pathStackEntry);
             }
 
@@ -382,22 +377,18 @@ void MainWindow::on_treeWidget_itemSelectionChanged()
             parent = parent->parent();
         }
 
-        // qDebug() << "childCount: " << thisItem->childCount();
 
         if (thisItem->childCount() > 0) {
             treePath += "/"; // SLASH AT THE END MEANS THIS IS NOT A LEAF, SO USE treePath/* to search
         }
 
-        // qDebug() << "FINAL TREEPATH:" << treePath;
 
         QString shortTreePath = treePath;
         const QRegularExpression firstItem("^.*?/");
         shortTreePath.replace(firstItem, "");
-        // qDebug() << "on_treeWidget_itemSelectionChanged -- TREEPATH/SHORT TREE PATH:" << treePath << shortTreePath;
 
         // clicked on some item (not a top level category) -------
         if (maybeParentsItem == nullptr) {
-//            qDebug() << "PARENT ITEM:" << thisItem->text(0);
             ui->search->setText(""); // clear the search to show all Tracks
             if (!doNotCallLoadMusicList) {
                 currentTreePath = "Tracks/";
@@ -421,7 +412,6 @@ void MainWindow::on_treeWidget_itemSelectionChanged()
             }
         }
     } else {
-//        qDebug() << "empty TreeWidget selection";
     }
 }
 

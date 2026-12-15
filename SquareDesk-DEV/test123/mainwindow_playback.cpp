@@ -55,9 +55,8 @@ using namespace std;
 
 
 
-
-void MainWindow::haveDuration2(const QString &decodedFilename) {
-//    qDebug() << "MainWindow::haveDuration -- StreamCreate duration and songBPM now available! *****";
+void MainWindow::haveDuration2(const QString &decodedFilename)
+{
 
     // A decode is asynchronous, and nothing stops a second song being loaded before the first
     //   one's decode lands.  Everything below applies this decode's BPM and duration to whatever
@@ -72,8 +71,6 @@ void MainWindow::haveDuration2(const QString &decodedFilename) {
     // An empty name means the decoder didn't say, in which case trust it rather than drop the
     //   load on the floor.
     if (!decodedFilename.isEmpty() && decodedFilename != currentMP3filenameWithPath) {
-        // qDebug() << "haveDuration2: ignoring stale decode for" << decodedFilename
-        //          << "because the current song is" << currentMP3filenameWithPath;
         return;
     }
 
@@ -87,25 +84,20 @@ void MainWindow::haveDuration2(const QString &decodedFilename) {
     ui->seekBar->setMaximum(static_cast<int>(cBass->FileLength)-1); // tricky! see InitializeSeekBar
 
     cBass->getWaveform(waveform, WAVEFORMSAMPLES);
-//    qDebug() << "updateBgPixmap called from haveDuration2";
-//    ui->seekBar->updateBgPixmap(waveform, WAVEFORMSAMPLES);  // don't need this, because we call it in secondHalfOfLoad, too
+    //    ui->seekBar->updateBgPixmap(waveform, WAVEFORMSAMPLES);  // don't need this, because we call it in secondHalfOfLoad, too
 
-//    qDebug() << "haveDuration2 BPM = " << cBass->Stream_BPM;
 
     handleDurationBPM();  // finish up the UI stuff, when we know duration and BPM
 
     secondHalfOfLoad(currentSongTitle);  // now that we have duration and BPM, can finish up asynchronous load.
 
-//    qDebug() << "haveDuration2 snapToClosest starting";
     // #1604: this throwaway call initiates beat detection.  It used to happen ONLY if snapping was ON,
     //   but now we always do it, so that the loop alignment indicators (bracket colors) always work.
     double maybeError = cBass->snapToClosest(0.1, GRANULARITY_BEAT);
     // This is 0.1, so that if Vamp is not present, it will return -0.1 (error indication)
     //   it will take about 1/2 second to initiate the VAMP process, but the UX should already be updated at this point
     //   another 1.6 sec later, the beatMap and measureMap will be filled in.  User should see minimal delay.
-//    qDebug() << "haveDuration2 snapToClosest returned" << maybeError;
     if (maybeError < 0.0) {
-//        qDebug() << "haveDuration2: snap failed, turning off snapping!";
         ui->actionDisabled->setChecked(true); // turn off snapping
     }
 }
@@ -130,7 +122,6 @@ void MainWindow::on_monoButton_toggled(bool checked)
 // ----------------------------------------------------------------------
 void MainWindow::on_pitchSlider_valueChanged(int value)
 {
-    // qDebug() << "***** on_pitchSlider_valueChanged";
 
     cBass->SetPitch(value);
     currentPitch = value;
@@ -148,7 +139,6 @@ void MainWindow::on_pitchSlider_valueChanged(int value)
 
     if (sourceForLoadedSong == nullptr) {
         // not initialized yet, so just ignore
-//        qDebug() << "sourceForLoadedSong not initialized yet...";
         return;
     }
 
@@ -302,7 +292,6 @@ void MainWindow::on_actionMute_triggered()
 // ----------------------------------------------------------------------
 void MainWindow::on_tempoSlider_valueChanged(int value)
 {
-    // qDebug() << "on_tempoSlider_valueChanged:" << value;
     // same conversion Audition uses, so they agree (issue #1817)
     int newBASStempo = tempoPercentForSliderValue(tempoIsBPM, baseBPM, value);
     cBass->SetTempo(newBASStempo);
@@ -320,7 +309,6 @@ void MainWindow::on_tempoSlider_valueChanged(int value)
 
     if (sourceForLoadedSong == nullptr) {
         // not initialized yet, so just ignore
-        //        qDebug() << "sourceForLoadedSong not initialized yet...";
         return;
     }
 
@@ -522,13 +510,6 @@ void MainWindow::Info_Seekbar(bool forceSlider)
             ui->theSVGClock->setSingingCallSection("");
         }
 
-       // qDebug() << "currentPos:" << currentPos_i << ", fileLen: " << fileLen_i
-       //          << "outroFrac:" << ui->seekBar->getOutroFrac()
-       //          << "outroTime:" << outroTime
-       //          << "introLength:" << introLength
-       //          << "outroLength:" << outroLength
-       //          << "section: " << section
-       //          << "sectionName[section]: " << sectionName[section];
 
     } else {
         // ui->warningLabel->setText(""); // not a singing call
@@ -539,7 +520,7 @@ void MainWindow::Info_Seekbar(bool forceSlider)
     int flashCallEverySeconds = prefsManager.Getflashcalltiming().toInt();
     if (currentPos_i % flashCallEverySeconds == 0 && currentPos_i != 0) {
         // Now pick a new random number, but don't pick the same one twice in a row.
-        // TODO: should really do a permutation over all the allowed calls, with no repeats
+        // TODO(#41): should really do a permutation over all the allowed calls, with no repeats
         //   but this should be good enough for now, if the number of calls is sufficiently
         //   large.
         randomizeFlashCall();
@@ -548,11 +529,11 @@ void MainWindow::Info_Seekbar(bool forceSlider)
     if (flashCalls.length() != 0) {
         // if there are flash calls on the list, then Flash Calls are enabled.
         if (cBass->currentStreamState() == BASS_ACTIVE_PLAYING && (currentSongIsPatter || currentSongIsUndefined)) { // FLASH calls enabled if Patter OR Unknown type
-             // if playing, and Patter type
-             // TODO: don't show any random calls until at least the end of the first N seconds
-             setNowPlayingLabelWithColor(flashCalls[randCallIndex], true);
+            // if playing, and Patter type
+            // TODO(#41): don't show any random calls until at least the end of the first N seconds
+            setNowPlayingLabelWithColor(flashCalls[randCallIndex], true);
 
-             flashCallsVisible = true;
+            flashCallsVisible = true;
          } else {
              // flash calls on the list, but not playing, or not patter
              if (flashCallsVisible) {
@@ -577,7 +558,6 @@ void MainWindow::Info_Seekbar(bool forceSlider)
         // force the sliders to reflect current position in the song ----------------
         SetSeekBarPositionWithoutValueChanged(ui->seekBarCuesheet, currentPos_i); // don't generate a ValueChanged event
         // SetSeekBarPositionWithoutValueChanged(ui->seekBar, currentPos_i);     // don't generate a ValueChanged event
-        // qDebug() << "Info_Seekbar needs to be moved to:" << currentPos_i;
         ui->seekBar->setValue(currentPos_i);
 
         // and do auto-scroll -------------------
@@ -663,7 +643,6 @@ void MainWindow::getCurrentPointInStream(double *pos, double *len) {
 // --------------------------------1--------------------------------------
 void MainWindow::on_seekBarCuesheet_valueChanged(int value)
 {
-    // qDebug() << "*** on_seekBarCuesheet_valueChanged" << value;
     cBass->StreamSetPosition(value);
     Info_Seekbar(false);
 }
@@ -672,7 +651,6 @@ void MainWindow::on_seekBarCuesheet_valueChanged(int value)
 void MainWindow::on_seekBar_sliderMoved(int value)
 {
     // These must happen in this order.
-    // qDebug() << "*** on seekBar sliderMoved" << value;
     cBass->StreamSetPosition(value);
     Info_Seekbar(false);
 }
@@ -706,7 +684,6 @@ void MainWindow::on_UIUpdateTimerTick(void)
         int n = QThread::idealThreadCount();
         if (QThreadPool::globalInstance()->maxThreadCount() < QThread::idealThreadCount()) {
             ui->statusBar->showMessage("");
-            // qDebug() << "back to " << n << " threads";
             QThreadPool::globalInstance()->setMaxThreadCount(n); // allow use of all threads again
 
             ui->seekBar->updateBgPixmap((float*)1, 1);  // update the bg pixmap, in case we now have section info on the loaded song, only update ONCE
@@ -715,15 +692,13 @@ void MainWindow::on_UIUpdateTimerTick(void)
 
     // This is called once per second, to update the seekbar and associated dynamic text
 
-//    qDebug() << "VERTICAL SCROLL VALUE: " << ui->textBrowserCueSheet->verticalScrollBar()->value();
 
     Info_Seekbar(true);
     
     // update the session coloring analog clock
     QTime time = QTime::currentTime();
     int theType = NONE;
-//    qDebug() << "Stream_State:" << cBass->Stream_State; //FIX
-//    if (cBass->Stream_State == BASS_ACTIVE_PLAYING) {
+    //    if (cBass->Stream_State == BASS_ACTIVE_PLAYING) {
     uint32_t Stream_State = cBass->currentStreamState();
     
     // Update Now Playing info when state changes, and less frequently during playback  
@@ -772,19 +747,16 @@ void MainWindow::on_UIUpdateTimerTick(void)
 
         ui->theSVGClock->breakLengthAlarm = false;  // if playing, then we can't be in break
 //    } else if (cBass->Stream_State == BASS_ACTIVE_PAUSED) {
-    } else if (Stream_State == BASS_ACTIVE_PAUSED || Stream_State == BASS_ACTIVE_STOPPED) {  // TODO: Check to make sure it doesn't mess up X86.
+    } else if (Stream_State == BASS_ACTIVE_PAUSED || Stream_State == BASS_ACTIVE_STOPPED) {
         // if we paused due to FADE, for example...
         // FIX: this could be factored out, it's used twice.
         ui->playButton->setIcon(*playIcon);  // change PAUSE to PLAY
         // ui->actionPlay->setText("Play");
-        // qDebug() << "updateTimerTick: " << currentSongTitle;
         setNowPlayingLabelWithColor(currentSongTitle);
 
 #ifdef USE_JUCE
         // JUCE ---------
         // if (paramThresh) {
-            // qDebug() << "THRESHOLD: " << paramThresh->getValue()
-            //          << paramThresh->getCurrentValueAsText().toStdString();
         // }
 #endif
     }
@@ -820,7 +792,6 @@ void MainWindow::on_UIUpdateTimerTick(void)
         //  4 => play "1.*.mp3", the first item in the user-provided soundfx list
         //  ...
         //  11 => play "8.*.mp3", the 8th item in the user-provided soundfx list
-//        qDebug() << "tipLengthAlarmAction:" << tipLengthAlarmAction;
         switch (tipLengthAlarmAction) {
             case 2:
                 break;  // visual indicator only
@@ -840,7 +811,6 @@ void MainWindow::on_UIUpdateTimerTick(void)
         //  4 => play "1.*.mp3", the first item in the user-provided soundfx list
         //  ...
         //  11 => play "8.*.mp3", the 8th item in the user-provided soundfx list
-//        qDebug() << "breakLengthAlarmAction:" << tipLengthAlarmAction;
         switch (breakLengthAlarmAction) {
             case 2:
                 break;
@@ -855,8 +825,7 @@ void MainWindow::on_UIUpdateTimerTick(void)
     oldTimerState = newTimerState;
 
     // check for Audio Device changes, and set UI status bar, if there's a change
-    if ((cBass->currentAudioDevice != lastAudioDeviceName)||(lastAudioDeviceName == "")) {
-//        qDebug() << "NEW CURRENT AUDIO DEVICE: " << cBass->currentAudioDevice;
+    if ((cBass->currentAudioDevice != lastAudioDeviceName) || (lastAudioDeviceName == "")) {
         lastAudioDeviceName = cBass->currentAudioDevice;
         microphoneStatusUpdate();  // now also updates the audioOutputDevice status
 //        ui->statusBar->showMessage("Audio output: " + lastAudioDeviceName);
@@ -887,17 +856,14 @@ void MainWindow::on_UIUpdateTimerTick(void)
     }
 
     if (cBass->currentStreamState() == BASS_ACTIVE_PLAYING) {
-            currentSongSecondsPlayed++;  // goes from 0 to Inf, but only increments if we're playing
-            // qDebug() << "currentSongSecondsPlayed:" << currentSongSecondsPlayed;
+        currentSongSecondsPlayed++; // goes from 0 to Inf, but only increments if we're playing
     }
 
     if (!currentSongSecondsPlayedRecorded && (currentSongSecondsPlayed >= 1)) { // GEMA compliance is 15 seconds
         // using 1 second here so that the Recent column is always saved, if playback was >= 1 second
         if (!ui->actionDon_t_Save_Plays->isChecked())
         {
-            // qDebug() << "actionDon_t_Save_Plays was NOT checked.";
             // marking song "played", because it's been 15 or more seconds of playback in this session
-            // qDebug() << "Marking PLAYED:" << currentMP3filename << " in session" << lastSessionID;
             songSettings.markSongPlayed(currentMP3filename, currentMP3filenameWithPath);  // this call is session-aware
             currentSongSecondsPlayedRecorded = true; // not reported yet, because this is a new session
 
@@ -936,7 +902,6 @@ void MainWindow::on_vuMeterTimerTick(void)
         float thresh = loudMaxPlugin->getHostedParameter(0)->getValue(); // Thresh parameter
         float output = loudMaxPlugin->getHostedParameter(1)->getValue(); // Output parameter
         bool isActive = (thresh != 1.0f || output != 1.0f); // 1.0 = 0dB
-        // qDebug() << "vu says:" << thresh << output;
         updateFXButtonLED(isActive);
     } else {
         updateFXButtonLED(false);
@@ -950,7 +915,7 @@ void MainWindow::on_vuMeterTimerTick(void)
 
     bool isMono = cBass->GetMono();
 
-    // TODO: iff music is playing.
+    // TODO(#41): iff music is playing.
     QString currentTabName = ui->tabWidget->tabText(ui->tabWidget->currentIndex());
     if (currentTabName == "Music") {
         ui->vuMeter->levelChanged(levelL_monof, levelRf, isMono);  // 10X/sec, update the vuMeter
@@ -998,7 +963,6 @@ void MainWindow::on_stopButton_clicked()
 
 #ifdef USE_JUCE
     if (loudMaxPlugin != nullptr) {
-        // qDebug() << "Clearing LoudMax's buffers...";
         loudMaxPlugin->reset();  // clear out the LoudMax audio buffers
     }
 #endif
@@ -1072,7 +1036,6 @@ void MainWindow::on_playButton_clicked()
                 ui->songTable->setSortingEnabled(true);
             }
 
-            // qDebug() << "on_playButton_clicked(): " << switchToLyricsOnPlay << songTypeNamesForSinging << currentSongTypeName;
 
             // The setting is "Switch to Cuesheet tab on first play (when a cuesheet is available)",
             //   so switch when a cuesheet is actually available, embedded lyrics included.  This
@@ -1099,11 +1062,9 @@ void MainWindow::on_playButton_clicked()
             oldFocusWidget = QApplication::focusWidget();
 
             if (!tabIsSD) {
-//                qDebug() << "playButtonClicked: Tab was NOT SD, so clearing focus from existing widget";
                 QApplication::focusWidget()->clearFocus();  // we don't want to continue editing the search fields after a STOP
                                                             //  or it will eat our keyboard shortcuts (like P, J, K, period, etc.)
             } else {
-//                qDebug() << "playButtonClicked: Tab was SD, so NOT clearing focus from existing widget";
             }
         }
         ui->playButton->setIcon(*pauseIcon);  // change PLAY to PAUSE
@@ -1115,20 +1076,17 @@ void MainWindow::on_playButton_clicked()
 
         // if it's the SD tab, do NOT change focus to songTable, leave it in the Current Sequence pane
         if (!tabIsSD) {
-//            qDebug() << "playButtonClicked: Tab was NOT SD, so changing focus to songTable";
             ui->songTable->setFocus();
         } else {
-//            qDebug() << "playButtonClicked: Tab was SD, so NOT changing focus to songTable";
         }
 
     }
     else {
-        // TODO: we might want to restore focus here....
+        // TODO(#41): we might want to restore focus here....
         // currently playing, so pause playback
         cBass->Pause();
         ui->playButton->setIcon(*playIcon);  // change PAUSE to PLAY
         ui->actionPlay->setText("Play");
-        // qDebug() << "on_play" << currentSongTitle;
         setNowPlayingLabelWithColor(currentSongTitle);
 
         // Update Now Playing info for remote control  
@@ -1199,23 +1157,17 @@ void MainWindow::on_actionNormalize_Track_Audio_toggled(bool checked)
 
 void MainWindow::on_actionMove_on_to_Next_Song_triggered()
 {
-    // qDebug() << "on_actionMove_on_to_Next_Song_triggered";
 
     // if (currentSongPlaylistTable == ui->playlist1Table) {
-    //     qDebug() << "Loaded Playlist 1 from row " << currentSongPlaylistRow;
     // } else if (currentSongPlaylistTable == ui->playlist2Table) {
-    //     qDebug() << "Loaded Playlist 2 from row " << currentSongPlaylistRow;
     // } else if (currentSongPlaylistTable == ui->playlist3Table) {
-    //     qDebug() << "Loaded Playlist 3 from row " << currentSongPlaylistRow;
     // } else {
-    //     qDebug() << "Playlist UNKNOWN, row " << currentSongPlaylistRow;
     // }
 
     if (currentSongPlaylistTable != nullptr) {
         int nextRow = currentSongPlaylistRow + 1;
         if (nextRow < currentSongPlaylistTable->rowCount()) {
             // count is say 5, row nums are 0 - 4
-            // qDebug() << "going to row " << nextRow;
             handlePlaylistDoubleClick(currentSongPlaylistTable->item(currentSongPlaylistRow+1,0));
             currentSongPlaylistTable->clearSelection();   // deselect this one
             currentSongPlaylistTable->selectRow(nextRow); // and select the next one

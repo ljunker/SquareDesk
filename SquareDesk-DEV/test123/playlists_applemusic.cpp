@@ -151,7 +151,6 @@ void MainWindow::addAppleMusicPlaylistEntry(const PlaylistTrack &t, const QStrin
     //   Apple Music asks appleMusicTitleByPath, which is keyed by path and doesn't care
     //   what the playlist is called.
     QString newPlaylistItem = hierPlaylistName + "%!%" + "0" + "," + QString::number(t.beatsPerMinute) + "," + currentItemNumber + "#!#" + absPath;
-    // qDebug() << "newItem:" << newPlaylistItem;
     pathStackNewApplePlaylists->append(newPlaylistItem);
 
     // Remember which ones are smart, so the treeWidget can explain in a tooltip that
@@ -247,7 +246,6 @@ void MainWindow::reportAppleMusicImportDrops(const std::vector<PlaylistTrack> &t
 
 void MainWindow::getAppleMusicInfo() {
     // This is the new integration with Apple Music (much faster, more powerful)
-    // qDebug() << "getAppleMusicInfo =============";
 
     QElapsedTimer importTimer;   // for the one-line summary at the end (issue #1784)
     importTimer.start();
@@ -261,14 +259,12 @@ void MainWindow::getAppleMusicInfo() {
     }
     appleMusicImportError = QString::fromStdString(error);
 
-    // qDebug() << tracks.size() << " tracks found.";
 
     // start PLAYLISTS from nothing -----------------
     clearAppleMusicImportState();
     appleMusicAllTracks.reserve(tracks.size());
     QSet<QString> inAllTracks;          // absolute paths already in appleMusicAllTracks (issue #1784)
 
-    // qDebug() << "type,name,itemnumber,title,artist,title,genre,BPM,rating,year,grouping,work,modifiedDate";
     // int trackCount = 0;
     // Apple Music playlists can contain files that SquareDesk cannot play (.aiff, .m4p, video, ...).
     //   Those are dropped here, BEFORE item numbers are handed out, so that the numbers SquareDesk
@@ -397,8 +393,6 @@ void MainWindow::getAppleMusicInfo() {
     //   transaction, so resyncing repeatedly costs one no-op query per track and inserts nothing.
     importAppleMusicLastPlayedDates();
 
-    // qDebug() << "allAppleMusicPlaylistNames =========\n" << allAppleMusicPlaylistNames;
-    // qDebug() << "allAppleMusicPlaylists =============\n" << allAppleMusicPlaylists;
 
     appleMusicImportCurrent = true;   // findMusic() can keep this until something invalidates it (issue #1784)
 
@@ -426,8 +420,8 @@ void MainWindow::getAppleMusicInfo() {
 #endif
 
 #ifdef OLDAPPLEMUSICPLAYLISTS
-void MainWindow::getAppleMusicPlaylists() {
-    // qDebug() << "getAppleMusicPlaylists ==================";
+void MainWindow::getAppleMusicPlaylists()
+{
 
     pathStackApplePlaylists->clear(); // start from nothing
     allAppleMusicPlaylists.clear();
@@ -444,7 +438,6 @@ void MainWindow::getAppleMusicPlaylists() {
     QString aScript = in.readAll();
     applescriptfile.close();
 
-    // qDebug() << aScript;
 
     // RUN IT -----------------
     QString osascript = "/usr/bin/osascript";
@@ -459,20 +452,16 @@ void MainWindow::getAppleMusicPlaylists() {
     QByteArray result = p.readAll();
     QString resultAsString(result); // <-- RESULT IS HERE
 
-    // qDebug() << "the result of the script is --------\n" << resultAsString;
 
-    // qDebug() << "in nicer format --------";
     QStringList s = resultAsString.split("\r"); // split into lines
 
     QString currentPlaylistName = "";
     int currentItemNumber = 1;
 
     for (int i = 1; i < s.size(); ++i) { // skip the header line, process lines one at a time
-        // qDebug() << "--------";
         QStringList sl = parseCSV(s[i]);
-        if (sl.size() != 3) continue;  // removes empty Apple Music playlists
-        // qDebug() << "LINE: " << qUtf8Printable(s[i]);
-        // qDebug() << "RESULT:" << parseCSV(s[i]);
+        if (sl.size() != 3)
+            continue; // removes empty Apple Music playlists
 
         QString playlistName = sl[0];
 
@@ -501,7 +490,6 @@ void MainWindow::getAppleMusicPlaylists() {
         AppleMusicPathStackEntry += shortTitle; // title to use for the title column
         AppleMusicPathStackEntry += "#!#";
         AppleMusicPathStackEntry += pathName; // full path to audio file
-        // qDebug() << "Appending: " << AppleMusicPathStackEntry;
         pathStackApplePlaylists->append(AppleMusicPathStackEntry);
 
         allAppleMusicPlaylists.append(sl); // FIX: is this still needed?
@@ -510,15 +498,13 @@ void MainWindow::getAppleMusicPlaylists() {
     allAppleMusicPlaylistNames.removeDuplicates();          // Remove duplicates
     allAppleMusicPlaylistNames.sort(Qt::CaseInsensitive);   // Sort (case INsensitive)
 
-    // qDebug() << "allAppleMusicPlaylistNames" << allAppleMusicPlaylistNames;
-    // qDebug() << "allAppleMusicPlaylists" << allAppleMusicPlaylists;
 
     p.waitForFinished();
 }
 #endif
 
-void MainWindow::getLocalPlaylists() {
-    // qDebug() << "getLocalPlaylists ==================";
+void MainWindow::getLocalPlaylists()
+{
 }
 
 QString MainWindow::makeCanonicalRelativePath(QString s) {
@@ -528,7 +514,6 @@ QString MainWindow::makeCanonicalRelativePath(QString s) {
     // input:  "/patter/AAA 102 - Hello Test Canonical.mp3"
     // output: "/patter/AAA 102 - Hello Test Canonical.mp3"
 
-    // qDebug() << "makeCanonicalRelativePath:" << s;
 
     QStringList sl1 = s.split("/");
     int lastItem = sl1.count() - 1;

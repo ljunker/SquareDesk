@@ -165,7 +165,6 @@ static QString findTimingForCall(QString danceProgram, const QString &call)
 void MainWindow::loadCallList(SongSettings &songSettings, QTableWidget *tableWidget, const QString &danceProgram, const QString &filename)
 {
     static QRegularExpression regex_numberCommaName(QRegularExpression("^((\\s*\\d+)(\\.\\w+)?)\\,?\\s+(.*)$"));
-//    qDebug() << "loadCallList: " << danceProgram << filename;
     tableWidget->setRowCount(0);
     callListOriginalOrder.clear();
 
@@ -261,10 +260,9 @@ void MainWindow::tableWidgetCallList_checkboxStateChanged(int clickRow, int stat
     }
     if (row < 0 || row >= ui->tableWidgetCallList->rowCount())
     {
-//        qDebug() << "call list row original call name not found, clickRow " << clickRow << " name " << callName << " row " << row;
         return;
     }
-    
+
     if (state == Qt::Checked)
     {
         songSettings.setCallTaught(danceProgram, callName);
@@ -387,7 +385,6 @@ static void addToProgramsAndWriteTextFile(QStringList &programs, QDir outputDir,
             QTextStream outStream(&file);
             for (int i = 0; fileLines[i]; ++i)
             {
-                // qDebug() << "writing new program file:" << fileLines[i];
                 outStream << fileLines[i] << ENDL;  // write to file
             }
             programs << outputFile; // and append to programs list
@@ -411,7 +408,6 @@ void MainWindow::loadDanceProgramList(QString lastDanceProgram)
         static QRegularExpression re1("reference/0[0-9][0-9]\\.[a-zA-Z0-9'\\- ]+\\.txt$", QRegularExpression::CaseInsensitiveOption);
         if (s.indexOf(re1) != -1)  // matches the Dance Program files in /reference
         {
-            // qDebug() << "Dance Program Match:" << s;
             QStringList sl1 = s.split("#!#");
 //            QString type = sl1[0];  // the type (of original pathname, before following aliases)
             QString origPath = sl1[1];  // everything else
@@ -423,7 +419,6 @@ void MainWindow::loadDanceProgramList(QString lastDanceProgram)
         }
     }
 
-    // qDebug() << "Programs" << programs << programs.length();
 
     QString referencePath = musicRootPath + "/reference";
     QDir outputDir(referencePath);

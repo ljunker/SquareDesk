@@ -78,13 +78,10 @@ void SongTitleLabel::mousePressEvent(QMouseEvent *event)
 
 void SongTitleLabel::mouseMoveEvent(QMouseEvent *event)
 {
-    // qDebug() << "SongTitleLabel::mouseMoveEvent";
     if (!(event->buttons() & Qt::LeftButton)) {
-        // qDebug() << "return 1";
         return; // return if not left button down and move
     }
     if ((event->pos() - dragStartPosition).manhattanLength() < QApplication::startDragDistance()) {
-        // qDebug() << "return 2";
         return; // return if haven't moved far enough with L mouse button down
     }
 
@@ -95,19 +92,16 @@ void SongTitleLabel::mouseMoveEvent(QMouseEvent *event)
     QString sourceInfo;
     // int rowNum = 0;
 
-    // qDebug() << "THIS:" << this << this->parent()->parent();
     // parent is viewport, parent/parent is the QTableWidget
     // QPoint pos = this->pos();
     QTableWidget *theTable = qobject_cast<QTableWidget *>(this->parent()->parent());
     // int row = theTable->indexAt(pos).row()
-    // qDebug() << "INDEX AT ROW: " << row;
 
     // the source is the songTable --------
     int sourceRow;
     int rowNum = 0;
     for (const auto &mi : theTable->selectionModel()->selectedRows()) {
-        sourceRow = mi.row();  // this is the actual row number of each selected row, overriding the cursor-located row (just pick all selected rows)
-        // qDebug() << "***** SongTitleLabel: DRAGGING THIS ROW NUMBER:" << sourceRow;
+        sourceRow = mi.row(); // this is the actual row number of each selected row, overriding the cursor-located row (just pick all selected rows)
 
         QString title = text();
         title.replace(spanPrefixRemover3, "\\1"); // remove <span style="color:#000000"> and </span> title string coloring
@@ -119,10 +113,8 @@ void SongTitleLabel::mouseMoveEvent(QMouseEvent *event)
 
         if (theTable->isRowHidden(sourceRow)) {
             // don't allow drag and drop for rows that are not visible!  This only is a problem for songTable, which may have filters applied.
-            // qDebug() << "no drag and drop for you: " << sourceRow << title;
             continue;
         } else {
-            // qDebug() << "drag and drop is OK for you: " << sourceRow << title;
         }
 
         QString sourceName = "songTable";
@@ -141,7 +133,6 @@ void SongTitleLabel::mouseMoveEvent(QMouseEvent *event)
         sourceInfo.append(sourceInfoForThisRow);
     }
 
-    // qDebug() << "sourceInfo: " << sourceInfo;  // this has info on ALL the selected items
 
     mimeData->setText(sourceInfo); // send all the info!
     drag->setMimeData(mimeData);
@@ -253,22 +244,17 @@ void PaletteSongTitleLabel::mouseDoubleClickEvent(QMouseEvent *e)
 void PaletteSongTitleLabel::mousePressEvent(QMouseEvent *event)
 {
     if (event->button() == Qt::LeftButton) {
-        // qDebug() << "***** PaletteSongTitleLabel::mousePressEvent";
         dragStartPosition = event->pos();
-        // qDebug() << "setting dragStartPosition" << dragStartPosition;
     }
     QLabel::mousePressEvent(event);
 }
 
 void PaletteSongTitleLabel::mouseMoveEvent(QMouseEvent *event)
 {
-    // qDebug() << "***** PaletteSongTitleLabel::mouseMoveEvent";
     if (!(event->buttons() & Qt::LeftButton)) {
-        // qDebug() << "return PaletteSongTitleLabel no left button pressed";
         return; // return if not left button down and move
     }
     if ((event->pos() - dragStartPosition).manhattanLength() < QApplication::startDragDistance()) {
-        // qDebug() << "return PaletteSongTitleLabel not moved far enough";
         return; // return if haven't moved far enough with L mouse button down
     }
 
@@ -279,19 +265,16 @@ void PaletteSongTitleLabel::mouseMoveEvent(QMouseEvent *event)
     QString sourceInfo;
     // int rowNum = 0;
 
-    // qDebug() << "THIS:" << this << this->parent()->parent();
     // parent is viewport, parent/parent is the QTableWidget
     // QPoint pos = this->pos();
     QTableWidget *theTable = qobject_cast<QTableWidget *>(this->parent()->parent());
     // int row = theTable->indexAt(pos).row()
-    // qDebug() << "INDEX AT ROW: " << row;
 
     // the source is the songTable --------
     int sourceRow;
     int rowNum = 0;
     for (const auto &mi : theTable->selectionModel()->selectedRows()) {
-        sourceRow = mi.row();  // this is the actual row number of each selected row, overriding the cursor-located row (just pick all selected rows)
-        // qDebug() << "***** SongTitleLabel: DRAGGING THIS ROW NUMBER:" << sourceRow;
+        sourceRow = mi.row(); // this is the actual row number of each selected row, overriding the cursor-located row (just pick all selected rows)
 
         QString title = text();
         title.replace(spanPrefixRemover3, "\\1"); // remove <span style="color:#000000"> and </span> title string coloring
@@ -317,7 +300,6 @@ void PaletteSongTitleLabel::mouseMoveEvent(QMouseEvent *event)
         sourceInfo.append(sourceInfoForThisRow);
     }
 
-    // qDebug() << "sourceInfo: " << sourceInfo;  // this has info on ALL the selected items
 
     mimeData->setText(sourceInfo); // send all the info!
     drag->setMimeData(mimeData);
@@ -336,8 +318,7 @@ void PaletteSongTitleLabel::mouseMoveEvent(QMouseEvent *event)
 // true = song was used recently (Recent == "*")
 void SongTitleLabel::setSongUsed(bool b) {
     return; // DISABLED FOR NOW
-#if ENABLESTRIKETHROUGH==1
-    // qDebug() << "setSongUsed: current text =" << this->text() << songUsed << b;
+#if ENABLESTRIKETHROUGH == 1
 
     // QString strikethrough("text-decoration:line-through;background-color:#00FF00;");
     QString strikethrough("text-decoration:line-through;text-decoration-color: #00FF00;");
@@ -366,8 +347,7 @@ void SongTitleLabel::setSongUsed(bool b) {
 
 // true = song was used recently (Recent == "*")
 void PaletteSongTitleLabel::setSongUsed(bool b) {
-#if ENABLESTRIKETHROUGH==1
-    // qDebug() << "PALETTE setSongUsed: current text =" << text() << songUsed << b;
+#if ENABLESTRIKETHROUGH == 1
 
     // QString strikethrough("text-decoration:line-through;background-color:#00FF00;");
     QString strikethrough("text-decoration:line-through;text-decoration-color: #00FF00;text-decoration-style: wavy;");

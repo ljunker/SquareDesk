@@ -51,7 +51,6 @@ bool MainWindow::checkSDforErrors() {
         QString line = ui->listWidgetSDOutput->item(i)->text();
 
         if (!suppressBoilerplate) {
-//            qDebug() << "SD_OUTPUT: " << i << line;
         }
 
         if (line.contains("uiSquareDesk")) { // end of boilerplate
@@ -64,16 +63,11 @@ bool MainWindow::checkSDforErrors() {
 
 void MainWindow::debugCSDSfile(QString level) {
     Q_UNUSED(level)
-//    for (int i = 2; i < 3; i++) {
-//        qDebug() << "***** LOADING FRAME FOR TEST: " << i;
-//        loadFrame(i, "local.plus", 0, NULL); // NULL means "use the Central widget, which is a table"
-//        qDebug() << "sleeping 500ms...";
-//        QThread::msleep(500);
-//        qDebug() << "awake!";
-//        checkSDforErrors();
-//    }
-//    qDebug() << "***** END TEST";
-
+    //    for (int i = 2; i < 3; i++) {
+    //        loadFrame(i, "local.plus", 0, NULL); // NULL means "use the Central widget, which is a table"
+    //        QThread::msleep(500);
+    //        checkSDforErrors();
+    //    }
 }
 
 // ==================================
@@ -90,7 +84,6 @@ void MainWindow::getMetadata() {
             return;
         }
 
-//        qDebug() << "OPENED FOR READING: " << metadata.fileName();
         QTextStream in(&metadata);
 
         // read first line
@@ -114,13 +107,10 @@ void MainWindow::getMetadata() {
 
             if (key == "userID") {
                 userID = value.toInt();
-//                qDebug() << "***** USERID: " << userID;
             } else if (key == "nextSequenceID") {
                 nextSequenceID = value.toInt();
-//                qDebug() << "***** NEXTSEQUENCEID: " << nextSequenceID;
             } else if (key == "authorID") {
                 authorID = value;
-//                qDebug() << "***** AUTHODID: " << authorID;
             } else {
                 qDebug() << "SKIPPING UNKNOWN KEY: " << key;
             }
@@ -129,7 +119,6 @@ void MainWindow::getMetadata() {
         if (userID == -1 || nextSequenceID == -1 || authorID == "") {
             qDebug() << "BAD METADATA: " << userID << nextSequenceID << authorID;
         } else {
-//            qDebug() << "METADATA LOOKS OK!";
         }
 
         metadata.close();
@@ -138,7 +127,6 @@ void MainWindow::getMetadata() {
         nextSequenceID = 1;
         authorID.setNum(userID);  // default Author is a number, unless user changes it manually in hidden file
         writeMetadata(userID, nextSequenceID, authorID);
-//        qDebug() << "***** USERID/NEXTSEQUENCEID WRITTEN SUCCESSFULLY AND VALUES SET INTERNALLY: " << userID << nextSequenceID;
     }
 }
 
@@ -150,7 +138,6 @@ void MainWindow::writeMetadata(int userID, int nextSequenceID, QString authorID)
         return;
     }
 
-//    qDebug() << "OPENED FOR WRITING: " << metadata.fileName();
     QTextStream out(&metadata);
 
     out << "key,value\n";
@@ -159,23 +146,20 @@ void MainWindow::writeMetadata(int userID, int nextSequenceID, QString authorID)
     out << "nextSequenceID," << nextSequenceID << "\n";
     out << "authorID," << authorID << "\n";
 
-//    qDebug() << "***** USERID/NEXTSEQUENCEID UPDATED " << userID << nextSequenceID;
     metadata.close();
 }
 
 // update the local cache with the status that was persisted in this sequencesUsed.csv
 void MainWindow::SDReadSequencesUsed() {
 
-    // TODO: read sequencesUsed file for this frame
+    // TODO(#36): read sequencesUsed file for this frame
     //       and update sequenceStatus[] hash table
     QFile file((musicRootPath + "/sd/dances/" + frameName + "/sequenceUsed.csv"));
-//    qDebug() << "Reading file: " << file.fileName();
 
     if (file.open(QIODevice::ReadOnly))
     {
         while(!file.atEnd()) {
             QString line = file.readLine().trimmed();
-//            qDebug() << "frameName: " << frameName << ", sequenceUsed line: " << line;
             QStringList fields = line.split(','); // should be exactly 5 fields
             if ((fields[0] != "datetime") && (fields.count() == 5)) {  // MUST have 5 fields, or ignore
                 // if not the header line: datetime,userID,sequenceID,status,reason
@@ -187,21 +171,17 @@ void MainWindow::SDReadSequencesUsed() {
 
                 int sequenceIDi = sequenceID.toInt();
                 if (status == "GOOD") {
-                    sequenceStatus[sequenceIDi] = 1;  // TODO: use named constants
+                    sequenceStatus[sequenceIDi] = 1; // TODO(#36): use named constants
                 } else if (status == "BAD") {
-                    sequenceStatus[sequenceIDi] = 2;  // TODO: use named constants
+                    sequenceStatus[sequenceIDi] = 2; // TODO(#36): use named constants
                 } else if (status == "UNRATED") {
-                    sequenceStatus[sequenceIDi] = 0;  // TODO: use named constants
+                    sequenceStatus[sequenceIDi] = 0; // TODO(#36): use named constants
                 }
-
-//                qDebug() << "decoded: " << sequenceIDi << status << sequenceStatus[sequenceIDi];
             }
         }
         file.close();
-//        qDebug() << "sequenceStatus: " << sequenceStatus;
     } else {
-        // TODO: This is duplicated code that could be factored into a single function.
-        // qDebug() << "SDReadSequencesUsed: File " << file.fileName() << " could not be opened, so creating one.";
+        // TODO(#36): This is duplicated code that could be factored into a single function.
         QFileInfo info(file.fileName());
 
         if (!info.exists()) {
@@ -230,7 +210,6 @@ void MainWindow::SDMakeFrameFilesIfNeeded() { // also sets frameVisible based on
         files << it.next().replace(pathToFrameFile + "/", ""); // just the filename, not the path
     }
     files.sort();
-//    qDebug() << "SDMakeFrameFilesIfNeeded: " << files;
 
     // Find all files that look like: "f1-foo.txt" or "F1-foo.txt"
     static QRegularExpression f1to4Filter("[fF][1-4]-.*\\.txt");
@@ -241,7 +220,6 @@ void MainWindow::SDMakeFrameFilesIfNeeded() { // also sets frameVisible based on
                                   QRegularExpression::CaseInsensitiveOption); // case insensitive, matches f1-foo.txt and F1-foo.txt
         QStringList thisf = fList.filter(regex1);
         if (thisf.count() == 1) {
-//            qDebug() << "GOOD: " << ff << thisf[0];
 
             QString which = "sidebar";
             if (thisf[0].startsWith("F")) {
@@ -251,7 +229,6 @@ void MainWindow::SDMakeFrameFilesIfNeeded() { // also sets frameVisible based on
             QRegularExpressionMatch match = regex1.match(thisf[0]);
             if (match.hasMatch()) {
                 QString name = match.captured(1);
-//                qDebug() << "MATCH: " << name << which;
 
                 frameFiles[ff-1]   = name;  // e.g. frameFiles = "biggie"
                 frameVisible[ff-1] = which; // e.g. frameVisible = "central"
@@ -266,12 +243,11 @@ void MainWindow::SDMakeFrameFilesIfNeeded() { // also sets frameVisible based on
             QString pathToFrameFile;
 
             if (frameVisible[ff-1] == "central") {
-                pathToFrameFile = (musicRootPath + "/sd/dances/" + frameName + "/F%1-%2.txt").arg(QString::number(ff), fileName); // NOTE: FILENAME STRUCTURE IS HERE, TOO (TODO: FACTOR THIS)
+                pathToFrameFile = (musicRootPath + "/sd/dances/" + frameName + "/F%1-%2.txt").arg(QString::number(ff), fileName); // NOTE: FILENAME STRUCTURE IS HERE, TOO (TODO(#36): FACTOR THIS)
             } else {
-                pathToFrameFile = (musicRootPath + "/sd/dances/" + frameName + "/f%1-%2.txt").arg(QString::number(ff), fileName); // NOTE: FILENAME STRUCTURE IS HERE, TOO (TODO: FACTOR THIS)
+                pathToFrameFile = (musicRootPath + "/sd/dances/" + frameName + "/f%1-%2.txt").arg(QString::number(ff), fileName); // NOTE: FILENAME STRUCTURE IS HERE, TOO (TODO(#36): FACTOR THIS)
             }
 
-            // qDebug() << "MISSING A FRAME, SO MAKING ONE: " << ff << pathToFrameFile;  // counts on default existing in frameFiles that was NOT overwritten
 
             // we already know that it doesn't exist yet
             QFile file(pathToFrameFile);
@@ -343,13 +319,12 @@ void MainWindow::SDMakeFrameFilesIfNeeded() { // also sets frameVisible based on
     }
 
     // special handling for "deleted.txt" file
-    QString pathToDeletedDotTxtFile = (musicRootPath + "/sd/dances/" + frameName + "/deleted.txt"); // NOTE: FILENAME STRUCTURE IS HERE, TOO (TODO: FACTOR THIS)
+    QString pathToDeletedDotTxtFile = (musicRootPath + "/sd/dances/" + frameName + "/deleted.txt"); // NOTE: FILENAME STRUCTURE IS HERE, TOO (TODO(#36): FACTOR THIS)
     QFile file(pathToDeletedDotTxtFile);
     QFileInfo deletedDotTxtFileInfo(pathToDeletedDotTxtFile);
 
     if (!deletedDotTxtFileInfo.exists()) {
         // file doesn't exist, so create one
-        // qDebug() << "Making new deleted.txt file: " << file.fileName();
         if (file.open(QFile::WriteOnly | QFile::Append)) {
             // file is created, and CSV header is written
             QTextStream out(&file);
@@ -380,10 +355,6 @@ void MainWindow::SDMakeFrameFilesIfNeeded() { // also sets frameVisible based on
     if (firstCentral == 100) {
         frameVisible[0] = "central";   // after we've scanned all of them, if there are no 'central's, then make the first one (F1) the 'central'
     }
-
-//    qDebug() << "frameFiles: " << frameFiles;
-//    qDebug() << "frameVisible: " << frameVisible;
-
 }
 
 // Dances/frames -------------------------------------
@@ -414,7 +385,6 @@ void MainWindow::sdLoadDance(QString danceName) {
     prefsManager.SetlastDance(danceName);
     QDir danceFolder(musicRootPath + "/sd/dances/" + danceName);
     if (!danceFolder.exists()) {
-        // qDebug() << "danceFolder does not exist, so we're gonna make one: " << danceFolder.dirName();
         danceFolder.mkpath(".");          // make the folder exist, so we can populate it with sample data below
 
         // set it as the last dance used, and rescan so it populates into the Load Dance menu and
@@ -501,7 +471,7 @@ void MainWindow::sdLoadDance(QString danceName) {
         }
     } while (false);
 
-    frameName = danceName;    // TODO: "frameName" is a misnomer now.  This really should be fixed.
+    frameName = danceName; // TODO(#36): "frameName" is a misnomer now.  This really should be fixed.
     microphoneStatusUpdate();  // force update of the Dance: name
 
     frameFiles.clear();
@@ -517,7 +487,6 @@ void MainWindow::sdLoadDance(QString danceName) {
     frameMaxSeq  << 1                  << 1                << 1                   << 1;          // These are updated at init time by scanning.
     frameTotalCalls << 0               << 0                << 0                   << 0;          // These are updated by refreshSDframes(), by scanning.
 
-//    qDebug() << "FrameVisible: " << frameVisible;
 
     // Do these whenever a new dance is loaded...
     SDMakeFrameFilesIfNeeded(); // if there aren't any files in <frameName>, make some
@@ -529,22 +498,21 @@ void MainWindow::sdLoadDance(QString danceName) {
 }
 
 
-void MainWindow::sdActionTriggeredDances(QAction * action) {
-//    qDebug() << "Dance selected:" << action->text();
+void MainWindow::sdActionTriggeredDances(QAction *action)
+{
 
-//    if (frameName == action->text()) {
-//        // if the name did not change (i.e. don't retrigger)
-//        return;
-//    }
+    //    if (frameName == action->text()) {
+    //        // if the name did not change (i.e. don't retrigger)
+    //        return;
+    //    }
 
-//    frameName = action->text();
+    //    frameName = action->text();
 
     sdLoadDance(action->text());
 }
 
 void MainWindow::toggleHighlight() {
     if (!ui->lineEditSDInput->isVisible()) {
-//        qDebug() << "CANNOT TOGGLE, NOT IN EDIT MODE";
         return;  // need to be in Unlock/Edit mode to change highlights
     }
 
@@ -557,7 +525,6 @@ void MainWindow::toggleHighlight() {
     static QRegularExpression userComment("\\(.*\\)");  // user typed comment, e.g. "( foo )"
     callToToggle = callToToggle.replace(who, "").replace(userComment, "").simplified(); // remove the WHO at the front of the call and the optional comment (and collapse whitespace)
 
-//    qDebug() << "TOGGLING: " << callToToggle;
 
     if (highlightedCalls.contains(callToToggle)) {
       // remove it from the list
@@ -573,7 +540,6 @@ void MainWindow::toggleHighlight() {
 
 void MainWindow::clearHighlights() {
     if (!ui->lineEditSDInput->isVisible()) {
-//        qDebug() << "CANNOT CLEAR, NOT IN EDIT MODE";
         return;  // need to be in Unlock/Edit mode to change highlights
     }
 
@@ -625,13 +591,11 @@ void MainWindow::on_actionNew_Dance_triggered()
     {
         newDanceName = dialog->getNewDanceName();
     } else {
-//        qDebug() << "USER CANCELLED.";
         return; // user clicked CANCEL
     }
     delete dialog;
     dialog = nullptr;
 
-    // qDebug() << "NEW DANCE NAME:" << newDanceName;
 
     sdLoadDance(newDanceName);  // passing in a dance name will cause that dance to be created, if it doesn't already exist
 

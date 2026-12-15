@@ -84,7 +84,6 @@ void SongSettings::saveSettings(const QString &filenameWithPath,
     QString filenameWithPathNormalized = songKeyFor(filenameWithPath);
     int id = getSongIDFromFilename(settings.getFilename(), filenameWithPathNormalized);
 
-//    qDebug() << "saveSettings: id = " << id;
 
     QStringList fields;
     if (settings.isSetFilename()) { fields.append("songname" ); }
@@ -109,7 +108,6 @@ void SongSettings::saveSettings(const QString &filenameWithPath,
     // Adding a new per-song setting?  This is location 3 out of 6 to change.
     if (settings.isSetVSTsettings()) { fields.append("vstSettings"); }
 
-//    qDebug() << "saveSettings: " << fields;
 
     QSqlQuery q(m_db);
     if (id == -1)
@@ -219,37 +217,27 @@ bool SongSettings::loadSettings(const QString &filenameWithPath,
     QString baseSql = "SELECT filename, pitch, tempo, introPos, outroPos, volume, last_cuesheet,tempoIsPercent,songLength,introOutroIsTimeBased, treble, bass, midrange, mix, loop, tags, VSTsettings FROM songs WHERE ";
     QString filenameWithPathNormalized = songKeyFor(filenameWithPath);
 
-//    qDebug() << "********* DEBUG get/setSongMarkers **********";
 
-//    QMap<float,int> markers;
-//    qDebug() << "0. No Markers for: " << filenameWithPathNormalized << " are " << markers;
+    //    QMap<float,int> markers;
 
-//    getSongMarkers(filenameWithPathNormalized, markers);
-//    qDebug() << "1. Markers found for: " << filenameWithPathNormalized << " are " << markers;
+    //    getSongMarkers(filenameWithPathNormalized, markers);
 
-//    markers.insert(0.6, 1);
-//    markers.insert(0.26, 1); // note out of order
-//    markers.insert(0.16, 1); // note out of order
-//    qDebug() << "2. Markers after insertion for: " << filenameWithPathNormalized << " are " << markers;
+    //    markers.insert(0.6, 1);
+    //    markers.insert(0.26, 1); // note out of order
+    //    markers.insert(0.16, 1); // note out of order
 
-//    setSongMarkers(filenameWithPathNormalized, markers);
-//    qDebug() << "3. Markers after set for: " << filenameWithPathNormalized << " are " << markers;
+    //    setSongMarkers(filenameWithPathNormalized, markers);
 
-//    getSongMarkers(filenameWithPathNormalized, markers);
-//    qDebug() << "4. Updated Markers after get for: " << filenameWithPathNormalized << " are " << markers;
+    //    getSongMarkers(filenameWithPathNormalized, markers);
 
-//    addMarker(0.4, markers);
-//    addMarker(0.2, markers);
-//    addMarker(0.3, markers);
-//    qDebug() << "5. Markers after addMarkers: " << markers;
+    //    addMarker(0.4, markers);
+    //    addMarker(0.2, markers);
+    //    addMarker(0.3, markers);
 
-//    deleteNearbyMarker(0.4, markers);
-//    qDebug() << "6. Markers after deleteNearbyMarker: " << markers;
+    //    deleteNearbyMarker(0.4, markers);
 
-//    deleteNearbyMarker(0.2005, markers);
-//    qDebug() << "7. Markers after deleteNearbyMarker: " << markers;
+    //    deleteNearbyMarker(0.2005, markers);
 
-//    qDebug() << "********* END DEBUG get/setSongMarkers **********";
 
     bool foundResults = false;
     {
@@ -374,7 +362,7 @@ void SongSettings::saveSongDurations(const QHash<QString, SongDuration> &duratio
 }
 
 // MARKERS ---------------
-// TODO: typedef the QMap to "markerSet"
+// TODO(#38): typedef the QMap to "markerSet"
 void SongSettings::getSongMarkers(const QString &filename, QMap<float,int> &markers)
 {
     markers.clear(); // clear out whatever was in the QMap before
@@ -388,7 +376,6 @@ void SongSettings::getSongMarkers(const QString &filename, QMap<float,int> &mark
     while (q.next())
     {
         float markerPos = q.value(0).toFloat();
-//        qDebug() << "MARKER for: " << filename << " = " << markerPos;
 
         if (markerPos >= 0.0 && markerPos <= 1.0) {  // a little bit of error checking, to prevent weird corruption
             // only allow getting of valid markerPositions

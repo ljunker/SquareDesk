@@ -174,7 +174,6 @@ void MainWindow::initializeCuesheetTab() {
     QDir currentDir(templatesDir);
     // const QString prefix = templatesDir + "/";
     for (const auto &match : currentDir.entryList(QStringList(templatePattern), QDir::Files | QDir::NoSymLinks)) {
-        // qDebug() << "FOUND ONE: " << match;
         QString s = match;
         s.replace(".html", "");
         QAction *a = templateMenu->addAction(s, this, [this] { newFromTemplate(); });
@@ -221,15 +220,13 @@ void MainWindow::rescanForSDDances() {
 
     std::sort(dances.begin(), dances.end(), collator); // sort by natural alphanumeric order
 
-    // qDebug() << "rescanForSDDances: " << dances;
 
     QMenu *dancesSubmenu = new QMenu("Load Dance"); // This is the NEW one
     QString lastDance = prefsManager.GetlastDance();
     QAction *matchAction = NULL;	// which item to be made selected
     int whichItem = 0;
     frameName = "";
-    for (const auto& shortName : dances) {
-        //        qDebug() << "shortName: " << shortName;
+    for (const auto &shortName : dances) {
         QAction *actionOne = dancesSubmenu->addAction(shortName);
         actionOne->setActionGroup(sdActionGroupDances);
         actionOne->setCheckable(true);
@@ -247,12 +244,9 @@ void MainWindow::rescanForSDDances() {
 
     if (frameName == "") {
         // if ZERO dances found, make one
-        sdLoadDance("SampleDance"); // TODO: is there a better name for this?
+        sdLoadDance("SampleDance"); // TODO(#36): is there a better name for this?
         // NOTE: if there was SOME frame (dance) found, then don't load it until later, when we make the menu
     }
-
-    // ui->menuSequence->insertMenu(ui->actionDance, dancesSubmenu);
-    // ui->actionDance->setVisible(false);  // TODO: This is a kludge, because it's just a placeholder, so I could stick the Dances item at the top
 
     ui->actionDance->setMenu(dancesSubmenu);
     if (oldMenu) {
@@ -325,23 +319,17 @@ void MainWindow::initializeSDMenuActionGroups()
     // ITERATE THRU MENU SETTING UP EXCLUSIVITY -------
     QString submenuName;
     for (const auto &action : ui->menuSequence->actions()) {
-        if (action->isSeparator()) {  // top level separator
-            //            qDebug() << "separator";
-        } else if (action->menu()) {  // top level menu
-            //            qDebug() << "item with submenu: " << action->text();
+        if (action->isSeparator()) { // top level separator
+        } else if (action->menu()) { // top level menu
             submenuName = action->text();  // remember which submenu we're in
             // iterating just one level down
             for (const auto &action2 : action->menu()->actions()) {
-                if (action2->isSeparator()) {  // one level down separator
-                    //                    qDebug() << "     separator";
-                } else if (action2->menu()) {  // one level down sub-menu
-                    //                    qDebug() << "     item with second-level submenu: " << action2->text();
+                if (action2->isSeparator()) { // one level down separator
+                } else if (action2->menu()) { // one level down sub-menu
                 } else {
-                    //                    qDebug() << "     item: " << action2->text() << "in submenu: " << submenuName;  // one level down item
                     if (submenuName == "Colors") {
                         sdActionGroupColors->addAction(action2);
                     } else if (submenuName == "Labels") {
-                        //                        qDebug() << "init labels into actionGroupNumbers " << action2;
                         sdActionGroupNumbers->addAction(action2);  // set up the mutual exclusivity
                         ui->actionNormal_3->setChecked(true); // KLUDGE: because sdViewActionTriggered happens before the actionGroupNumbers is set up, this does the init to "NUMBERS"
                     } else if (submenuName == "Genders") {
@@ -352,13 +340,10 @@ void MainWindow::initializeSDMenuActionGroups()
         } else {
             if (ag1.contains(action->text()) ) {
                 sdActionGroup1->addAction(action); // ag1 items are all mutually exclusive, and are all at top level
-                // qDebug() << "ag1 item: " << action->text(); // top level item
             } else if (ag2.contains(action->text())) {
                 sdViewActionGroup->addAction(action); // ag2 items are all mutually exclusive, and are all at top level
-                //                qDebug() << "ag2 item: " << action->text(); // top level item
                 //                if (action->text() == "Sequence Designer") {
                 if (action->text() == "Dance Arranger") {
-                    //                    qDebug() << "sdViewActionTriggered";
                     sdViewActionTriggered(action); // make sure this gets run at startup time
                 }
             }
@@ -443,7 +428,6 @@ void MainWindow::restoreSDDancerSchemes()
 void MainWindow::restoreSDLevel()
 {
     QString sdLevel = prefsManager.GetSDLevel();
-    //    qDebug() << "RESTORING SD LEVEL TO: " << sdLevel;
     if (sdLevel == "Mainstream") {
         ui->actionSDDanceProgramMainstream->setChecked(true);
     } else if (sdLevel == "Plus") {
@@ -479,10 +463,7 @@ void MainWindow::initializeSDMoveSequenceMenu()
 {
     QMenu *saveSDMenu = new QMenu(this);
 
-    // TODO: passing parameters in the SLOT portion?  THIS IS THE IDIOMATIC WAY TO DO IT **********
-    //   from: https://stackoverflow.com/questions/5153157/passing-an-argument-to-a-slot
-
-    // TODO: These strings must be dynamically created, based on current selections for F1-F7 frame files
+    // TODO(#36): These strings must be dynamically created, based on current selections for F1-F7 frame files
     QMenu* submenuMove = saveSDMenu->addMenu("Move Sequence to");
     submenuMove->addAction(QString("F1 ") + frameFiles[0] + " ", QKeyCombination(Qt::ShiftModifier, Qt::Key_F1), this, [this]{ SDMoveCurrentSequenceToFrame(0); });
     submenuMove->addAction(QString("F2 ") + frameFiles[1] + " ", QKeyCombination(Qt::ShiftModifier, Qt::Key_F2), this, [this]{ SDMoveCurrentSequenceToFrame(1); });
@@ -574,11 +555,9 @@ void MainWindow::initializeSDTab() {
     //    QString pathToFrameFolder(musicRootPath + "/sd/frames/" + frameName);
     //    if (!QDir(pathToFrameFolder).exists()) {
     //        // if the frameName folder does not exist, make it.
-    //        qDebug() << "frameName: " << frameName << "does not exist, so making it.";
     //        QDir().mkpath(pathToFrameFolder); // now the other file creators below should work
     //    }
 
-    //    // TODO: Do these whenever a new frame is loaded...
     //    SDMakeFrameFilesIfNeeded(); // if there aren't any files in <frameName>, make some
     //    SDGetCurrentSeqs();   // get the frameCurSeq's for each of the frameFiles (this must be
     //    SDScanFramesForMax(); // update the framMaxSeq's with real numbers (MUST BE DONE AFTER GETCURRENTSEQS)
@@ -595,7 +574,7 @@ void MainWindow::initializeSDTab() {
     rescanForSDDances(); // calls ultimately to sdLoadDance, which checks to see if something is being edited
     // ------------------
 
-    // TODO: if any frameVisible = {central, sidebar} file is not found, disable all the edit buttons for now
+    // TODO(#36): if any frameVisible = {central, sidebar} file is not found, disable all the edit buttons for now
     if (SDtestmode) {
         ui->pushButtonSDSave->setVisible(false);
         ui->actionSave_Sequence->setEnabled(false);

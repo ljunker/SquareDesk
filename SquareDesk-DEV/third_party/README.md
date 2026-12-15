@@ -7,14 +7,35 @@ has to remember which files are vendored (see issue #1748).
 The same rule applies to `SquareDesk-DEV/test123/third_party/`, which holds the
 vendored files that have to sit next to the app sources.
 
-| Directory | What it is | Upstream |
-|---|---|---|
-| `sdlib/` | Sd, the square dance choreography engine | Bill Ackerman -- https://challengedance.org/sd/ |
-| `taglib/` | ID3 / audio metadata library | https://taglib.org |
-| `kfr/` | DSP library, used for our filters | https://github.com/kfrlib/kfr |
-| `qpdfjs/` | PDF.js viewer wrapper | https://github.com/yshurik/qpdfjs |
-| `libJUCEstatic/` | JUCE static library project (Linux build) | https://juce.com |
-| `Taminations/` | Dance animation web app, vendored as `web.zip` | https://github.com/bradchristie/taminations-flutter |
+| Directory | What it is | Version | Upstream |
+|---|---|---|---|
+| `sdlib/` | Sd, the square dance choreography engine | see `update_sd.sh` | Bill Ackerman -- https://challengedance.org/sd/ |
+| `taglib/` | ID3 / audio metadata library | 2.0.2 | https://github.com/taglib/taglib |
+| `kfr/` | DSP library, used for our filters | 6.2.0 | https://github.com/kfrlib/kfr |
+| `qpdfjs/` | PDF.js viewer wrapper | | https://github.com/yshurik/qpdfjs |
+| `libJUCEstatic/` | Projucer project for a static JUCE library (Linux build); JUCE itself is not vendored, see `../juce-install` | | https://juce.com |
+| `Taminations/` | Dance animation web app, vendored as `web.zip` | see `update_taminations.sh` | https://github.com/bradchristie/taminations-flutter |
+
+The version is the one the vendored tree says it is (`kfr/include/kfr/kfr.h`,
+`taglib/taglib/toolkit/taglib.h`). Update the table when you update a library.
+
+## Trimmed copies
+
+The copies hold what the build needs, not the whole upstream repository (issue #13).
+Removed, because nothing here builds or ships them:
+
+- `kfr/`: `tests/` (over 300 sample data files), `docs/`, `img/`, `examples/`,
+  `tools/`, `dspplot/`, `ci/` and the upstream maintenance scripts. KFR's
+  `CMakeLists.txt` only reads the first five with `ENABLE_TESTS=ON`, which we never set.
+- `taglib/`: `tests/` and `examples/`, read only with `BUILD_TESTING` / `BUILD_EXAMPLES`.
+
+When you update one of them, remove the same directories from the new tree.
+
+Git submodules were considered and not used: the macOS instructions build from the
+"Download ZIP" archive, which does not contain submodules.
+
+Our own build files inside these trees are not upstream's and survive an update only if
+you keep them: `kfr/create-kfr-lib`, `taglib/taglib/taglib.pro`, `sdlib/sdlib.pro`.
 
 ## Updating one of these
 

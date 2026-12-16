@@ -200,11 +200,12 @@ void MainWindow::auditionStart(const QString &auditionSongFilePath,
     //   runs once the AuditionPlayer has decoded enough of the song to detect it.
     double id3BPM = getID3BPM(auditionSongFilePath);  // 0.0 if none
     QString categoryName = filepath2SongCategoryName(auditionSongFilePath);
+    QStringList typesWithoutBPM = typesWithoutBPMFromPref(prefsManager.GettypesWithoutBPMDetection());
     bool tryToSetInitialBPM = prefsManager.GettryToSetInitialBPM();
     int initialBPM = prefsManager.GetinitialBPM();
 
     auto tempoForDetectedBPM = [=](int detectedBPM) {
-        SongTempoRange range = tempoRangeForSong(detectedBPM, id3BPM, categoryName);
+        SongTempoRange range = tempoRangeForSong(detectedBPM, id3BPM, categoryName, typesWithoutBPM);
         int tempo = range.defaultValue;
         if (haveSettings) {
             tempo = savedTempoForSlider(settings, range.tempoIsBPM, range.minimum, range.maximum, tempo);

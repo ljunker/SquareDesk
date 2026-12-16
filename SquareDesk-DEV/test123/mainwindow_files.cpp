@@ -89,8 +89,8 @@ void MainWindow::musicRootModified(QString s)
 
     if (s == "MANUAL_RESCAN" || !filewatcherShouldIgnoreOneFileSave) { // yes, we need this here, too...because root watcher watches playlists (don't ask me!)
         // NOTE: a MANUAL_RESCAN must never be suppressed by a stale filewatcherShouldIgnoreOneFileSave flag (#1648)
-        // reload the musicTable.  Note that it will switch to default sort order.
-        //   TODO(#40): At some point, this probably should save the sort order, and then restore it.
+        // reload the musicTable.  The sort order the user chose is kept: loadMusicList() restores
+        //   it from the currentSortOrder preference (sizeAndSortSongTableAfterReload()).
 
         // // STATUS MESSAGE: START
         // ui->statusBar->showMessage("Scanning Music Directory....");
@@ -410,14 +410,28 @@ void MainWindow::on_actionMake_Flash_Drive_Wizard_triggered()
         }
 
 
-        // FINAL DIALOG: copy is done, remember to Eject!
-        //    TODO(#40): provide a button to eject it!
+        // FINAL DIALOG: copy is done, offer to eject the drive
         QMessageBox msgBox;
         msgBox.setText(QString("The SquareDesk application and your Music Directory have been copied to '%1'.").arg(destVol));
-        msgBox.setInformativeText("NOTE: Be sure to use Finder to eject the flash drive before unplugging it.");
-        msgBox.setStandardButtons(QMessageBox::Ok);
-        msgBox.setDefaultButton(QMessageBox::Ok);
+        msgBox.setInformativeText("Eject the flash drive before unplugging it.");
+        QPushButton *ejectButton = msgBox.addButton("Eject", QMessageBox::AcceptRole);
+        msgBox.addButton("Not Now", QMessageBox::RejectRole);
+        msgBox.setDefaultButton(ejectButton);
         msgBox.exec();
+
+        if (msgBox.clickedButton() == ejectButton) {
+            QProcess eject;
+            eject.start("diskutil", {"eject", QString("/Volumes/%1").arg(destVol)});
+            bool ok = eject.waitForFinished(30000) && eject.exitStatus() == QProcess::NormalExit && eject.exitCode() == 0;
+            if (ok) {
+                QMessageBox::information(this, "Eject", QString("'%1' was ejected; it is safe to unplug it now.").arg(destVol));
+            } else {
+                QString why = QString::fromLocal8Bit(eject.readAllStandardError()).trimmed();
+                QMessageBox::warning(this, "Eject",
+                                     QString("'%1' could not be ejected%2.\n\nUse Finder to eject it before unplugging it.")
+                                         .arg(destVol, why.isEmpty() ? QString() : ": " + why));
+            }
+        }
 
     } // if accepted
 #endif

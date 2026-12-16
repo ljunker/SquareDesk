@@ -413,9 +413,8 @@ void MainWindow::setTitleField(QTableWidget *whichTable, int whichRow, QString r
         songSettings.addTags(settings.getTags());
 
     // format the title string -----
-    QString appleSymbol = QChar(APPLE_SYMBOL_UNICODE);
-    if (isAppleMusicFile && !isSongTable && !shortTitle.startsWith(appleSymbol)) {  // an Apple Music slot already added it
-        shortTitle = appleSymbol + " " + shortTitle; // add Apple space as prefix to actual short title
+    if (isAppleMusicFile && !isSongTable && !shortTitle.startsWith(QChar(APPLE_SYMBOL_UNICODE))) {  // an Apple Music slot already added it
+        shortTitle = appleSymbolPrefix() + shortTitle; // add Apple space as prefix to actual short title
     }
 
     QString titlePlusTags(FormatTitlePlusTags(shortTitle, settings.isSetTags(), settings.getTags(), textCol.name()));
@@ -533,6 +532,38 @@ QColor MainWindow::paletteTitleColor(const QString &relativePath, const QString 
     return textCol;
 }
 
+// Why the file of a playlist entry could be missing, most likely first (issue #40).
+static QStringList missingFileReasons(const QString &absPath, const QString &musicRoot)
+{
+    QStringList reasons;
+    QFileInfo fi(absPath);
+    QDir folder = fi.absoluteDir();
+
+    // A file on a volume that is not mounted (a flash drive, a network share).
+    static const QRegularExpression volumeRe("^(/Volumes/[^/]+|/media/[^/]+/[^/]+|/mnt/[^/]+)");
+    QRegularExpressionMatch volume = volumeRe.match(absPath);
+    if (volume.hasMatch() && !QFileInfo::exists(volume.captured(1))) {
+        reasons << QString("It is on '%1', which is not connected right now.").arg(volume.captured(1));
+    }
+
+    if (!folder.exists()) {
+        reasons << QString("Its folder '%1' does not exist any more: it was renamed, moved or deleted.").arg(folder.path());
+    } else {
+        // Same name, other extension: converted (e.g. .wav to .mp3), or the extension was changed.
+        QStringList sameBase = folder.entryList({fi.completeBaseName() + ".*"}, QDir::Files);
+        if (!sameBase.isEmpty()) {
+            reasons << QString("The folder has '%1' instead: the file was converted, or its extension changed.").arg(sameBase.join("', '"));
+        } else {
+            reasons << "The file was renamed, moved to another folder, or deleted.";
+        }
+    }
+
+    if (!musicRoot.isEmpty() && !absPath.startsWith(musicRoot + "/")) {
+        reasons << QString("It is not inside the current Music Directory '%1'; the playlist may have been made with another one.").arg(musicRoot);
+    }
+    return reasons;
+}
+
 // setTitleField(): show a palette slot title whose file does not exist in red, struck out
 void MainWindow::markMissingPaletteFile(PaletteSongTitleLabel *title, const QString &absPath, const QString &PlaylistFileName)
 {
@@ -549,8 +580,7 @@ void MainWindow::markMissingPaletteFile(PaletteSongTitleLabel *title, const QStr
 
     title->setText(badText);
 
-    // title->setBackground(QBrush(Qt::red));  // does not exist, tell the user!  // FIX FIX FIX NEED TO ADD THIS TO OUR WIDGET *******
-    // TODO(#40): provide context menu to get dialog with reasons why
+    // The context menu of the title offers "Why is this file missing?" (missingFileReasons()).
     QString shortPlaylistName = PlaylistFileName.split('/').last().replace(CSV_FILE_EXTENSION,"");
     title->setToolTip(QString("File '%1'\nin playlist '%2' does not exist.\n\nFIX: RIGHT CLICK in the playlist header, and select 'Edit %2 in text editor' to edit manually.\nWhen done editing, save it, and then reload the playlist.").arg(absPath, shortPlaylistName));
 }
@@ -622,6 +652,17 @@ void MainWindow::addPaletteTitleSingleSongActions(QMenu *plMenu, QTableWidget *w
     if (!fi.exists()) {
         menuString = "Reveal Enclosing Folder In Finder";
         thingToOpen = enclosingFolderName;
+
+        plMenu->addAction(QString("Why Is This File Missing?"), [this, fullPath]() {
+            QMessageBox msgBox(this);
+            msgBox.setIcon(QMessageBox::Warning);
+            msgBox.setText(QString("The file '%1' does not exist.").arg(QFileInfo(fullPath).fileName()));
+            msgBox.setInformativeText("Possible reasons:\n\n- " + missingFileReasons(fullPath, musicRootPath).join("\n\n- ")
+                                      + "\n\nTo fix it, right click in the playlist header and select 'Edit ... in text editor', "
+                                        "or drag the song from the song list into the playlist again.");
+            msgBox.setDetailedText(fullPath);
+            msgBox.exec();
+        });
     }
 
     plMenu->addAction(QString(menuString),

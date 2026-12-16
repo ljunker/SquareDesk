@@ -618,3 +618,17 @@ void MainWindow::initializeReferenceTab() {
 
     initReftab();
 }
+
+// Rebuilds the Reference tab from <musicRootPath>/reference, e.g. after the music directory
+//   changed (issue #41).  Only the views inside the Reference tab are deleted; the Taminations
+//   view is in webViews too, and stays.
+void MainWindow::reloadReferenceTab() {
+    if (documentsTab != nullptr) {
+        QTabWidget *oldTab = documentsTab;
+        webViews.removeIf([oldTab](SDWebView *view) { return oldTab->isAncestorOf(view); });
+        ui->refGridLayout->removeWidget(oldTab);
+        delete oldTab;  // and the views in it, now, not at shutdown (see closeEvent)
+        documentsTab = nullptr;
+    }
+    initReftab();
+}

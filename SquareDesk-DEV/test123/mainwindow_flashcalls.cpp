@@ -259,7 +259,7 @@ void MainWindow::readFlashCallsList() {
 #endif
 
 
-    flashCalls.clear();  // remove all calls, let's read them in again
+    QStringList calls;  // read them all in again
 
     lastFlashcardsUserFile = prefsManager.Getlastflashcalluserfile();
     lastFlashcardsUserDirectory = prefsManager.Getlastflashcalluserdirectory();
@@ -278,7 +278,7 @@ void MainWindow::readFlashCallsList() {
             while (!file.atEnd()) {
                 QString line = file.readLine().simplified();
                 if (!line.startsWith("#")) {
-                    flashCalls.append(line);
+                    calls.append(line);
                 }
             }
             file.close();
@@ -292,6 +292,7 @@ void MainWindow::readFlashCallsList() {
     if (!file.open(QIODevice::ReadOnly | QIODevice::Text)) {
         qDebug() << "Could not open 'allcalls.csv' file. Flash calls will not work.";
         qDebug() << "looked here:" << allcallsPath;
+        flashCalls.setCalls(calls);
         return;
     }
 
@@ -310,16 +311,10 @@ void MainWindow::readFlashCallsList() {
                 (level == "c2" && ui->actionFlashCallC2->isChecked()) ||
                 (level == "c3a" && ui->actionFlashCallC3a->isChecked()) ||
                 (level == "c3b" && ui->actionFlashCallC3b->isChecked()) ) {
-            flashCalls.append(call);
+            calls.append(call);
         }
     }
-//    qsrand(static_cast<uint>(QTime::currentTime().msec()));  // different random sequence of calls each time, please.
-    if (flashCalls.length() == 0) {
-        randCallIndex = 0;
-    } else {
-//        randCallIndex = qrand() % flashCalls.length();   // start out with a number other than zero, please.
-        randCallIndex = QRandomGenerator::global()->bounded(flashCalls.length());   // start out with a number other than zero, please.
-    }
+    flashCalls.setCalls(calls);  // shuffled, see FlashCallPicker
 }
 
 // ===========================================

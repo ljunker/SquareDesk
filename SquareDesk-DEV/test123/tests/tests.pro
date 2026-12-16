@@ -17,4 +17,7 @@ SUBDIRS = \
     tst_labelparser \
     tst_danceprograms \
     tst_playlistcsv \
-    tst_sdoutputparser
+    tst_sdoutputparser \
+    tst_flashcallpicker \
+    tst_songmarkers \
+    tst_typetracker

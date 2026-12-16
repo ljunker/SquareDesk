@@ -106,7 +106,18 @@ void AudioDecoder::newSystemAudioOutputDevice() {
     myPlayer.setBytesPerFrameAndSampleRate(8,SAMPLE_RATE);
 
 
-    QString defaultADName = QMediaDevices::defaultAudioOutput().description();
+    // The device chosen in Preferences, if it is connected; otherwise the system default (issue #38).
+    QAudioDevice outputDevice = QMediaDevices::defaultAudioOutput();
+    if (!m_preferredOutputDevice.isEmpty()) {
+        const QList<QAudioDevice> outputs = QMediaDevices::audioOutputs();
+        for (const QAudioDevice &d : outputs) {
+            if (d.description() == m_preferredOutputDevice) {
+                outputDevice = d;
+                break;
+            }
+        }
+    }
+    QString defaultADName = outputDevice.description();
 
     // Also when there is no sink yet: on a machine with no audio output at all (a server, CI), the
     //   default device's name is "", the same as m_currentAudioOutputDeviceName starts out, and
@@ -135,10 +146,10 @@ void AudioDecoder::newSystemAudioOutputDevice() {
             //   calls still queued to them.  We don't want the old device's buffered audio anyway.
             m_audioSink->reset();
             QAudioSink *oldOne = m_audioSink;
-            m_audioSink = new QAudioSink(desiredAudioFormat);  // uses the current default audio device, ATOMIC
+            m_audioSink = new QAudioSink(outputDevice, desiredAudioFormat);  // ATOMIC
             delete oldOne;
         } else {
-            m_audioSink = new QAudioSink(desiredAudioFormat);  // uses the current default audio device, ATOMIC
+            m_audioSink = new QAudioSink(outputDevice, desiredAudioFormat);  // ATOMIC
         }
         m_currentAudioOutputDeviceName = defaultADName;    // assuming that succeeded, this is the one we are sending audio to
     }

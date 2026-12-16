@@ -27,6 +27,7 @@
 #define SONGTEMPO_H
 
 #include <QString>
+#include <QStringList>
 
 class SongSetting;
 
@@ -46,7 +47,13 @@ struct SongTempoRange {
 };
 
 // detectedBPM is MiniBPM's answer (already rounded), id3BPM is the ID3 TBPM tag (0.0 if none).
-SongTempoRange tempoRangeForSong(int detectedBPM, double id3BPM, const QString &categoryName);
+// Songs whose category is in typesWithoutBPM (case ignored) always use percent: the default is
+//   "extras", whose songs are all over the place (round dance cues have no BPM at all).
+SongTempoRange tempoRangeForSong(int detectedBPM, double id3BPM, const QString &categoryName,
+                                 const QStringList &typesWithoutBPM = {QStringLiteral("extras")});
+
+// Splits the "types without BPM detection" preference ("extras, rounds") into its types.
+QStringList typesWithoutBPMFromPref(const QString &pref);
 
 // The slider value a song's saved settings ask for, or currentValue if they don't give one that
 //   is valid in these units (issue #1757).  NOT clamped: QSlider::setValue() does that.

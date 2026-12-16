@@ -682,7 +682,9 @@ bool MainWindow::fillSongTableRow(int i, const QString &s, SongTableLoadContext 
     //   for Apple Music tracks when no Type field has been chosen (issue #1740, item 6).
     QString appleMusicType;
 
-    applyPlaylistEntryTypeAndTitle(origPath, ctx.showingAppleMusic, type, title, shortTitle, appleMusicType);
+    QString pitchOverride, tempoOverride; // a SquareDesk playlist's own pitch/tempo for this entry
+    applyPlaylistEntryTypeAndTitle(origPath, ctx.showingAppleMusic, type, title, shortTitle, appleMusicType,
+                                   pitchOverride, tempoOverride);
 
     QColor textCol = songTableTextColor(typeFromPath, appleMusicType);
     QBrush textBrush(textCol); // make a brush for most of the widgets
@@ -776,6 +778,12 @@ bool MainWindow::fillSongTableRow(int i, const QString &s, SongTableLoadContext 
     // ((SongTitleLabel *)(ui->songTable->cellWidget(i, kTitleCol)))->setSongUsed(true || recentString != ""); // rewrite the song's title to be strikethrough and/or green background
 
     setSongTablePitchTempoCells(i, settings, textBrush);
+    if (!pitchOverride.isEmpty() && !tempoOverride.isEmpty()) {
+        // a playlist row shows (and loads with) the pitch and tempo the playlist has for it
+        ui->songTable->item(i, kPitchCol)->setText(pitchOverride);
+        ui->songTable->item(i, kTempoCol)->setText(tempoOverride);
+        ui->songTable->item(i, kPitchCol)->setData(kPlaylistOverrideRole, true);
+    }
 
     // PATH FIELD (VARIANT SAVED IN INVISIBLE LOCATION) -----
     // keep the path around, for loading in when we double click on it
@@ -791,10 +799,11 @@ bool MainWindow::fillSongTableRow(int i, const QString &s, SongTableLoadContext 
 //   Title that the filename gave.  type comes in as the part of the entry before "#!#".
 void MainWindow::applyPlaylistEntryTypeAndTitle(const QString &origPath, bool showingAppleMusic,
                                                 QString &type, QString &title, QString &shortTitle,
-                                                QString &appleMusicType)
+                                                QString &appleMusicType, QString &pitchOverride,
+                                                QString &tempoOverride)
 {
-    QString pitchOverride = "";
-    QString tempoOverride = "";
+    pitchOverride = "";  // "" = no override: the song's own pitch/tempo from the DB
+    tempoOverride = "";
 
     if (type.contains("$!$")) {
         // This is Apple Music, so we're going to override everything that breakFilenameIntoParts did (or tried to do)
@@ -820,8 +829,8 @@ void MainWindow::applyPlaylistEntryTypeAndTitle(const QString &origPath, bool sh
         QStringList sl11 = type.split("%!%");
         QString pitchTempo = sl11[1];
         QStringList sl12 = pitchTempo.split(",");
-        QString pitchOverride = sl12[0]; // TODO(#38): implement this!
-        QString tempoOverride = sl12[1]; // not "" if there is an override because playlist
+        pitchOverride = sl12.value(0); // the playlist's own pitch and tempo for this entry
+        tempoOverride = sl12.value(1);
         // label = "Playlist";
         // title = lineNumber + " - " + title; // use the default SquareDesk name (from the FullPathname), but prepend the line number and a dash
         shortTitle = title;

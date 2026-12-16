@@ -57,6 +57,8 @@ public:
 
 private:
     void updateMeter();
+    void setMono(bool isMono);
+    bool mono = false;
 
     void paintEvent(QPaintEvent *pe);
     void resizeEvent(QResizeEvent *re);

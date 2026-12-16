@@ -2345,6 +2345,158 @@ Turning this on builds a search index once, which can take a little while on a l
          </item>
         </layout>
        </widget>
+       <widget class="QWidget" name="tab_advanced">
+        <attribute name="title">
+         <string>Advanced</string>
+        </attribute>
+        <layout class="QVBoxLayout" name="verticalLayout_advanced">
+         <item>
+          <widget class="QScrollArea" name="scrollAreaAdvanced">
+           <property name="widgetResizable">
+            <bool>true</bool>
+           </property>
+           <widget class="QWidget" name="scrollAreaAdvancedContents">
+            <layout class="QFormLayout" name="formLayoutAdvanced">
+             <item row="0" column="0" colspan="2">
+              <widget class="QLabel" name="labelAdvancedClock">
+               <property name="text">
+                <string>&lt;b&gt;Clock and timers&lt;/b&gt;</string>
+               </property>
+              </widget>
+             </item>
+<!--ROW-->
+             <item row="1" column="0">
+              <widget class="QLabel" name="label_spinBoxPatterPause">
+               <property name="text">
+                <string>A pause in a patter shorter than this is still patter:</string>
+               </property>
+              </widget>
+             </item>
+             <item row="1" column="1">
+              <widget class="QSpinBox" name="spinBoxPatterPause">
+               <property name="suffix">
+                <string> sec</string>
+               </property>
+               <property name="minimum">
+                <number>5</number>
+               </property>
+               <property name="maximum">
+                <number>600</number>
+               </property>
+              </widget>
+             </item>
+<!--ROW-->
+             <item row="2" column="0" colspan="2">
+              <widget class="QCheckBox" name="checkBoxLongTipSecondReminder">
+               <property name="text">
+                <string>Remind again when the patter is 15 seconds over (soundfx/long_tip_serious.mp3, or the long tip sound twice)</string>
+               </property>
+              </widget>
+             </item>
+<!--ROW-->
+             <item row="3" column="0" colspan="2">
+              <widget class="QCheckBox" name="checkBoxBreakOverStartsNextSong">
+               <property name="text">
+                <string>When the break timer runs out, start the song that is loaded</string>
+               </property>
+              </widget>
+             </item>
+<!--ROW-->
+             <item row="4" column="0" colspan="2">
+              <widget class="QCheckBox" name="checkBoxShowClubEventOnClock">
+               <property name="text">
+                <string>Show the club event that is going on as a ring on the clock</string>
+               </property>
+              </widget>
+             </item>
+<!--ROW-->
+             <item row="5" column="0" colspan="2">
+              <widget class="QLabel" name="labelAdvancedAudio">
+               <property name="text">
+                <string>&lt;b&gt;Audio and waveform&lt;/b&gt;</string>
+               </property>
+              </widget>
+             </item>
+<!--ROW-->
+             <item row="6" column="0" colspan="2">
+              <widget class="QCheckBox" name="checkBoxWaveformStereo">
+               <property name="text">
+                <string>Waveform: left channel up, right channel down (instead of both channels, mirrored)</string>
+               </property>
+              </widget>
+             </item>
+<!--ROW-->
+             <item row="7" column="0" colspan="2">
+              <widget class="QCheckBox" name="checkBoxSectionDetectionLowPass">
+               <property name="toolTip">
+                <string>Section detection in bulk analysis listens to the bass and drums only; can help with songs whose melody confuses it.</string>
+               </property>
+               <property name="text">
+                <string>Low-pass filter (1500 Hz) before section detection</string>
+               </property>
+              </widget>
+             </item>
+<!--ROW-->
+             <item row="8" column="0">
+              <widget class="QLabel" name="label_lineEditTypesWithoutBPM">
+               <property name="text">
+                <string>Types without BPM detection:</string>
+               </property>
+              </widget>
+             </item>
+             <item row="8" column="1">
+              <widget class="QLineEdit" name="lineEditTypesWithoutBPM">
+               <property name="toolTip">
+                <string>Comma-separated song types (folder names) whose Tempo slider is always in percent, e.g. extras, rounds</string>
+               </property>
+              </widget>
+             </item>
+<!--ROW-->
+             <item row="9" column="0">
+              <widget class="QLabel" name="label_comboBoxAudioOutputDevice">
+               <property name="text">
+                <string>Audio output device:</string>
+               </property>
+              </widget>
+             </item>
+             <item row="9" column="1">
+              <widget class="QComboBox" name="comboBoxAudioOutputDevice">
+               <item>
+                <property name="text">
+                 <string>System Default</string>
+                </property>
+               </item>
+              </widget>
+             </item>
+<!--ROW-->
+             <item row="10" column="0">
+              <widget class="QLabel" name="label_spinBoxBeatsPerMeasure">
+               <property name="text">
+                <string>Beats per measure (loop alignment):</string>
+               </property>
+              </widget>
+             </item>
+             <item row="10" column="1">
+              <widget class="QSpinBox" name="spinBoxBeatsPerMeasure">
+               <property name="suffix">
+                <string> beats</string>
+               </property>
+               <property name="minimum">
+                <number>2</number>
+               </property>
+               <property name="maximum">
+                <number>8</number>
+               </property>
+              </widget>
+             </item>
+<!--ROW-->
+<!--ADVANCED_ROWS-->
+            </layout>
+           </widget>
+          </widget>
+         </item>
+        </layout>
+       </widget>
       </widget>
      </item>
     </layout>

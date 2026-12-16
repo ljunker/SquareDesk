@@ -121,6 +121,10 @@
 
 #include <vector>
 
+// Low-pass filters <frames> mono samples at 1500 Hz (Q = 0.5), in place: the "boom" of the
+//   boom-chuck stays, the "chuck" goes.  Beat detection does the same.
+void lowPass1500InPlace(float *mono, size_t frames, int sampleRate);
+
 class AudioDecoder : public QObject
 {
     Q_OBJECT
@@ -130,6 +134,10 @@ public:
     ~AudioDecoder();
 
     void newSystemAudioOutputDevice();
+    // "" means the system default.  Takes effect at the next newSystemAudioOutputDevice().
+    void setPreferredOutputDevice(const QString &description) { m_preferredOutputDevice = description; }
+    void setBeatsPerMeasure(int n) { beatsPerMeasure = n; }  // used for the next song's measures
+    QString currentOutputDeviceName() const { return m_currentAudioOutputDeviceName; }
 
     void setSource(const QString &fileName, const QString &musicRootPath);
     void start();
@@ -192,6 +200,9 @@ public:
     bool loadBeatMapFromCache();                         // true = valid cache found, beatMap/measureMap filled in
     void saveBeatMapToCache(QString vampResultsFilename); // writes validity header + vamp results to cache
     bool parseBeatResultsFile(const QString &filename);  // fills beatMap/measureMap; '#' lines ignored
+    static std::vector<double> measuresFromBeats(const std::vector<double> &beats,
+                                                 const std::vector<unsigned int> &beatNums,
+                                                 int beatsPerMeasure);
 
 #define GRANULARITY_NONE 0
 #define GRANULARITY_BEAT 1
@@ -212,6 +223,8 @@ public:
     bool activelyPlaying;
 
     std::vector<float> waveformMap;  // WAVEFORMWIDTH samples of the power/max of the song for each songLength/WAVEFORMWIDTH second window
+    std::vector<float> waveformMapL; // the same, left channel only (the stereo waveform, issue #38)
+    std::vector<float> waveformMapR; //   and right channel only
 
 #ifdef USE_JUCE
     void setLoudMaxPlugin(std::unique_ptr<juce::AudioPluginInstance> &p); // pass by reference
@@ -256,9 +269,11 @@ private:
     double BPM;
 
     QString m_currentAudioOutputDeviceName;
+    QString m_preferredOutputDevice;  // "" = system default
 
     std::vector<double> beatMap;         // contains all beat times
     std::vector<double> measureMap;      // contains all the beat_1 times
+    int beatsPerMeasure = 4;             // the meter for measureMap (Preferences > Advanced, issue #38)
     std::vector<double> segmentMap;      // contains all the segment times
     std::vector<QString> segmentMapName; // contains all the segment names (e.g. A, B, C...)
 

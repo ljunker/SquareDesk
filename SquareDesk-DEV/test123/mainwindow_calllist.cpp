@@ -311,16 +311,7 @@ void MainWindow::on_comboBoxCallListProgram_currentIndexChanged(int currentIndex
 
 // ----------------------------------------------------------------------
 void MainWindow::randomizeFlashCall() {
-    int numCalls = flashCalls.length();
-    if (!numCalls)
-        return;
-
-    int newRandCallIndex;
-    do {
-//        newRandCallIndex = qrand() % numCalls;
-        newRandCallIndex = QRandomGenerator::global()->bounded(numCalls); // 0 thru numCalls-1
-    } while (newRandCallIndex == randCallIndex);
-    randCallIndex = newRandCallIndex;
+    flashCalls.advance();  // the next call of a shuffled round, no repeats (issue #41)
 }
 
 

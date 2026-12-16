@@ -49,92 +49,77 @@ StartupWizard::StartupWizard(QWidget *parent)
 }
 
 // --------------------------------------
-void StartupWizard::accept()
+// Makes <path> (and its parents) if it does not exist yet, and returns it.
+static QString makeDir(const QString &path)
 {
-    // make the top level Music Directory
-    QString outputDir = field("outputDir").toString();
-    QDir dir(outputDir);
+    QDir dir(path);
     if (!dir.exists()) {
         dir.mkpath(".");
     }
+    return path;
+}
 
-    QString patterDirName = outputDir + "/" + field("patterDirName").toString();
-    QDir dir2(patterDirName);
-    if (!dir2.exists()) {
-        dir2.mkpath(".");
+// The .mp3 files directly in <fromDir> (not in its subfolders).
+static QStringList mp3FilesIn(const QDir &fromDir)
+{
+    QStringList files;
+    QDirIterator it(fromDir, QDirIterator::NoIteratorFlags); // non-recursive
+    while (it.hasNext()) {
+        QString fromFilename = it.next();
+        if (fromFilename.endsWith(".mp3")) {
+            files.append(fromFilename);
+        }
+    }
+    return files;
+}
+
+void StartupWizard::accept()
+{
+    // The Music Directory, one folder per song type the user named, and the folders
+    //   SquareDesk always uses.
+    QString outputDir = makeDir(field("outputDir").toString());
+
+    struct TypeFolder {
+        const char *nameField;
+        const char *doCopyField;
+        const char *fromField;
+    };
+    const TypeFolder typeFolders[] = {
+        {"patterDirName", "patterDoCopy", "patterFrom"},
+        {"singingCallsDirName", "singingCallsDoCopy", "singingCallsFrom"},
+        {"vocalsDirName", "vocalsDoCopy", "vocalsFrom"},
+        {"extrasDirName", "extrasDoCopy", "extrasFrom"},
+    };
+
+    for (const char *always : {"soundfx", "sd", "playlists", "lyrics", ".squaredesk"}) {
+        makeDir(outputDir + "/" + always);
     }
 
-    QString singingCallsDirName = outputDir + "/" + field("singingCallsDirName").toString();
-    QDir dir3(singingCallsDirName);
-    if (!dir3.exists()) {
-        dir3.mkpath(".");
+    // Collect what is to be copied first, so that the progress bar knows the total.
+    QList<QPair<QString, QString>> copies; // from file, to folder
+    for (const TypeFolder &t : typeFolders) {
+        QString toDir = makeDir(outputDir + "/" + field(t.nameField).toString());
+        if (field(t.doCopyField).toBool()) {
+            for (const QString &from : mp3FilesIn(QDir(field(t.fromField).toString()))) {
+                copies.append({from, toDir});
+            }
+        }
     }
 
-    QString vocalsDirName = outputDir + "/" + field("vocalsDirName").toString();
-    QDir dir4(vocalsDirName);
-    if (!dir4.exists()) {
-        dir4.mkpath(".");
-    }
-
-    QString extrasDirName = outputDir + "/" + field("extrasDirName").toString();
-    QDir dir5(extrasDirName);
-    if (!dir5.exists()) {
-        dir5.mkpath(".");
-    }
-
-    // always make this directory for soundfx
-    QString sfxDirName = outputDir + "/soundfx";
-    QDir dir5b(sfxDirName);
-    if (!dir5b.exists()) {
-        dir5b.mkpath(".");
-    }
-
-    // always make this directory for sd
-    QString sdDirName = outputDir + "/sd";
-    QDir dir6(sdDirName);
-    if (!dir6.exists()) {
-        dir6.mkpath(".");
-    }
-
-    // always make this directory for playlists
-    QString playlistsDirName = outputDir + "/playlists";
-    QDir dir7(playlistsDirName);
-    if (!dir7.exists()) {
-        dir7.mkpath(".");
-    }
-
-    // always make this directory for lyrics
-    QString lyricsDirName = outputDir + "/lyrics";
-    QDir dir75(lyricsDirName);
-    if (!dir75.exists()) {
-        dir75.mkpath(".");
-    }
-
-    // always make this directory for internal housekeeping files
-    QString squaredeskDirName = outputDir + "/.squaredesk";
-    QDir dir8(squaredeskDirName);
-    if (!dir8.exists()) {
-        dir8.mkpath(".");
-    }
-
-    // TODO(#41): factor that stuff into a single function...
-    // TODO(#41): progress bar
-
-    // copy files (it's OK if there are zero files to copy from a certain fromDir) -------------
-    if (field("patterDoCopy").toBool()) {
-        copyMP3FilesFromTo(QDir(field("patterFrom").toString()), patterDirName);
-    }
-
-    if (field("singingCallsDoCopy").toBool()) {
-        copyMP3FilesFromTo(QDir(field("singingCallsFrom").toString()), singingCallsDirName);
-    }
-
-    if (field("vocalsDoCopy").toBool()) {
-        copyMP3FilesFromTo(QDir(field("vocalsFrom").toString()), vocalsDirName);
-    }
-
-    if (field("extrasDoCopy").toBool()) {
-        copyMP3FilesFromTo(QDir(field("extrasFrom").toString()), extrasDirName);
+    // Copy them (it's OK if there are zero files to copy from a certain fromDir) -------------
+    if (!copies.isEmpty()) {
+        QProgressDialog progress(tr("Copying music files..."), tr("Stop"), 0, copies.size(), this);
+        progress.setWindowModality(Qt::WindowModal);
+        progress.setMinimumDuration(500);
+        for (int i = 0; i < copies.size(); i++) {
+            progress.setValue(i);
+            if (progress.wasCanceled()) {
+                break;
+            }
+            const QString &from = copies.at(i).first;
+            QFile::copy(from, copies.at(i).second + "/" + QFileInfo(from).fileName());
+        }
+        progress.setValue(copies.size());
     }
 
     // USER SAID "OK", SO HANDLE THE UPDATED PREFS ---------------
@@ -250,16 +235,6 @@ int countMP3FilesInDir(QDir rootDir) {
     return(count);
 }
 
-void copyMP3FilesFromTo(QDir fromDir, QDir toDir) {
-    QDirIterator it(fromDir, QDirIterator::NoIteratorFlags);  // non-recursive copy!
-    while(it.hasNext()) {
-        QString fromFilename = it.next();
-        QFileInfo fromFile(fromFilename);
-        if (fromFilename.right(4) == ".mp3") {
-            QFile::copy(fromFilename, toDir.absolutePath() + "/" + fromFile.fileName());
-        }
-    }
-}
 
 // --------------------------------------
 CopyFilesPage::CopyFilesPage(QWidget *parent)

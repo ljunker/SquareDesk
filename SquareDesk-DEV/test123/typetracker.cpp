@@ -38,8 +38,8 @@ TypeTracker::TypeTracker()
     //   NOTE: this 60s is not lost, it's subtracted from the initial break timer when the break timer starts.
     // Right now, the break timer is a count-down timer, while the patter timer is a count-up timer.
     //
-    // changed to 60s at suggestion of David Dvorak (I think he's right)
-    // TODO(#39): make a Preference for this value
+    // changed to 60s at suggestion of David Dvorak (I think he's right).  The default; the
+    //   preference patterPauseSeconds overrides it (svgClock::setPatterPauseSeconds()).
     consolidateNSecondsOfNone = 60;
 
     TimeSegment t;
@@ -105,6 +105,36 @@ void TypeTracker::addSecond(int Type)
 
     // THIS IS THE ONE YOU WANT TO LOOK AT MOST OF THE TIME.
 //    printState("addSecond():");
+}
+
+void TypeTracker::addSeconds(int Type, int seconds)
+{
+    // more than an hour is the same as an hour: that is all that is tracked
+    for (int i = 0; i < qMin(seconds, 3600); i++) {
+        addSecond(Type);
+    }
+}
+
+QList<int> TypeTracker::typePerMinute(int currentSecond, int maxSecondsAgo) const
+{
+    QList<int> types(60, NONE);
+    int secondsAgo = 0; // of the newest second of the segment
+    for (const TimeSegment &segment : timeSegmentList) {
+        if (secondsAgo >= maxSecondsAgo || secondsAgo >= 3600) {
+            break;
+        }
+        if (segment.type != NONE) {
+            int last = qMin(secondsAgo + segment.length, qMin(maxSecondsAgo, 3600)) - 1; // oldest second
+            for (int s = secondsAgo; s <= last; s++) {
+                int minutesAgo = (s + 59 - currentSecond) / 60;
+                if (minutesAgo < 60 && types.at(minutesAgo) == NONE) {
+                    types[minutesAgo] = segment.type; // newest segments come first, so the first one wins
+                }
+            }
+        }
+        secondsAgo += segment.length;
+    }
+    return types;
 }
 
 // prints out the current state info

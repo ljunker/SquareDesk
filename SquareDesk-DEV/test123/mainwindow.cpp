@@ -305,9 +305,12 @@ MainWindow::~MainWindow()
         delete playlistSlotWatcherTimer;
     }
 
-    if (waveform) { delete waveform;
-                    waveform = nullptr;
-    }
+    delete[] waveform;   // new float[] in initializeMusicTab
+    waveform = nullptr;
+    delete[] waveformLeft;
+    waveformLeft = nullptr;
+    delete[] waveformRight;
+    waveformRight = nullptr;
 
     delete[] danceProgramActions;
     delete sessionActionGroup;

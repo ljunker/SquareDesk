@@ -95,16 +95,18 @@ bool MyTableWidget::moveSelectedItemsUp() {
         return false;  // do nothing, if they are all at the top AND contiguous
     }
 
-
-    if (rows.count() == 0) {
+    if (rows.isEmpty()) {
         return false; // we didn't handle it
-    } else if (rows.count() == 1) {
-        // SINGLE ROW CASE  TODO(#40): this can be folded into the MULTI case
-        int row = list.at(0).row(); // only 1 row can ever be selected, this is its number 0 - N-1
+    }
+
+    // One row or many (the check above already returned if none can move):
+    // if we need to move 2,3, we move 2 up, so we get 2,1,3,4
+    //  then we move 3 up to get 2,3,1,4
+    for (const auto &row : std::as_const(rows)) {
 
         if (row == 0) {
             // we are already at the top
-            return false; // we did what was requested, but no changes actually made
+            continue; // skip this one and do the next one
         }
 
         // swap the numbers
@@ -115,42 +117,14 @@ bool MyTableWidget::moveSelectedItemsUp() {
         theItem->setText(theItemAbove->text());
         theItemAbove->setText(t);
 
-        sortItems(0);  // resort, based on column 0 (the #)
-
-        // return true;  // We did it! NOTE: FALL THROUGH TO BOTTOM
-    } else {
-        // MULTI ROW CASE
-        // if we need to move 2,3, we move 2 up, so we get 2,1,3,4
-        //  then we move 3 up to get 2,3,1,4
-        for (const auto &row : std::as_const(rows)) {
-
-            if (row == 0) {
-                // we are already at the top
-                continue; // skip this one and do the next one
-            }
-
-            // swap the numbers
-            QTableWidgetItem *theItem      = item(row,0);    // # column
-            QTableWidgetItem *theItemAbove = item(row - 1,0);
-
-            QString t = theItem->text();
-            theItem->setText(theItemAbove->text());
-            theItemAbove->setText(t);
-
-            sortItems(0);  // resort, based on column 0 (the #), moving row "row" to the bottom
-        }
-
-    // NOTE: the rows we moved will still be selected
-    // scrollToItem(item(rowCount()-1, 0));      // EnsureVisible for the last row in the table NO NEED TO SCROLL
-    // return true; // we did it! // NOTE: FALL THROUGH TO BOTTOM
+        sortItems(0);  // resort, based on column 0 (the #), moving row "row" up
     }
 
     // NOTE: the rows we moved will still be selected
-    // scrollToItem(item(rowCount()-1, 0));      // EnsureVisible for the last row in the table NO NEED TO SCROLL
     list = selectionModel()->selectedRows(); // update, because row order has changed
     int firstRow = list.at(0).row();
-    scrollToItem(item(firstRow, 0));      // EnsureVisible for the last row in the table NO NEED TO SCROLL
-    return true; // return true from single row and multi-row cases
+    scrollToItem(item(firstRow, 0));
+    return true;
 }
 
 // -----------------------------------------------
@@ -169,16 +143,18 @@ bool MyTableWidget::moveSelectedItemsDown() {
         return false;  // do nothing, if they are all at the bottom AND contiguous
     }
 
-
-    if (rows.count() == 0) {
+    if (rows.isEmpty()) {
         return false; // we didn't handle it
-    } else if (rows.count() == 1) {
-        // SINGLE ROW CASE  TODO(#40): this can be folded into the MULTI case
-        int row = list.at(0).row(); // only 1 row can ever be selected, this is its number 0 - N-1
+    }
 
+    // One row or many (the check above already returned if none can move):
+    // if we need to move 1,2,3, we move 3 down, so we get 1,2,4,3
+    //  then we move 2 down to get 1,4,2,3
+    //  then we move 1 down to get 4,1,2,3, q.e.d.
+    for (const auto &row : std::as_const(rows)) {
         if (row == rowCount()-1) {
             // we are already at the bottom
-            return false; // we did what was requested, but no changes actually made
+            continue; // skip this one and do the next one
         }
 
         // swap the numbers
@@ -189,137 +165,66 @@ bool MyTableWidget::moveSelectedItemsDown() {
         theItem->setText(theItemBelow->text());
         theItemBelow->setText(t);
 
-        sortItems(0);  // resort, based on column 0 (the #)
-        // return true;  // We did it! // FALL THROUGH TO BOTTOM
-    } else {
-        // MULTI ROW CASE
-        // if we need to move 1,2,3, we move 3 down, so we get 1,2,4,3
-        //  then we move 2 down to get 1,4,2,3
-        //  then we move 1 down to get 4,1,2,3, q.e.d.
-        for (const auto &row : std::as_const(rows)) {
-
-            if (row == rowCount()-1) {
-                // we are already at the bottom
-                continue; // skip this one and do the next one
-            }
-
-            // swap the numbers
-            QTableWidgetItem *theItem      = item(row,0);    // # column
-            QTableWidgetItem *theItemBelow = item(row + 1,0);
-
-            QString t = theItem->text();
-            theItem->setText(theItemBelow->text());
-            theItemBelow->setText(t);
-
-            sortItems(0);  // resort, based on column 0 (the #), moving row "row" to the bottom
-    }
-
-        // NOTE: the rows we moved will still be selected!
-        // scrollToItem(item(rowCount()-1, 0));      // EnsureVisible for the last row in the table NO NEED TO SCROLL
-
-        // return true; // we did it! // FALL THROUGH TO BOTTOM
+        sortItems(0);  // resort, based on column 0 (the #), moving row "row" down
     }
 
     // NOTE: the rows we moved will still be selected
-    // scrollToItem(item(rowCount()-1, 0));      // EnsureVisible for the last row in the table NO NEED TO SCROLL
     list = selectionModel()->selectedRows(); // update, because row order has changed
     int firstRow = list.at(0).row();
-    scrollToItem(item(firstRow, 0));      // EnsureVisible for the last row in the table NO NEED TO SCROLL
-    return true; // return true from single row and multi-row cases
+    scrollToItem(item(firstRow, 0));
+    return true;
+}
+
+// Gives the item in <row> the playlist number <newNumber> (1 or rowCount()), and shifts the
+//   numbers of the items in between by one, so that sortItems(0) moves it to the top or bottom.
+void MyTableWidget::renumberToEnd(int row, bool toTop) {
+    QTableWidgetItem *theItem1 = item(row,0);
+    int currentNumberInt = theItem1->text().toInt();  // this is the playlist #
+
+    for (int i=0; i<rowCount(); i++) {
+        int playlistIndexInt = item(i,0)->text().toInt();
+        if (toTop && playlistIndexInt < currentNumberInt) {
+            item(i,0)->setText(QString::number(playlistIndexInt + 1));
+        } else if (!toTop && playlistIndexInt > currentNumberInt) {
+            item(i,0)->setText(QString::number(playlistIndexInt - 1));
+        }
+    }
+
+    theItem1->setText(QString::number(toTop ? 1 : rowCount()));
+    sortItems(0);  // resort, based on column 0 (the #)
 }
 
 // -----------------------------------------------
 bool MyTableWidget::moveSelectedItemsToTop() {
-QModelIndexList list = selectionModel()->selectedRows();
+    QModelIndexList list = selectionModel()->selectedRows();
 
-QList<int> rows;
-for (const auto &m : std::as_const(list)) {
-    rows.append(m.row());
-}
-
-std::sort(rows.begin(), rows.end(), std::greater<int>()); // descending sort intentionally
-
-
-if (rows.count() == 0) {
-    return false; // we didn't handle it
-} else if (rows.count() == 1) {
-    // SINGLE ROW CASE, as before  TODO(#40): this can be folded into the MULTI case
-    int row = list.at(0).row(); // only 1 row is selected, this is its number 0 - N-1
-
-    if (row == 0) {
-        // we are already at the top
-        return false; // no need to scroll
+    QList<int> rows;
+    for (const auto &m : std::as_const(list)) {
+        rows.append(m.row());
     }
 
-    // Iterate over the entire table, incrementing items BELOW this item
+    std::sort(rows.begin(), rows.end(), std::greater<int>()); // descending sort intentionally
 
-    // what's the number of THIS item?
-    QTableWidgetItem *theItem1 = item(row,0);
-    QString playlistIndexText1 = theItem1->text();  // this is the playlist #
-    int currentNumberInt = playlistIndexText1.toInt();
-
-    // iterate through the entire table, and if number is less than THIS item's number, increment it
-    for (int i=0; i<rowCount(); i++) {
-        QTableWidgetItem *theItem = item(i,0);
-        QString playlistIndexText = theItem->text();  // this is the playlist #
-        int playlistIndexInt = playlistIndexText.toInt();
-
-        if (playlistIndexInt < currentNumberInt) {
-            // if a # was less, increment it
-            QString newIndex = QString::number(playlistIndexInt + 1);
-            item(i,0)->setText(newIndex);
-        }
+    if (rows.isEmpty()) {
+        return false; // we didn't handle it
     }
 
-    theItem1->setText("1");  // this one becomes #1
-
-    sortItems(0);  // resort, based on column 0 (the #)
-
-    // NOTE: the rows we moved to the top will still be selected!
-    scrollToItem(item(0, 0));      // EnsureVisible for the first row in the table
-
-    ((MainWindow *)mw)->saveSlotNow(this);  // drag operations save and possibly update the songTable view immediately
-
-    return true; // we did it!
-} else {
-    // MULTI ROW CASE
+    // One row or many: if we need to move 2,3,4 we move 4 to the top, then we have 4,1,2,3
+    //   and numMoved = 1, then we move 3 + numMoved = 4 (because it's now in the fourth row), etc.
     int numMoved = 0;
-    // if we need to move 2,3,4 we move 4 to the top, then we have 4,1,2,3 and numMoved = 1
-    //  then we move 3 + numMoved = 4 (because it's now in the fourth row)
-    //  etc.
+    bool anythingMoved = false;
     for (const auto &row : std::as_const(rows)) {
-
         int rowToMove = row + numMoved;
-        if (rowToMove == 0) {
-            // we are already at the top
-            continue; // skip this one and do the next one (should not be one)
-        }
-
-        // Iterate over the entire songTable, incrementing items BELOW this item
-
-        // what's the number of THIS item?
-        QTableWidgetItem *theItem1 = item(rowToMove,0);
-        QString playlistIndexText1 = theItem1->text();  // this is the playlist #
-        int currentNumberInt = playlistIndexText1.toInt();
-
-        // iterate through the entire table, and if number is greater than THIS item's number, decrement it
-        for (int i=0; i<rowCount(); i++) {
-            QTableWidgetItem *theItem = item(i,0);
-            QString playlistIndexText = theItem->text();  // this is the playlist #
-            int playlistIndexInt = playlistIndexText.toInt();
-
-            if (playlistIndexInt < currentNumberInt) {
-                // if a # was less, increment it
-                QString newIndex = QString::number(playlistIndexInt + 1);
-                item(i,0)->setText(newIndex);
-            }
-        }
-
-        theItem1->setText("1");  // this one becomes #1
-
-        sortItems(0);  // resort, based on column 0 (the #), moving row "row" to the bottom
-
         numMoved++;
+        if (rowToMove == 0) {
+            continue; // already at the top
+        }
+        renumberToEnd(rowToMove, true);
+        anythingMoved = true;
+    }
+
+    if (!anythingMoved) {
+        return false; // the one selected row was already at the top, no need to scroll
     }
 
     // NOTE: the rows we moved to the top will still be selected!
@@ -328,7 +233,6 @@ if (rows.count() == 0) {
     ((MainWindow *)mw)->saveSlotNow(this);  // drag operations save and possibly update the songTable view immediately
 
     return true; // we did it!
-    }
 }
 
 // -----------------------------------------------
@@ -342,99 +246,38 @@ bool MyTableWidget::moveSelectedItemsToBottom(bool scrollWhenDone) { // defaults
 
     std::sort(rows.begin(), rows.end()); // ascending sort intentionally
 
-
-    if (rows.count() == 0) {
+    if (rows.isEmpty()) {
         return false; // we didn't handle it
-    } else if (rows.count() == 1) {
-        // SINGLE ROW CASE  TODO(#40): this can be folded into the MULTI case
-        int row = list.at(0).row(); // only 1 row is selected, this is its number 0 - N-1
-
-        if (row == rowCount()-1) {
-            // we are already at the bottom
-            return false || !scrollWhenDone; // no need to scroll, except return true when we're removing the last row
-        }
-
-        // Iterate over the entire songTable, incrementing items BELOW this item
-
-        // what's the number of THIS item?
-        QTableWidgetItem *theItem1 = item(row,0);
-        QString playlistIndexText1 = theItem1->text();  // this is the playlist #
-        int currentNumberInt = playlistIndexText1.toInt();
-
-        // iterate through the entire table, and if number is greater than THIS item's number, decrement it
-        for (int i=0; i<rowCount(); i++) {
-            QTableWidgetItem *theItem = item(i,0);
-            QString playlistIndexText = theItem->text();  // this is the playlist #
-            int playlistIndexInt = playlistIndexText.toInt();
-
-            if (playlistIndexInt > currentNumberInt) {
-                // if a # was less, decrement it
-                QString newIndex = QString::number(playlistIndexInt - 1);
-                item(i,0)->setText(newIndex);
-            }
-        }
-
-        int theLastNumber = rowCount();
-        theItem1->setText(QString::number(theLastNumber));  // this one becomes #<last>
-
-        sortItems(0);  // resort, based on column 0 (the #)
-
-        if (scrollWhenDone) {
-            scrollToBottom();
-        }
-
-        ((MainWindow *)mw)->saveSlotNow(this);  // drag operations save and possibly update the songTable view immediately
-
-        return true; // we did it!
-    } else {
-        // MULTI ROW CASE
-        int numMoved = 0;
-        // if we need to move 1,2,3, we move 1, then numMoved = 1
-        //  then we move 2 - numMoved = 1 (because it's now in the first row)
-        //  etc.
-        for (const auto &row : std::as_const(rows)) {
-
-            int rowToMove = row - numMoved;
-            if (rowToMove == rowCount()-1) {
-                // we are already at the bottom
-                continue; // skip this one and do the next one (should not be one)
-            }
-
-            // Iterate over the entire songTable, incrementing items BELOW this item
-
-            // what's the number of THIS item?
-            QTableWidgetItem *theItem1 = item(rowToMove,0);
-            QString playlistIndexText1 = theItem1->text();  // this is the playlist #
-            int currentNumberInt = playlistIndexText1.toInt();
-
-            // iterate through the entire table, and if number is greater than THIS item's number, decrement it
-            for (int i=0; i<rowCount(); i++) {
-                QTableWidgetItem *theItem = item(i,0);
-                QString playlistIndexText = theItem->text();  // this is the playlist #
-                int playlistIndexInt = playlistIndexText.toInt();
-
-                if (playlistIndexInt > currentNumberInt) {
-                    // if a # was less, decrement it
-                    QString newIndex = QString::number(playlistIndexInt - 1);
-                    item(i,0)->setText(newIndex);
-                }
-            }
-
-            int theLastNumber = rowCount();
-            theItem1->setText(QString::number(theLastNumber));  // this one becomes #<last>
-
-            sortItems(0);  // resort, based on column 0 (the #), moving row "row" to the bottom
-
-            numMoved++;
-        }
-
-        // NOTE: the rows we moved to the bottom will still be selected!
-        scrollToItem(item(rowCount()-1, 0));      // EnsureVisible for the last row in the table
-
-        ((MainWindow *)mw)->saveSlotNow(this);  // drag operations save and possibly update the songTable view immediately
-
-        return true; // we did it!
     }
+
+    // One row or many: if we need to move 1,2,3, we move 1, then numMoved = 1,
+    //   then we move 2 - numMoved = 1 (because it's now in the first row), etc.
+    int numMoved = 0;
+    bool anythingMoved = false;
+    for (const auto &row : std::as_const(rows)) {
+        int rowToMove = row - numMoved;
+        numMoved++;
+        if (rowToMove == rowCount()-1) {
+            continue; // already at the bottom
+        }
+        renumberToEnd(rowToMove, false);
+        anythingMoved = true;
+    }
+
+    if (!anythingMoved) {
+        // the one selected row was already at the bottom: no need to scroll, but return true
+        //   when we're removing the last row (removeSelectedItems)
+        return !scrollWhenDone;
+    }
+
+    // NOTE: the rows we moved to the bottom will still be selected!
+    if (scrollWhenDone) {
+        scrollToItem(item(rowCount()-1, 0));      // EnsureVisible for the last row in the table
+    }
+
+    ((MainWindow *)mw)->saveSlotNow(this);  // drag operations save and possibly update the songTable view immediately
+
+    return true; // we did it!
 }
 
 // -----------------------------------------------
@@ -448,75 +291,30 @@ bool MyTableWidget::removeSelectedItems() {
 
     std::sort(rows.begin(), rows.end(), std::greater<int>()); // descending sort
 
-
-    if (rows.count() == 0) {
+    if (rows.isEmpty()) {
         return false;  // not meant for us, go try a different playlist slot
-    } else if (rows.count() == 1) {
-        // SINGLE ROW CASE    TODO(#40): this can be folded into the MULTI case
-        // OK, remember the row number, because we're going to restore it at the end...
-        int row = list.at(0).row(); // only 1 row can ever be selected, this is its number 0 - N-1
-
-        if (moveSelectedItemsToBottom(false)) { // do NOT scroll to the bottom
-
-            // if this call was meant for us, then we can remove the row; otherwise, ignore
-            removeRow(rowCount()-1);      // and remove the last row
-
-            if (row > rowCount()-1) {
-                // if we were removing the LAST row, we want to select the second-to-last row now
-                //   any other row, and we just redo the selection to that row
-                row = rowCount()-1;
-            }
-
-            // selectRow(row);    // select it
-            setCurrentIndex(model()->index(row, 0));
-            scrollToItem(item(row - 1, 0)); // EnsureVisible for the row that was deleted, OR last row in table
-        }
-
-        ((MainWindow *)mw)->saveSlotNow(this);  // drag operations save and possibly update the songTable view immediately
-
-        return true;
-    } else {
-        // MULTI ROW CASE
-        // now delete, starting with the lowest down row in the list, going UP
-        for (const auto &row : std::as_const(rows)) {
-
-            // what's the number of THIS item?
-            QTableWidgetItem *theItem1 = item(row,0);
-            QString playlistIndexText1 = theItem1->text();  // this is the playlist #
-            int currentNumberInt = playlistIndexText1.toInt();
-
-            // iterate through the entire table, and if number is greater than THIS item's number, decrement it
-            for (int i=0; i<rowCount(); i++) {
-                QTableWidgetItem *theItem = item(i,0);
-                QString playlistIndexText = theItem->text();  // this is the playlist #
-                int playlistIndexInt = playlistIndexText.toInt();
-
-                if (playlistIndexInt > currentNumberInt) {
-                    // if a # was less, decrement it
-                    QString newIndex = QString::number(playlistIndexInt - 1);
-                    item(i,0)->setText(newIndex);
-                }
-            }
-
-            int theLastNumber = rowCount();
-            theItem1->setText(QString::number(theLastNumber));  // this one becomes #<last>
-
-            sortItems(0);  // resort, based on column 0 (the #), which moves row to the bottom
-
-            removeRow(rowCount()-1);      // and remove the last row
-        }
-
-        int firstrowaffected = rows.at(rows.count() - 1);
-        setCurrentIndex(model()->index(firstrowaffected, 0));
-        scrollToItem(item(firstrowaffected, 0));     // EnsureVisible for the first row in the table
-
-        // selectRow(0); // we are done deleting all the rows, so select first row (what would be better?)
-        // scrollToItem(item(0, 0));     // EnsureVisible for the first row in the table
-
-        ((MainWindow *)mw)->saveSlotNow(this);  // drag operations save and possibly update the songTable view immediately
-
-        return true; // yeah, we handled this
     }
+
+    // One row or many: starting with the lowest row in the list, going UP, move each one to
+    //   the bottom and remove it there.
+    for (const auto &row : std::as_const(rows)) {
+        if (row != rowCount()-1) {
+            renumberToEnd(row, false);
+        }
+        removeRow(rowCount()-1);
+    }
+
+    // Select the row that took the place of the first row removed or, if the last rows of the
+    //   table were removed, the new last row.
+    int firstRowAffected = std::min(rows.last(), rowCount()-1);
+    if (firstRowAffected >= 0) {
+        setCurrentIndex(model()->index(firstRowAffected, 0));
+        scrollToItem(item(firstRowAffected, 0));
+    }
+
+    ((MainWindow *)mw)->saveSlotNow(this);  // drag operations save and possibly update the songTable view immediately
+
+    return true; // yeah, we handled this
 }
 
 // -----------------------------------------------

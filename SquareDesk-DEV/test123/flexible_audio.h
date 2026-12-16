@@ -138,7 +138,7 @@ public:
 
     //Stream
     void songStartDetector(const char *filepath, double  *pSongStart, double  *pSongEnd);
-    void StreamCreate(const char *filepath, double  *pSongStart, double  *pSongEnd, double i1, double o1);  // returns start of non-silence (seconds)
+    void StreamCreate(const char *filepath);  // starts decoding the file; the rest happens when it is done
 
     void StreamGetLength(void);
     void StreamSetPosition(double Position);
@@ -186,11 +186,16 @@ public:
     uint32_t currentStreamState();
 
 //    void getWaveform(float f[WAVEFORMWIDTH], size_t t);
-    void getWaveform(float f[WAVEFORMSAMPLES], size_t t);
+    // Copies the waveform (WAVEFORMSAMPLES peaks) into <f>, which the caller owns: the waveform
+    //   slider keeps a pointer to it, so it must not point into the decoder, whose vectors are
+    //   refilled by the next load.  channel: 0 = both channels, 1 = left, 2 = right.
+    void getWaveform(float f[WAVEFORMSAMPLES], size_t t, int channel = 0);
 
     int  currentSoundEffectID;
 
     QString currentAudioDevice;  // which audio device are we talking to?  intentionally public
+    void setOutputDevice(const QString &description);  // "" = system default
+    void setBeatsPerMeasure(int n) { decoder.setBeatsPerMeasure(n); }
 
 private:
     QAudioOutput  *audioOutput;

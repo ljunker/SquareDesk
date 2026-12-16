@@ -70,6 +70,8 @@ SOURCES += main.cpp\
     playlists_applemusic.cpp \
     applemusicfilter.cpp \
     labelparser.cpp \
+    flashcallpicker.cpp \
+    songmarkers.cpp \
     preferencesdialog.cpp \
     preferencesdialog_applemusic.cpp \
     clubinfo.cpp \
@@ -196,6 +198,8 @@ HEADERS  += mainwindow.h \
     songhistoryexportdialog.h \
     applemusicfilter.h \
     labelparser.h \
+    flashcallpicker.h \
+    songmarkers.h \
     preferencesdialog.h \
     choreosequencedialog.h \
     cuesheetmatchingdebugdialog.h \

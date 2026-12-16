@@ -36,6 +36,7 @@
 #pragma clang diagnostic push
 #pragma clang diagnostic ignored "-Welaborated-enum-base"
 #include "mainwindow.h"
+#include "songlistmodel.h"
 #pragma clang diagnostic pop
 
 #include "ui_mainwindow.h"
@@ -914,6 +915,69 @@ void MainWindow::on_actionSkip_Backward_triggered()
     cBass->StreamGetPosition();  // update the position
     cBass->StreamSetPosition(static_cast<int>(fmax(cBass->Current_Position - 10.0, 0.0)));
     Info_Seekbar(true);
+}
+
+// ------------------------------------------------------------------------
+// Song markers (issue #38).  Positions are stored as fractions of the song length.
+void MainWindow::actionToggleMarker()
+{
+    if (!songLoaded || cBass->FileLength <= 0.0) {
+        return;
+    }
+    cBass->StreamGetPosition();
+    const float pos = static_cast<float>(cBass->Current_Position / cBass->FileLength);
+    const bool added = SongMarkers::toggle(songMarkers, pos);
+    songSettings.setSongMarkers(currentMP3filenameWithPath, songMarkers);
+    ui->seekBar->setMarkers(QList<double>(songMarkers.keyBegin(), songMarkers.keyEnd()));
+    ui->statusBar->showMessage(added ? tr("Marker added") : tr("Marker removed"), 2000);
+}
+
+void MainWindow::actionJumpToMarker(bool forward)
+{
+    if (!songLoaded || cBass->FileLength <= 0.0) {
+        return;
+    }
+    cBass->StreamGetPosition();
+    const double length = cBass->FileLength;
+    const float pos = static_cast<float>(cBass->Current_Position / length);
+    // Going back: a marker passed less than a second ago is skipped, so that pressing the key
+    //   twice goes back two markers (like the previous-track button of a CD player).
+    const float gap = forward ? SongMarkers::kDefaultTolerance : static_cast<float>(1.0 / length);
+    const float target = forward ? SongMarkers::next(songMarkers, pos, gap)
+                                 : SongMarkers::previous(songMarkers, pos, gap);
+
+    if (target >= 0.0f) {
+        cBass->StreamSetPosition(target * length);
+    } else if (!forward && cBass->Current_Position > 1.0) {
+        cBass->StreamSetPosition(0.0); // before the first marker: to the start of the song first
+    } else if (loadAdjacentSong(forward ? 1 : -1)) {
+        return;
+    }
+    Info_Seekbar(true);
+}
+
+// Loads the song after (delta = +1) or before (delta = -1) the loaded song, among the visible rows
+//   of the song table.  Returns false if there is no such song.
+bool MainWindow::loadAdjacentSong(int delta)
+{
+    int row = -1;
+    for (int r = 0; r < ui->songTable->rowCount(); ++r) {
+        if (ui->songTable->item(r, kPathCol)->data(Qt::UserRole).toString() == currentMP3filenameWithPath) {
+            row = r;
+            break;
+        }
+    }
+    if (row < 0) {
+        return false;
+    }
+    for (int r = row + delta; r >= 0 && r < ui->songTable->rowCount(); r += delta) {
+        if (!ui->songTable->isRowHidden(r)) {
+            ui->songTable->selectRow(r);
+            on_songTable_itemDoubleClicked(ui->songTable->item(r, kPathCol));
+            return true;
+        }
+    }
+    return false;
 }
 
 // ------------------------------------------------------------------------

@@ -30,6 +30,8 @@
 #include <QDateTime>
 #include <vector>
 
+#include "songmarkers.h"
+
 class SessionInfo;
 class ClubInfo;
 
@@ -182,12 +184,9 @@ public:
                             bool omitEndDate,
                             QString endDate);
 
-    void getSongMarkers(const QString &filename, QMap<float,int> &markers);  // get all markers associated with a song from DB
-    void setSongMarkers(const QString &filename, const QMap<float,int> &markers);  // set markers associated with a song in DB
-
-    void addMarker(const float markerPos, QMap<float,int> &markers);  // add a new marker position to a marker set
-    float getNearbyMarker(const float markerPos, QMap<float,int> &markers);
-    void deleteNearbyMarker(const float markerPos, QMap<float,int> &markers);  // delete a marker position from a marker set
+    // filenameWithPath is the ABSOLUTE path of the song; it is normalized like the song settings
+    void getSongMarkers(const QString &filenameWithPath, markerSet &markers);        // all markers of a song from the DB
+    void setSongMarkers(const QString &filenameWithPath, const markerSet &markers);  // replace the markers of a song in the DB
 
     // per-cuesheet display settings (#1682); filenameWithPath is the ABSOLUTE path of the cuesheet
     int getCuesheetFontOffset(const QString &filenameWithPath);                // 0, if never customized

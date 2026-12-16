@@ -144,6 +144,14 @@ svgClock::svgClock(QWidget *parent) :
         scene.addItem(arc[i]);
     }
 
+    // CLUB EVENT RING ---------- (just inside the ticks; hidden until setClubEvent())
+    double eventRadius = radius * 0.96;
+    for (QGraphicsArcItem **eventArc : {&eventArcDone, &eventArcToGo}) {
+        *eventArc = new QGraphicsArcItem(center.x() - eventRadius, center.y() - eventRadius, 2 * eventRadius, 2 * eventRadius);
+        (*eventArc)->setVisible(false);
+        scene.addItem(*eventArc);
+    }
+
     // HANDS ------------
     double hourRotationDegrees = 0.0;
     double minuteRotationDegrees = 0.0;
@@ -287,7 +295,12 @@ void svgClock::updateClock() {
     t9->setBrush(numberBrush);
     t12->setBrush(numberBrush);
 
-    // TODO(#39): allow changing of tick color (need to move tick processing down here) ********
+    // the ticks follow the theme's tickColor, too (they used to be colored once, in finishInit())
+    if (tick[0]->pen().color() != tickColor()) {
+        for (int i = 0; i < 8; i++) {
+            tick[i]->setPen(tickPen);
+        }
+    }
 #endif
 
 #ifdef SMOOTHROTATION
@@ -347,45 +360,8 @@ void svgClock::updateClock() {
     digitalTime->setPos(center + QPoint(0, 25) - digitalTimeRect.center());
 
     // CLOCK COLORING ----------------
-//    setSegment(theTime.hour(), theTime.minute(), theTime.second(), currentSongType); // TEST: whenever the minute hand moves, update the new segment with the right color IMMEDIATELY
-
-//    // hide them all to start
-//    for (int i = 0; i < 60; i++) {
-//        arc[i]->setVisible(false);
-//    }
-
-    // time now!
-#ifndef DEBUGCLOCK
-    int startMinute = theTime.minute();
-#else
-    int startMinute = theTime.second();
-#endif
-
-    if (!coloringIsHidden) {
-        for (int i = 0; i < 60; i++) {
-            int currentMinute = startMinute - i;
-            if (currentMinute < 0) {
-                currentMinute += 60;
-            }
-            if (typeInMinute[currentMinute] != NONE) {
-                if (arc[currentMinute] != nullptr) {
-                    //                    arc[currentMinute]->setBrush(colorForType[typeInMinute[currentMinute]]);
-                    arc[currentMinute]->setPen(QPen(colorForType[typeInMinute[currentMinute]], ARCPENSIZE, Qt::SolidLine, Qt::FlatCap, Qt::RoundJoin));  // NOTE: arcColor is QColor
-                    arc[currentMinute]->setVisible(true);
-                }
-            } else {
-                // arc is hidden
-                if (arc[currentMinute] != nullptr) {
-                    arc[currentMinute]->setVisible(false);
-//#define DEBUGCOLORING
-#ifdef DEBUGCOLORING
-//                    arc[currentMinute]->setPen(QPen(QColor(Qt::red), 3.0, Qt::SolidLine, Qt::FlatCap, Qt::RoundJoin));  // NOTE: arcColor is QColor // DEBUG
-                    arc[currentMinute]->setVisible(true); // DEBUG
-#endif
-                }
-            }
-        }
-    }
+    updateColoring(theTime);
+    updateClubEvent(theTime);
 
     // TIMER LABEL HANDLING -----------
     handleTimerLabels();
@@ -407,92 +383,113 @@ void svgClock::resizeEvent(QResizeEvent *re)
 }
 
 // ========================================================================================================================
-// Handle sleep/wake scenario by clearing segment colors for missed minutes
+// Handle sleep/wake scenario: nothing played while the computer was asleep, so the tracker gets
+//   NONE for every second that was missed.  That clears the coloring of those minutes, and it
+//   ends a patter that was going on (the patter and break timers see a break).
 void svgClock::clearMissedMinutes(const QDateTime &lastTime, const QDateTime &currentTime) {
-    // Handle the case where we might have crossed midnight
-    QDateTime iterTime = lastTime.addSecs(60); // Start from next minute after last update
-    int segmentsCleared = 0; // Track how many segments we've processed
-    
-    while (iterTime < currentTime && segmentsCleared < 60) {
-        int minuteToClear = iterTime.time().minute();
-        
-        // Clear this minute's segment only if no song was playing during sleep
-        // (we assume nothing was playing while asleep)
-        if (typeInMinute[minuteToClear] != NONE) {
-            // Only clear if this minute segment was set in a previous hour
-            // This prevents clearing segments that were legitimately set before sleep
-            QDateTime segmentTime = QDateTime::currentDateTime();
-            segmentTime.setTime(QTime(segmentTime.time().hour(), minuteToClear, 0));
-            
-            if (segmentTime < lastTime || segmentTime > currentTime) {
-                typeInMinute[minuteToClear] = NONE;
-                lastHourSet[minuteToClear] = -1;
-            }
-        }
-        
-        iterTime = iterTime.addSecs(60); // Move to next minute
-        segmentsCleared++; // Increment counter
+    qint64 missed = lastTime.secsTo(currentTime) - 1;
+    if (missed > 0) {
+        typeTracker.addSeconds(NONE, static_cast<int>(qMin<qint64>(missed, 3600)));
     }
-    
-    // Force immediate clock update to reflect changes
     updateClockDisplay();
 }
 
 // ========================================================================================================================
-// Update just the clock display without the full updateClock logic
+// Update just the clock coloring without the full updateClock logic
 void svgClock::updateClockDisplay() {
-    QTime theTime = QTime::currentTime();
-    
-    // Update the clock coloring (extracted from updateClock)
-#ifndef DEBUGCLOCK
-    int startMinute = theTime.minute();
-#else
-    int startMinute = theTime.second();
-#endif
+    updateColoring(QTime::currentTime());
+}
 
-    if (!coloringIsHidden) {
-        for (int i = 0; i < 60; i++) {
-            int currentMinute = startMinute - i;
-            if (currentMinute < 0) {
-                currentMinute += 60;
-            }
-            if (typeInMinute[currentMinute] != NONE) {
-                if (arc[currentMinute] != nullptr) {
-                    arc[currentMinute]->setPen(QPen(colorForType[typeInMinute[currentMinute]], ARCPENSIZE, Qt::SolidLine, Qt::FlatCap, Qt::RoundJoin));
-                    arc[currentMinute]->setVisible(true);
-                }
-            } else {
-                // arc is hidden
-                if (arc[currentMinute] != nullptr) {
-                    arc[currentMinute]->setVisible(false);
-#ifdef DEBUGCOLORING
-                    arc[currentMinute]->setVisible(true); // DEBUG
+// Colors arc[minute] by the type played in that minute during the last hour.  The colors come
+//   from typeTracker, which also runs the patter and break timers, so the two always agree
+//   (a short pause in a patter is patter on the clock as well).
+void svgClock::updateColoring(const QTime &now)
+{
+    if (coloringIsHidden) {
+        return;
+    }
+#ifndef DEBUGCLOCK
+    int startMinute = now.minute();
+#else
+    int startMinute = now.second();
 #endif
-                }
-            }
+    int maxSecondsAgo = 3600;
+    if (coloringClearedAt.isValid()) {
+        maxSecondsAgo = static_cast<int>(qMin<qint64>(3600, coloringClearedAt.secsTo(QDateTime::currentDateTime())));
+    }
+    QList<int> types = typeTracker.typePerMinute(now.second(), maxSecondsAgo);
+
+    for (int i = 0; i < 60; i++) {
+        int currentMinute = (startMinute - i + 60) % 60;
+        if (arc[currentMinute] == nullptr) {
+            continue;
+        }
+        int type = types.at(i);
+        if (type != NONE) {
+            arc[currentMinute]->setPen(QPen(colorForType[type], ARCPENSIZE, Qt::SolidLine, Qt::FlatCap, Qt::RoundJoin));
+            arc[currentMinute]->setVisible(true);
+        } else {
+            arc[currentMinute]->setVisible(false);
         }
     }
+}
+
+void svgClock::setClubEvent(const QTime &start, const QTime &end, const QColor &color)
+{
+    clubEventSet = true;
+    clubEventStart = start;
+    clubEventEnd = end;
+    clubEventColor = color;
+    updateClubEvent(QTime::currentTime());
+}
+
+void svgClock::clearClubEvent()
+{
+    clubEventSet = false;
+    updateClubEvent(QTime::currentTime());
+}
+
+// The ring is on the 12 hour dial (where the hour hand points), so an event of up to 12 hours fits.
+void svgClock::updateClubEvent(const QTime &now)
+{
+    if (eventArcDone == nullptr || eventArcToGo == nullptr) {
+        return;
+    }
+    if (!clubEventSet) {
+        eventArcDone->setVisible(false);
+        eventArcToGo->setVisible(false);
+        return;
+    }
+
+    auto minutesOfDay = [](const QTime &t) { return t.hour() * 60 + t.minute(); };
+    int start = minutesOfDay(clubEventStart);
+    int length = (minutesOfDay(clubEventEnd) - start + 24 * 60) % (24 * 60);
+    length = qMin(length, 12 * 60);
+    int done = (minutesOfDay(now) - start + 24 * 60) % (24 * 60);
+    done = qBound(0, done, length);
+
+    // QGraphicsArcItem angles: 1/16 degree, counterclockwise from 3 o'clock.  One minute is
+    //   0.5 degree on the 12 hour dial; 12 o'clock is 90 degrees.
+    auto angleOf = [](int minuteOfDay) { return 90.0 - 0.5 * (minuteOfDay % (12 * 60)); };
+    eventArcDone->setStartAngle(static_cast<int>(16.0 * angleOf(start)));
+    eventArcDone->setSpanAngle(static_cast<int>(-16.0 * 0.5 * done));
+    eventArcToGo->setStartAngle(static_cast<int>(16.0 * angleOf(start + done)));
+    eventArcToGo->setSpanAngle(static_cast<int>(-16.0 * 0.5 * (length - done)));
+
+    QColor faint(clubEventColor);
+    faint.setAlpha(70);
+    eventArcDone->setPen(QPen(clubEventColor, 2.5, Qt::SolidLine, Qt::FlatCap));
+    eventArcToGo->setPen(QPen(faint, 2.5, Qt::SolidLine, Qt::FlatCap));
+    eventArcDone->setVisible(done > 0);
+    eventArcToGo->setVisible(length - done > 0);
 }
 
 // CLOCK COLORING ------
 void svgClock::setSegment(unsigned int hour, unsigned int minute, unsigned int second, unsigned int type)
 {
-
-    // TODO(#39): I have discovered a truly marvelous idea for showing session activity on the clock face,
-    //    which this margin is too narrow to contain....
-    if (type == NONE) {
-        if (hour != lastHourSet[minute]) {
-            lastHourSet[minute] = hour;  // remember that we set this segment for this hour
-            typeInMinute[minute] = NONE; //   clear out the color, as the minute hand goes around, but only ONCE
-        }
-    }
-    else {
-        // normal type, always update the current minute
-        typeInMinute[minute] = type;
-    }
-
-    // TODO(#39): use the timeSegmentList instead of the typeInMinute[] and lastHourSet[] to do Clock Coloring
-
+    // The coloring comes from typeTracker (updateColoring()), which remembers the last hour.
+    Q_UNUSED(hour)
+    Q_UNUSED(minute)
     Q_UNUSED(second)
     typeTracker.addSecond(type);  // NOTE: THIS clock needs to call typeTracker here, because analogClock no longer does it
     // typeTracker.printState("svgClock::setSegment():"); // DEBUG
@@ -507,10 +504,7 @@ void svgClock::setHidden(bool hidden) {
 }
 
 void svgClock::clearClockColoring() {
-    for (int i = 0; i < 60; i++) {
-        typeInMinute[i] = NONE;
-        lastHourSet[i] = -1;     // invalid hour, matches no real hour
-    }
+    coloringClearedAt = QDateTime::currentDateTime(); // the timers keep what they know; only the coloring forgets
     updateClock(); // immediately update the clock coloring
 }
 
@@ -577,7 +571,7 @@ void svgClock::handleTimerLabels()
 
 
     // To debug, change 60 to 5
-    int maxPatterLength = tipLengthAlarmMinutes * SECSPERMIN;  // the user's preference for MAX PATTER LENGTH (converted to seconds)
+    int maxPatterLength = patterLengthAlarmMinutes * SECSPERMIN;  // the user's preference for MAX PATTER LENGTH (converted to seconds)
     int maxBreakLength = breakLengthAlarmMinutes * SECSPERMIN;  // the user's preference for MAX BREAK LENGTH (converted to seconds)
 
     // DDD(maxPatterLength)
@@ -585,7 +579,7 @@ void svgClock::handleTimerLabels()
 
     currentTimerState = TIMERNOTEXPIRED;  // clear clear
     if (timerLabelSD != nullptr && timerLabelCuesheet != nullptr && timerLabelWarning != nullptr) {
-        if (patterLengthSecs == -1 || !tipLengthTimerEnabled) {
+        if (patterLengthSecs == -1 || !patterLengthTimerEnabled) {
             // if not patter, or the patter timer is disabled
             if (breakLengthSecs == -1 || !breakLengthTimerEnabled) {
                 // AND if also it's not break or the break timer is disabled
@@ -666,7 +660,8 @@ void svgClock::handleTimerLabels()
                 }
                 currentTimerState &= ~LONGTIPTIMEREXPIRED;  // clear
                 currentTimerState |= BREAKTIMEREXPIRED;  // set
-                // TODO(#39): optionally play a sound, or start the next song
+                // on this transition MainWindow plays the end-of-break sound and, if the user wants
+                //   that, starts the next song (on_UIUpdateTimerTick)
             } else {
                 // either we have 1 state known (e.g. NONE for 3600 secs), OR
                 //   we are not in None state right now, and we know what we're doing (e.g. playing Extras or Singers as break music)
@@ -727,7 +722,7 @@ void svgClock::handleTimerLabels()
 
             currentTimerState |= LONGTIPTIMEREXPIRED;  // set
             currentTimerState &= ~BREAKTIMEREXPIRED;    // clear
-            // TODO(#39): play a sound, if enabled
+            // on this transition MainWindow plays the long tip sound the user chose
         } else {
             // DDD(patterLengthSecs)
             // DDD(maxPatterLength+15)
@@ -749,8 +744,10 @@ void svgClock::handleTimerLabels()
                 timerLabelSD->setText(newtext);
                 timerLabelCuesheet->setText(newtext);
             }
-            // TODO(#39): play a more serious sound, if enabled
+            // on the transition to LONGTIPTIMERSERIOUS MainWindow plays the second, more insistent
+            //   reminder, if the user wants one
             currentTimerState |= LONGTIPTIMEREXPIRED;  // set
+            currentTimerState |= LONGTIPTIMERSERIOUS;  // set
             currentTimerState &= ~BREAKTIMEREXPIRED;    // clear
         }
     }

@@ -84,6 +84,8 @@ void MainWindow::haveDuration2(const QString &decodedFilename)
     ui->seekBar->setMaximum(static_cast<int>(cBass->FileLength)-1); // tricky! see InitializeSeekBar
 
     cBass->getWaveform(waveform, WAVEFORMSAMPLES);
+    cBass->getWaveform(waveformLeft, WAVEFORMSAMPLES, 1);
+    cBass->getWaveform(waveformRight, WAVEFORMSAMPLES, 2);
     //    ui->seekBar->updateBgPixmap(waveform, WAVEFORMSAMPLES);  // don't need this, because we call it in secondHalfOfLoad, too
 
 
@@ -519,19 +521,18 @@ void MainWindow::Info_Seekbar(bool forceSlider)
     // FLASHCALLS ------------------------------------------------------
     int flashCallEverySeconds = prefsManager.Getflashcalltiming().toInt();
     if (currentPos_i % flashCallEverySeconds == 0 && currentPos_i != 0) {
-        // Now pick a new random number, but don't pick the same one twice in a row.
-        // TODO(#41): should really do a permutation over all the allowed calls, with no repeats
-        //   but this should be good enough for now, if the number of calls is sufficiently
-        //   large.
+        // The next call of a shuffled round: every call once before any call again.
         randomizeFlashCall();
     }
 
-    if (flashCalls.length() != 0) {
+    if (!flashCalls.isEmpty()) {
         // if there are flash calls on the list, then Flash Calls are enabled.
-        if (cBass->currentStreamState() == BASS_ACTIVE_PLAYING && (currentSongIsPatter || currentSongIsUndefined)) { // FLASH calls enabled if Patter OR Unknown type
+        // The first call shows up only after the first interval, so the title of the patter
+        //   stays visible for the first N seconds of it.
+        if (cBass->currentStreamState() == BASS_ACTIVE_PLAYING && (currentSongIsPatter || currentSongIsUndefined)
+            && currentPos_i >= flashCallEverySeconds) { // FLASH calls enabled if Patter OR Unknown type
             // if playing, and Patter type
-            // TODO(#41): don't show any random calls until at least the end of the first N seconds
-            setNowPlayingLabelWithColor(flashCalls[randCallIndex], true);
+            setNowPlayingLabelWithColor(flashCalls.current(), true);
 
             flashCallsVisible = true;
          } else {
@@ -804,6 +805,19 @@ void MainWindow::on_UIUpdateTimerTick(void)
         }
     }
 
+    if ((newTimerState & LONGTIPTIMERSERIOUS) && !(oldTimerState & LONGTIPTIMERSERIOUS)
+        && prefsManager.GetlongTipSecondReminder()) {
+        // one-shot transition to "LONG" flashing, 15 seconds after the first reminder: a more
+        //   insistent one.  soundfx/long_tip_serious.mp3 if the user put one there, otherwise the
+        //   long tip sound, twice.
+        if (QFileInfo::exists(musicRootPath + "/soundfx/long_tip_serious.mp3")) {
+            playSFX("long_tip_serious");
+        } else {
+            playSFX("long_tip");
+            QTimer::singleShot(1500, this, [this]() { playSFX("long_tip"); });
+        }
+    }
+
     if ((newTimerState & BREAKTIMEREXPIRED) && !(oldTimerState & BREAKTIMEREXPIRED)) {
         // one-shot transition to End of Break
         //  2 => visual indicator only
@@ -820,6 +834,12 @@ void MainWindow::on_UIUpdateTimerTick(void)
             default:
                 playSFX(QString::number(breakLengthAlarmAction-3));
                 break;
+        }
+
+        // and, if the user wants that, start the song that is loaded (the next one)
+        if (prefsManager.GetbreakOverStartsNextSong() && songLoaded
+            && cBass->currentStreamState() != BASS_ACTIVE_PLAYING) {
+            on_playButton_clicked();
         }
     }
     oldTimerState = newTimerState;
@@ -851,6 +871,7 @@ void MainWindow::on_UIUpdateTimerTick(void)
                 currentSongSecondsPlayedRecorded = false; // not reported yet, because this is a new session
                 microphoneStatusUpdate(); // the "Club: ..." in the status bar
             }
+            updateClockClubEvent(); // the club event ring on the clock face, once a minute
             lastMinuteInHour = currentMinuteInHour;
         }
     }
@@ -915,10 +936,17 @@ void MainWindow::on_vuMeterTimerTick(void)
 
     bool isMono = cBass->GetMono();
 
-    // TODO(#41): iff music is playing.
+    // Only while music is playing; when it stops, the meter drops to zero once and then is
+    //   left alone instead of being repainted 10 times a second.
+    bool isPlaying = (cBass->currentStreamState() == BASS_ACTIVE_PLAYING);
     QString currentTabName = ui->tabWidget->tabText(ui->tabWidget->currentIndex());
-    if (currentTabName == "Music") {
-        ui->vuMeter->levelChanged(levelL_monof, levelRf, isMono);  // 10X/sec, update the vuMeter
+    if (currentTabName == "Music" && (isPlaying || vuMeterWasPlaying)) {
+        if (isPlaying) {
+            ui->vuMeter->levelChanged(levelL_monof, levelRf, isMono);  // 10X/sec, update the vuMeter
+        } else {
+            ui->vuMeter->levelChanged(0.0, 0.0, isMono);
+        }
+        vuMeterWasPlaying = isPlaying;
     }
 }
 
@@ -1082,8 +1110,7 @@ void MainWindow::on_playButton_clicked()
 
     }
     else {
-        // TODO(#41): we might want to restore focus here....
-        // currently playing, so pause playback
+        // currently playing, so pause playback (focus is restored below)
         cBass->Pause();
         ui->playButton->setIcon(*playIcon);  // change PAUSE to PLAY
         ui->actionPlay->setText("Play");

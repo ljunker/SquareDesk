@@ -59,6 +59,23 @@
 
 #include "tablenumberitem.h"
 
+// The slot (0-2) of a table, by its objectName(); -1 for the songTable, which has no slot.
+static int slotForTableName(const QString &tableName)
+{
+    static const QMap<QString, int> slotByName{
+        {"playlist1Table", 0},
+        {"playlist2Table", 1},
+        {"playlist3Table", 2},
+        {"songTable", -1},
+    };
+    auto it = slotByName.constFind(tableName);
+    if (it == slotByName.constEnd()) {
+        qWarning() << "No playlist slot for table" << tableName;
+        return 0;
+    }
+    return it.value();
+}
+
 static QRegularExpression title_tags_remover2("(\\&nbsp\\;)*\\<\\/?span( .*?)?>");
 static QRegularExpression spanPrefixRemover2("<span style=\"color:.*\">(.*)</span>", QRegularExpression::InvertedGreedinessOption);
 
@@ -423,14 +440,7 @@ void MyTableWidget::dropEvent(QDropEvent *event)
 
         event->acceptProposedAction();
 
-        int whichSlot = 0;
-        if (this == ((MainWindow *)mw)->ui->playlist1Table) {
-            whichSlot = 0;
-        } else if (this == ((MainWindow *)mw)->ui->playlist2Table) {
-            whichSlot = 1;
-        } else if (this == ((MainWindow *)mw)->ui->playlist3Table) {
-            whichSlot = 2;
-        }
+        int whichSlot = slotForTableName(objectName());
 
         ((MainWindow *)mw)->slotModified[whichSlot] = true;
 
@@ -456,32 +466,8 @@ void MyTableWidget::dropEvent(QDropEvent *event)
 
         QString destName = objectName();
 
-        // TODO(#40): use a QMap here
-        int sourceSlot = 0;
-        if (sourceName == "playlist1Table") {
-            sourceSlot = 0;
-        } else if (sourceName == "playlist2Table") {
-            sourceSlot = 1;
-        } else if (sourceName == "playlist3Table") {
-            sourceSlot = 2;
-        } else if (sourceName == "songTable") {
-            sourceSlot = -1;
-        } else {
-            qDebug() << "SLOT ERROR: " << sourceName;
-        }
-
-        int destSlot = 0;
-        if (destName == "playlist1Table") {
-            destSlot = 0;
-        } else if (destName == "playlist2Table") {
-            destSlot = 1;
-        } else if (destName == "playlist3Table") {
-            destSlot = 2;
-        } else if (destName == "songTable") {
-            destSlot = -1;
-        } else {
-            qDebug() << "SLOT ERROR" << destName;
-        }
+        int sourceSlot = slotForTableName(sourceName);
+        int destSlot = slotForTableName(destName);
 
         // source is playlist OR track filter
         QString sourceRelPath, destRelPath;
@@ -550,7 +536,7 @@ void MyTableWidget::dropEvent(QDropEvent *event)
                 } else {
                     // source is Playlist, dest is Playlist
                     if (sourceName == destName) {
-                        // TODO(#40): dragging within a playlist we want to support
+                        // not reached: a drag within one playlist is the INTERNAL MOVE/REORDER above
                     } else {
                         // dragging between playlists we want to support
                         // --- Fix: insert at drop position, not at end ---

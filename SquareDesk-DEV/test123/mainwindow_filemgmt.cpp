@@ -288,36 +288,11 @@ void MainWindow::loadMP3File(QString MP3FileName, QString songTitle, QString son
 
     t.elapsed(__LINE__);
 
-    // let's do a quick preview (takes <1ms), to see if the intro/outro are already set.
-    SongSetting settings1;
-    double intro1 = 0.0;
-    double outro1 = 0.0;
-    // bool isSetIntro1 = false;
-    // bool isSetOutro1 = false;
-    if (songSettings.loadSettings(currentMP3filenameWithPath, settings1)) {
-        if (settings1.isSetIntroPos()) {
-            intro1 = settings1.getIntroPos();
-            // isSetIntro1 = true;
-        }
-        if (settings1.isSetOutroPos()) {
-            outro1 = settings1.getOutroPos();
-            // isSetOutro1 = true;
-        }
-    }
-
-    // TODO(#38): intro1 and outro1 are NOT used in cBass anymore
-    cBass->StreamCreate(MP3FileName.toStdString().c_str(), &startOfSong_sec, &endOfSong_sec, intro1, outro1);  // load song, and figure out where the song actually starts and ends
+    // Start decoding.  Where the music starts and ends, and the intro/outro, are worked out
+    //   once the decode is done (secondHalfOfLoad -> mainwindow_songload.cpp).
+    cBass->StreamCreate(MP3FileName.toStdString().c_str());
 
     t.elapsed(__LINE__);
-
-    // OK, by this time we always have an introOutro
-    //   if DB had one, we didn't scan, and just used that one
-    //   if DB did not have one, we scanned
-
-
-#ifdef REMOVESILENCE
-        startOfSong_sec = (startOfSong_sec > 1.0 ? startOfSong_sec - 1.0 : 0.0);  // start 1 sec before non-silence
-#endif
 
     QStringList ss = MP3FileName.split('/');
     QString fn = ss.at(ss.size()-1);

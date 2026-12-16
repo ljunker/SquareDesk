@@ -28,7 +28,8 @@
 
 #include <cmath>
 
-SongTempoRange tempoRangeForSong(int detectedBPM, double id3BPM, const QString &categoryName)
+SongTempoRange tempoRangeForSong(int detectedBPM, double id3BPM, const QString &categoryName,
+                                 const QStringList &typesWithoutBPM)
 {
     // If the file has an embedded TBPM frame in the ID3 tag, then it overrides the MiniBPM auto-detect of BPM
     bool songBPM_fromID3tag = (id3BPM != 0.0);
@@ -38,16 +39,14 @@ SongTempoRange tempoRangeForSong(int detectedBPM, double id3BPM, const QString &
     //   returns a number at the limits, when it's actually out of range.
     // An explicit ID3 TBPM tag is trusted by the user, so it gets a much wider sanity range
     //   than MiniBPM's auto-detected BPM (which is unreliable near its limits).
-    // Also, turn off BPM for xtras (they are all over the place, including round dance cues, which have no BPM at all).
-    //
-    // TODO(#38): make the types for turning off BPM detection a preference
+    // Also, turn off BPM for the types in typesWithoutBPM (a preference, default "extras").
     bool songBPMinRange = songBPM_fromID3tag ? (songBPM >= 60 && songBPM <= 300)
                                               : (songBPM >= 125-15 && songBPM <= 125+15);
 
     SongTempoRange range;
     range.baseBPM = songBPM;  // remember the base-level BPM of this song, for when the Tempo slider changes later
 
-    if (songBPMinRange && categoryName != "extras") {
+    if (songBPMinRange && !typesWithoutBPM.contains(categoryName, Qt::CaseInsensitive)) {
         range.tempoIsBPM   = true;
         range.minimum      = songBPM - 15;
         range.maximum      = songBPM + 15;
@@ -61,6 +60,17 @@ SongTempoRange tempoRangeForSong(int detectedBPM, double id3BPM, const QString &
     }
 
     return(range);
+}
+
+QStringList typesWithoutBPMFromPref(const QString &pref)
+{
+    QStringList types;
+    for (const QString &t : pref.split(',', Qt::SkipEmptyParts)) {
+        if (!t.trimmed().isEmpty()) {
+            types.append(t.trimmed());
+        }
+    }
+    return types;
 }
 
 int savedTempoForSlider(const SongSetting &settings, bool tempoIsBPM,

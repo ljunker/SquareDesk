@@ -83,6 +83,8 @@ public:
     QList<ClubInfo> getClubInfoList();
     int getSelectedClubRow();                          // a row of getClubInfoList(), or -1
     void setSelectedClubId(int id);                    // the club with this rowid, if it's still there
+    void setAudioOutputDevice(const QString &description);  // "" = system default (issue #38)
+    QString audioOutputDevice() const;
     void setTagColor(const QString &tagName, const QString &color, bool foreground);
 
     int getActiveTab();

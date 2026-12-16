@@ -55,6 +55,7 @@
 #define LONGTIPTIMEREXPIRED (0x01)
 #define BREAKTIMEREXPIRED   (0x02)
 #define THIRTYSECWARNING    (0x04)
+#define LONGTIPTIMERSERIOUS (0x08)  // 15 seconds after LONGTIPTIMEREXPIRED, when "LONG" starts to flash
 
 // -----------------------------------
 class svgClock : public QLabel
@@ -73,8 +74,15 @@ public:
 
     void finishInit(); // color the ticks
     void setSegment(unsigned int hour, unsigned int minute, unsigned int second, unsigned int type);
-    unsigned int typeInMinute[60]; // remembers the type for this minute
-    unsigned int lastHourSet[60];  // remembers the hour when the type was set for that minute
+
+    // A Patter-None-Patter pause shorter than this is still patter; longer is a break.
+    void setPatterPauseSeconds(int seconds) { typeTracker.consolidateNSecondsOfNone = seconds; }
+
+    // The club event going on now, as a thin ring around the outside of the face, in the club's
+    //   color: the part already over solid, the rest faint (issue #39).  <start> and <end> are
+    //   local times today (end before start: the event runs past midnight).
+    void setClubEvent(const QTime &start, const QTime &end, const QColor &color);
+    void clearClubEvent();
 
     void setColorForType(int type, QColor theColor);
     QColor colorForType[10];
@@ -94,9 +102,9 @@ public:
     bool tipLengthAlarm;
     bool breakLengthAlarm;
 
-    bool tipLengthTimerEnabled; // TODO(#39): rename to patterLengthTimerEnabled
-    bool tipLength30secEnabled; // TODO(#39): rename
-    int tipLengthAlarmMinutes; // TODO(#39): rename to patterLengthAlarmMinutes
+    bool patterLengthTimerEnabled;
+    bool patterLength30secEnabled;
+    int patterLengthAlarmMinutes;
     bool breakLengthTimerEnabled;
     int breakLengthAlarmMinutes;
 
@@ -131,6 +139,14 @@ signals:
 private:
     QString currentThemeString;
     void updateClock();
+    void updateColoring(const QTime &now);  // the arcs, from typeTracker
+    void updateClubEvent(const QTime &now);
+
+    QDateTime coloringClearedAt;  // "Clear clock coloring": nothing played before this is shown
+
+    bool clubEventSet = false;
+    QTime clubEventStart, clubEventEnd;
+    QColor clubEventColor;
 
     void paintEvent(QPaintEvent *pe);
     void resizeEvent(QResizeEvent *re);
@@ -154,6 +170,8 @@ private:
     QGraphicsEllipseItem *secondDot;
 
     QGraphicsArcItem *arc[60];  // 60 of these pointers
+    QGraphicsArcItem *eventArcDone = nullptr;  // the club event ring: the part that is over
+    QGraphicsArcItem *eventArcToGo = nullptr;  //   and the part still to come
     QGraphicsLineItem *tick[8]; //  8 of these
     QTimer secondTimer;
 

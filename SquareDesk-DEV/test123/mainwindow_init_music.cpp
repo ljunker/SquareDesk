@@ -306,7 +306,10 @@ void MainWindow::initializeMusicPlaybackControls() {
 
     //    QIcon dd(":/graphics/darkPlay.png"); // I can't stick this in the MainWindow object without getting errors either...
 
-    waveform = new float[WAVEFORMSAMPLES];
+    waveform = new float[WAVEFORMSAMPLES]();
+    waveformLeft = new float[WAVEFORMSAMPLES]();   // the stereo waveform (issue #38)
+    waveformRight = new float[WAVEFORMSAMPLES]();
+    ui->seekBar->setStereoWaveform(prefsManager.GetwaveformStereo(), waveformLeft, waveformRight);
 
     auditionInProgress = false;
     auditionSingleShotTimer.setSingleShot(true);
@@ -626,8 +629,8 @@ void MainWindow::initializeMusicSongTable() {
     ui->songTable->setColumnWidth(kTypeCol,96);
     ui->songTable->setColumnWidth(kLabelCol,80);
 
-    ui->songTable->setColumnWidth(kTitleCol,350);
-    //  TODO(#40): kTitleCol should be always expandable, so don't set width here
+    // kTitleCol has no width of its own: it is the slack column (setSlackColumn above), which
+    //   takes whatever the other columns leave.
 
     ui->songTable->setColumnWidth(kLevelsCol, 60);
     ui->songTable->setColumnWidth(kRecentCol, 70);
@@ -666,6 +669,7 @@ void MainWindow::initializeMusicSongTable() {
         ui->songTable->horizontalHeader()->visualIndex(kPlaylistNameCol) + 1);
 
     ui->songTable->setColumnHidden(kLevelsCol, true); // levels column starts out hidden, same as the playlist Levels column
+    ui->songTable->updateSlackColumn();  // the widths above changed what is left for kTitleCol
 
     // The Audition column's header is a blank square in the top left corner.  It was sortable,
     //   which is worse than useless: every row has an audition button and the item behind it has

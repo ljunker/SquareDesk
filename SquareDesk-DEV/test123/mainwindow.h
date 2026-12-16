@@ -175,6 +175,7 @@
 
 #include "third_party/levelmeter.h"
 #include "songsettings.h"
+#include "dancepaths.h"
 #include "clubinfo.h"
 #include "clubsuggester.h"    // ClubSuggestion, for reviewClubSuggestions() (issue #1814)
 
@@ -337,7 +338,15 @@ public:
     QStringList highlightedCalls;
 
     // SD Frame management
-    QString frameName;
+    QString currentDanceName;  // the dance (folder in sd/dances) loaded in the Dance Arranger
+    QHash<QListWidget *, QString> loadedSidebarFrames;  // what each sidebar list shows (issue #36)
+    QString lastKnownResolve;                           // the last real resolve SD showed
+    static bool isMeaningfulResolve(const QString &r) {
+        return !r.isEmpty() && r != "(no matches)" && r != "SUBSIDIARY CALL";
+    }
+    void SDAcceptResolverChoice();
+    QString askBadSequenceReason();
+    void SDUpdateEditButtonsForMissingFrames();
     QStringList frameFiles;
     QStringList frameVisible;
     QVector<int> frameCurSeq;

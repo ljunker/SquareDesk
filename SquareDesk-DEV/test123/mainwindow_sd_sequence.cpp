@@ -755,7 +755,7 @@ void MainWindow::on_actionSave_Current_Dance_As_HTML_triggered()
     RecursionGuard dialog_guard(inPreferencesDialog);
 
     QString nowISO8601 = QDateTime::currentDateTime().toString(Qt::ISODate).replace("-","").replace(":","");
-    QString pathToDefaultHTMLOutputFile = (musicRootPath + "/sd/dances/" + frameName + "/" + frameName + "_" + nowISO8601 + "Z.html"); // frameName here is really "dance name"
+    QString pathToDefaultHTMLOutputFile = (DancePaths::danceDir(musicRootPath, currentDanceName) + "/" + currentDanceName + "_" + nowISO8601 + "Z.html"); // currentDanceName here is really "dance name"
 
     QString outputFilename = QFileDialog::getSaveFileName(this,
                                                             tr("Save Dance As HTML"),
@@ -764,7 +764,7 @@ void MainWindow::on_actionSave_Current_Dance_As_HTML_triggered()
     if (!outputFilename.isNull())
     {
         // ====== get the list of filenames to output
-        QDirIterator dirIt(musicRootPath + "/sd/dances/" + frameName);
+        QDirIterator dirIt(DancePaths::danceDir(musicRootPath, currentDanceName));
         QStringList files;
         while (dirIt.hasNext()) {
             dirIt.next();
@@ -791,7 +791,7 @@ void MainWindow::on_actionSave_Current_Dance_As_HTML_triggered()
         stream << "<!DOCTYPE html>\n\n";
         stream << "<HTML>\n";
         stream << "    <HEAD> " + newVersionString + "\n";
-        stream << "    <TITLE> " + frameName + "</TITLE>\n";
+        stream << "    <TITLE> " + currentDanceName + "</TITLE>\n";
         stream << "        <STYLE>\n";
         stream << "            body, p, font { font-family: Verdana; font-size: 3.0em; font-weight: Normal; color: #000000; background: #FFFFFF; margin-top: 0px; margin-bottom: 0px;}\n";
         stream << "            .dance        { font-size: 2.0em;     font-weight: 699;    color: #000000;}\n";
@@ -799,7 +799,7 @@ void MainWindow::on_actionSave_Current_Dance_As_HTML_triggered()
         stream << "        </STYLE>\n";
         stream << "    </HEAD>\n";
         stream << "    <BODY>\n";
-        stream << "        <SPAN class=\"dance\">" << frameName << "</SPAN>\n";
+        stream << "        <SPAN class=\"dance\">" << currentDanceName << "</SPAN>\n";
 
         // ====== FOR EACH OF THE INPUT FILES
         for ( const auto& f : files )

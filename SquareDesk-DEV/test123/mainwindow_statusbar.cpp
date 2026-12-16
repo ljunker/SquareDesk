@@ -89,8 +89,8 @@ void MainWindow::microphoneStatusUpdate() {
     bool onSDTab = tabTitle.contains("SD");
     if (onSDTab) {
         QString sdStatus = currentSDKeyboardLevel.toHtmlEscaped();
-        if (!frameName.isEmpty()) {
-            sdStatus += " &middot; " + frameName.toHtmlEscaped();
+        if (!currentDanceName.isEmpty()) {
+            sdStatus += " &middot; " + currentDanceName.toHtmlEscaped();
         }
         statusSDLabel->setText(statusIcon("sd") + "&nbsp;" + sdStatus);
     }

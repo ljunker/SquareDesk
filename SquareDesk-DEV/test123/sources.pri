@@ -71,6 +71,7 @@ SOURCES += main.cpp\
     playlists_applemusic.cpp \
     applemusicfilter.cpp \
     labelparser.cpp \
+    dancepaths.cpp \
     flashcallpicker.cpp \
     songmarkers.cpp \
     preferencesdialog.cpp \
@@ -200,6 +201,7 @@ HEADERS  += mainwindow.h \
     songhistoryexportdialog.h \
     applemusicfilter.h \
     labelparser.h \
+    dancepaths.h \
     flashcallpicker.h \
     songmarkers.h \
     preferencesdialog.h \

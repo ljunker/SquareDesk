@@ -422,6 +422,29 @@ void MainWindow::dancerNameChanged() {  // when text in any dancerName field cha
 
 // take care of F1 - F12 and UP/DOWN/LEFT/RIGHT and combinations when SD tab is showing ------------------------
 //  NOTE: LEFT/RIGHT are already translated to F11/F12 by the time we get here
+// Asks why a sequence was marked BAD; the answer is the reason code for sequenceUsed.csv.
+//   Cancel (or Escape) records "NA", so rating stays a single keypress for those who don't care.
+QString MainWindow::askBadSequenceReason()
+{
+    QStringList items;
+    const auto reasons = DancePaths::badReasons();
+    for (const auto &r : reasons) {
+        items << r.second;
+    }
+    bool ok = false;
+    const QString chosen = QInputDialog::getItem(this, tr("Sequence Marked BAD"), tr("Why was it bad?"),
+                                                 items, 0, true, &ok);  // editable: a free-text reason is fine too
+    if (!ok) {
+        return QStringLiteral("NA");
+    }
+    for (const auto &r : reasons) {
+        if (r.second == chosen) {
+            return r.first;
+        }
+    }
+    return chosen;  // free text (sequencesUsedLine() keeps commas out of it)
+}
+
 bool MainWindow::handleSDFunctionKey(QKeyCombination keyCombo, QString text) {
     Q_UNUSED(text)
 
@@ -430,9 +453,9 @@ bool MainWindow::handleSDFunctionKey(QKeyCombination keyCombo, QString text) {
     bool shiftDown   = modifiers & Qt::ShiftModifier;       // true iff SHIFT was down when key was pressed
     bool commandDown = modifiers & Qt::ControlModifier;     // true iff CMD (MacOS) or CTRL (others) was down when key was pressed
 
-    const int kUNRATED = 0;
-    const int kGOOD = 1;
-    const int kBAD = 2;
+    const int kUNRATED = DancePaths::Unrated;
+    const int kGOOD = DancePaths::Good;
+    const int kBAD = DancePaths::Bad;
 
     if (inPreferencesDialog || !trapKeypresses || (prefDialog != nullptr)) {
         return false;
@@ -441,7 +464,7 @@ bool MainWindow::handleSDFunctionKey(QKeyCombination keyCombo, QString text) {
     int centralIndex = frameVisible.indexOf("central");
     int newIndex;
 
-    QString pathToSequenceUsedFile = (musicRootPath + "/sd/dances/" + frameName + "/sequenceUsed.csv");
+    QString pathToSequenceUsedFile = DancePaths::sequencesUsedPath(musicRootPath, currentDanceName);
     QFile currentFile(pathToSequenceUsedFile);
     // QFileInfo info(pathToSequenceUsedFile);
 
@@ -455,10 +478,6 @@ bool MainWindow::handleSDFunctionKey(QKeyCombination keyCombo, QString text) {
     if (shiftDown) {
         // SHIFT-something
         switch (key) {
-            case Qt::Key_Left:
-                break; // TODO(#36): go to previous frame
-            case Qt::Key_Right:
-                break; // TODO(#36): go to next frame
             case Qt::Key_Up:
                 break;
             case Qt::Key_Down:
@@ -470,12 +489,14 @@ bool MainWindow::handleSDFunctionKey(QKeyCombination keyCombo, QString text) {
                 break;
             case Qt::Key_F10:
                 break;
+            case Qt::Key_Left:   // SHIFT-LEFT = SHIFT-F11: go to the previous frame
             case Qt::Key_F11:
                 newIndex = fmax(centralIndex - 1, 0);
                 frameVisible[centralIndex] = "sidebar";
                 frameVisible[newIndex] = "central";
                 refreshSDframes(); // load 3 sidebar and 1 central frame, update labels, update context menu for Save button
                 break;
+            case Qt::Key_Right:  // SHIFT-RIGHT = SHIFT-F12: go to the next frame
             case Qt::Key_F12:
                 newIndex = fmin(centralIndex + 1, 3);
                 frameVisible[centralIndex] = "sidebar";
@@ -572,15 +593,16 @@ bool MainWindow::handleSDFunctionKey(QKeyCombination keyCombo, QString text) {
                         // MARK SEQUENCE AS BAD/USED, THEN MOVE TO NEXT SEQUENCE (equiv to CSDS Ctrl-P)
                         //  Note: marking a sequence as BAD will override the GOOD flag that might have been set earlier.
                         //        The LAST indicator in the sequenceUsed file will be the latest one.
-                        out << now << "," << currentSequenceAuthor << "," << currentSequenceRecordNumber << ",BAD,NA\n"; // BAD: reason is always NA right now (TODO(#36): add a reason code here!)
+                        out << DancePaths::sequencesUsedLine(now, currentSequenceAuthor, currentSequenceRecordNumber,
+                                                             DancePaths::Bad, askBadSequenceReason());
                     } else if (sequenceStatus[currentSequenceRecordNumberi] == kGOOD) {
                         // MARK SEQUENCE AS GOOD/USED, THEN MOVE TO NEXT SEQUENCE  (equiv to CSDS U)
                         //  Note: marking a sequence as GOOD will override the BAD flag that might have been set earlier.
                         //        The LAST indicator in the sequenceUsed file will be the latest one.
-                        out << now << "," << currentSequenceAuthor << "," << currentSequenceRecordNumber << ",GOOD,NA\n"; // GOOD: reason is always NA
+                        out << DancePaths::sequencesUsedLine(now, currentSequenceAuthor, currentSequenceRecordNumber, DancePaths::Good, "NA");
                     } else {
                         // MARK SEQUENCE AS UNRATED
-                        out << now << "," << currentSequenceAuthor << "," << currentSequenceRecordNumber << ",UNRATED,NA\n"; // UNRATED: reason is always NA
+                        out << DancePaths::sequencesUsedLine(now, currentSequenceAuthor, currentSequenceRecordNumber, DancePaths::Unrated, "NA");
                     }
 
                     currentFile.close();
@@ -603,7 +625,7 @@ bool MainWindow::handleSDFunctionKey(QKeyCombination keyCombo, QString text) {
                 SDSetCurrentSeqs(4); // persist the new Current Sequence numbers
                 refreshSDframes(); // load 3 sidebar and 1 central frame, update labels, update context menu for Save button
             }
-            // TODO(#36): should set selection to first item in list, if in Dance Arranger
+            // (loading the next sequence selects its first call: see selectFirstItemOnLoad in loadFrame())
             break;
 
         default: break;

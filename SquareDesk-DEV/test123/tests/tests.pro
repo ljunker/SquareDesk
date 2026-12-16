@@ -16,6 +16,7 @@ SUBDIRS = \
     tst_embeddedserver \
     tst_cuesheetmatcher \
     tst_labelparser \
+    tst_dancepaths \
     tst_danceprograms \
     tst_playlistcsv \
     tst_sdoutputparser \

@@ -225,14 +225,14 @@ void MainWindow::rescanForSDDances() {
     QString lastDance = prefsManager.GetlastDance();
     QAction *matchAction = NULL;	// which item to be made selected
     int whichItem = 0;
-    frameName = "";
+    currentDanceName = "";
     for (const auto &shortName : dances) {
         QAction *actionOne = dancesSubmenu->addAction(shortName);
         actionOne->setActionGroup(sdActionGroupDances);
         actionOne->setCheckable(true);
         actionOne->setChecked(false);	// one will be checked below
         if (whichItem == 0 || lastDance == shortName) {
-            frameName = shortName;
+            currentDanceName = shortName;
             matchAction = actionOne;
         }
         whichItem++;
@@ -242,9 +242,9 @@ void MainWindow::rescanForSDDances() {
         matchAction->setChecked(true);        // make it selected
     } // else there were not dances found at all (should be caught by test below)
 
-    if (frameName == "") {
+    if (currentDanceName == "") {
         // if ZERO dances found, make one
-        sdLoadDance("SampleDance"); // TODO(#36): is there a better name for this?
+        sdLoadDance(DancePaths::kDefaultDanceName);
         // NOTE: if there was SOME frame (dance) found, then don't load it until later, when we make the menu
     }
 
@@ -461,20 +461,22 @@ void MainWindow::restoreSDLevel()
 // initializeSDTab(): the Move/Append Sequence menu of the Move button
 void MainWindow::initializeSDMoveSequenceMenu()
 {
+    // rebuilt whenever a dance is loaded, so the items name the current frame files
+    if (QMenu *oldMenu = ui->pushButtonSDMove->menu()) {
+        ui->pushButtonSDMove->setMenu(nullptr);
+        oldMenu->deleteLater();
+    }
     QMenu *saveSDMenu = new QMenu(this);
 
-    // TODO(#36): These strings must be dynamically created, based on current selections for F1-F7 frame files
     QMenu* submenuMove = saveSDMenu->addMenu("Move Sequence to");
-    submenuMove->addAction(QString("F1 ") + frameFiles[0] + " ", QKeyCombination(Qt::ShiftModifier, Qt::Key_F1), this, [this]{ SDMoveCurrentSequenceToFrame(0); });
-    submenuMove->addAction(QString("F2 ") + frameFiles[1] + " ", QKeyCombination(Qt::ShiftModifier, Qt::Key_F2), this, [this]{ SDMoveCurrentSequenceToFrame(1); });
-    submenuMove->addAction(QString("F3 ") + frameFiles[2] + " ", QKeyCombination(Qt::ShiftModifier, Qt::Key_F3), this, [this]{ SDMoveCurrentSequenceToFrame(2); });
-    submenuMove->addAction(QString("F4 ") + frameFiles[3] + " ", QKeyCombination(Qt::ShiftModifier, Qt::Key_F4), this, [this]{ SDMoveCurrentSequenceToFrame(3); });
-
     QMenu* submenuCopy = saveSDMenu->addMenu("Append Sequence to");
-    submenuCopy->addAction(QString("F1 ") + frameFiles[0] + " ", QKeyCombination(Qt::AltModifier | Qt::ShiftModifier, Qt::Key_F1), this, [this]{ SDAppendCurrentSequenceToFrame(0); });
-    submenuCopy->addAction(QString("F2 ") + frameFiles[1] + " ", QKeyCombination(Qt::AltModifier | Qt::ShiftModifier, Qt::Key_F2), this, [this]{ SDAppendCurrentSequenceToFrame(1); });
-    submenuCopy->addAction(QString("F3 ") + frameFiles[2] + " ", QKeyCombination(Qt::AltModifier | Qt::ShiftModifier, Qt::Key_F3), this, [this]{ SDAppendCurrentSequenceToFrame(2); });
-    submenuCopy->addAction(QString("F4 ") + frameFiles[3] + " ", QKeyCombination(Qt::AltModifier | Qt::ShiftModifier, Qt::Key_F4), this, [this]{ SDAppendCurrentSequenceToFrame(3); });
+    const int frameCount = std::min(static_cast<int>(frameFiles.size()), 7);  // F1-F7
+    for (int f = 0; f < frameCount; f++) {
+        const QString text = QString("F%1 %2 ").arg(f + 1).arg(frameFiles[f]);
+        const Qt::Key key = static_cast<Qt::Key>(Qt::Key_F1 + f);
+        submenuMove->addAction(text, QKeyCombination(Qt::ShiftModifier, key), this, [this, f]{ SDMoveCurrentSequenceToFrame(f); });
+        submenuCopy->addAction(text, QKeyCombination(Qt::AltModifier | Qt::ShiftModifier, key), this, [this, f]{ SDAppendCurrentSequenceToFrame(f); });
+    }
 
     for (const auto &action : submenuCopy->actions()){ // enable shortcuts for all Copy actions
         action->setShortcutVisibleInContextMenu(true);
@@ -483,8 +485,7 @@ void MainWindow::initializeSDMoveSequenceMenu()
         action->setShortcutVisibleInContextMenu(true);
     }
 
-    ui->pushButtonSDMove->setMenu(saveSDMenu);
-    ui->pushButtonSDMove->setVisible(false);
+    ui->pushButtonSDMove->setMenu(saveSDMenu);  // visibility: SDExitEditMode() / edit mode
 }
 
 // ====================================================
@@ -545,20 +546,20 @@ void MainWindow::initializeSDTab() {
     restoreSDLevel();
 
     //    // INIT SD FRAMES ----------------
-    //    frameName = "hoedown1";
+    //    currentDanceName = "hoedown1";
     //    frameFiles   << "biggie"           << "easy"           << "medium"            << "hard";
     //    frameVisible << "sidebar"          << "central"        << "sidebar"           << "sidebar";
     //    frameCurSeq  << 1                  << 1                << 1                   << 1;          // These are persistent in /sd/.current.csv
     //    frameMaxSeq  << 1                  << 1                << 1                   << 1;          // These are updated at init time by scanning.
 
 
-    //    QString pathToFrameFolder(musicRootPath + "/sd/frames/" + frameName);
+    //    QString pathToFrameFolder(musicRootPath + "/sd/frames/" + currentDanceName);
     //    if (!QDir(pathToFrameFolder).exists()) {
-    //        // if the frameName folder does not exist, make it.
+    //        // if the currentDanceName folder does not exist, make it.
     //        QDir().mkpath(pathToFrameFolder); // now the other file creators below should work
     //    }
 
-    //    SDMakeFrameFilesIfNeeded(); // if there aren't any files in <frameName>, make some
+    //    SDMakeFrameFilesIfNeeded(); // if there aren't any files in <currentDanceName>, make some
     //    SDGetCurrentSeqs();   // get the frameCurSeq's for each of the frameFiles (this must be
     //    SDScanFramesForMax(); // update the framMaxSeq's with real numbers (MUST BE DONE AFTER GETCURRENTSEQS)
     //    SDReadSequencesUsed();  // update the local cache with the status that was persisted in this sequencesUsed.csv
@@ -574,7 +575,7 @@ void MainWindow::initializeSDTab() {
     rescanForSDDances(); // calls ultimately to sdLoadDance, which checks to see if something is being edited
     // ------------------
 
-    // TODO(#36): if any frameVisible = {central, sidebar} file is not found, disable all the edit buttons for now
+    // (a dance with missing frame files has its edit buttons disabled: SDUpdateEditButtonsForMissingFrames())
     if (SDtestmode) {
         ui->pushButtonSDSave->setVisible(false);
         ui->actionSave_Sequence->setEnabled(false);

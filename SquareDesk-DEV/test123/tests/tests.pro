@@ -19,6 +19,7 @@ SUBDIRS = \
     tst_dancepaths \
     tst_danceprograms \
     tst_playlistcsv \
+    tst_sdcommentsplitter \
     tst_sdoutputparser \
     tst_flashcallpicker \
     tst_songmarkers \

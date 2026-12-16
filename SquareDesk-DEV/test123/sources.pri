@@ -73,6 +73,7 @@ SOURCES += main.cpp\
     labelparser.cpp \
     dancepaths.cpp \
     flashcallpicker.cpp \
+    sdcommentsplitter.cpp \
     songmarkers.cpp \
     preferencesdialog.cpp \
     preferencesdialog_applemusic.cpp \
@@ -203,6 +204,7 @@ HEADERS  += mainwindow.h \
     labelparser.h \
     dancepaths.h \
     flashcallpicker.h \
+    sdcommentsplitter.h \
     songmarkers.h \
     preferencesdialog.h \
     choreosequencedialog.h \

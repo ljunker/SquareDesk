@@ -324,23 +324,12 @@ bool GlobalEventFilter::handleSDTabKeyPress(QObject *Object, QEvent *Event, Main
     int theKey = KeyEvent->key();
 
 
-    // TODO(#35): Move this stuff to handleSDFunctionKey()....
+    // Which keys are SD function keys is decided by MainWindow::sdKeyIsFunctionKey(), next to
+    //   handleSDFunctionKey() that acts on them; here they are only routed.
     if (ui->lineEditSDInput->hasFocus() && theKey == Qt::Key_Tab) {
         maybeMainWindow->do_sd_tab_completion();
         return true;
-    } else if ((theKey >= Qt::Key_F1 && theKey <= Qt::Key_F12) ||
-               (!ui->lineEditSDInput->hasFocus() &&
-                !ui->sdCurrentSequenceTitle->hasFocus() &&
-                !ui->boy1->hasFocus() &&
-                !ui->boy2->hasFocus() &&
-                !ui->boy3->hasFocus() &&
-                !ui->boy4->hasFocus() &&
-                !ui->girl1->hasFocus() &&
-                !ui->girl2->hasFocus() &&
-                !ui->girl3->hasFocus() &&
-                !ui->girl4->hasFocus() &&
-                (theKey == Qt::Key_G || theKey == Qt::Key_B))
-               ) {
+    } else if (maybeMainWindow->sdKeyIsFunctionKey(theKey)) {
         // this has to come first.
         return (maybeMainWindow->handleSDFunctionKey(KeyEvent->keyCombination(), KeyEvent->text()));
     } else if (ui->tableWidgetCurrentSequence->hasFocus() && theKey == Qt::Key_Left) {
@@ -354,14 +343,10 @@ bool GlobalEventFilter::handleSDTabKeyPress(QObject *Object, QEvent *Event, Main
     } else if (ui->tableWidgetCurrentSequence->hasFocus()) {
         // this has to be second.
         return QObject::eventFilter(Object,Event); // let the tableWidget handle UP/DOWN normally
-    } else if (
-               (ui->boy1->hasFocus() || ui->boy2->hasFocus() || ui->boy3->hasFocus() || ui->boy4->hasFocus() ||
-               ui->girl1->hasFocus() || ui->girl2->hasFocus() || ui->girl3->hasFocus() || ui->girl4->hasFocus())
-               ) {
+    } else if (maybeMainWindow->sdDancerNameFieldHasFocus()) {
         // Handles TAB from field to field.
         // Arrows won't work (they move from sequence to sequence)
-        // TODO(#35): If ENTER is pressed, move to the next field in order.
-        if (theKey == Qt::Key_Return) {
+        if (theKey == Qt::Key_Return || theKey == Qt::Key_Enter) {
             // ENTER moves between fields in TAB order, in a ring (Girl4 goes back to Boy1)
             // Note: This is hard-coded, so TAB order and this code must be manually matched.
             moveFocusToNextDancerNameField();

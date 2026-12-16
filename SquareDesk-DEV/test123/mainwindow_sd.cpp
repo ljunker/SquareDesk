@@ -420,6 +420,29 @@ void MainWindow::dancerNameChanged() {  // when text in any dancerName field cha
     }
 }
 
+// true if one of the 8 dancer name fields (boy1..girl4) has the focus
+bool MainWindow::sdDancerNameFieldHasFocus() const
+{
+    for (const QLineEdit *field : {ui->boy1, ui->boy2, ui->boy3, ui->boy4, ui->girl1, ui->girl2, ui->girl3, ui->girl4}) {
+        if (field->hasFocus()) {
+            return true;
+        }
+    }
+    return false;
+}
+
+// true if key, pressed on the SD tab, goes to handleSDFunctionKey(): F1-F12 always, and G and B
+//   (rate the sequence GOOD/BAD) unless they are typed into a text field
+bool MainWindow::sdKeyIsFunctionKey(int key) const
+{
+    if (key >= Qt::Key_F1 && key <= Qt::Key_F12) {
+        return true;
+    }
+    const bool typingText = ui->lineEditSDInput->hasFocus() || ui->sdCurrentSequenceTitle->hasFocus()
+                            || sdDancerNameFieldHasFocus();
+    return !typingText && (key == Qt::Key_G || key == Qt::Key_B);
+}
+
 // take care of F1 - F12 and UP/DOWN/LEFT/RIGHT and combinations when SD tab is showing ------------------------
 //  NOTE: LEFT/RIGHT are already translated to F11/F12 by the time we get here
 // Asks why a sequence was marked BAD; the answer is the reason code for sequenceUsed.csv.

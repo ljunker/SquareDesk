@@ -30,6 +30,7 @@
 #pragma clang diagnostic push
 #pragma clang diagnostic ignored "-Welaborated-enum-base"
 #include "mainwindow.h"
+#include "sdcommentsplitter.h"
 #pragma clang diagnostic pop
 
 #include "ui_mainwindow.h"
@@ -121,14 +122,12 @@ void MainWindow::paste_to_tableWidgetCurrentSequence() {
         return;
     }
 
-    static QRegularExpression comments("\\(.*\\)", QRegularExpression::InvertedGreedinessOption); // (...) anywhere in the line
     static QRegularExpression singleLineComments("^\\(.*\\)$", QRegularExpression::InvertedGreedinessOption); // ^(...)$
     static QRegularExpression EOLs("[\r\n]");    // CR or NL or CR/NL
     static QRegularExpression nonNullStrings("^.+$");    // one or more characters
 
     QStringList theNewCalls =
-            theText
-            .replace(",", "\n")                     // commas become NLs
+            SDCommentSplitter::removeCommasOutsideComments(theText, "\n")  // commas become NLs (not in comments)
             .split(EOLs, Qt::SkipEmptyParts)
             .replaceInStrings(singleLineComments, "")   // ^(...)$ are reduced to null strings
             .filter(nonNullStrings)                     // null strings (single line comments) removed
@@ -145,9 +144,8 @@ void MainWindow::paste_to_tableWidgetCurrentSequence() {
 
     QStringList allTheCalls = theExistingCalls + theNewCalls;
 
-    // TODO(#35): right now, we can't deal with ANY comments on the first line, so just delete them for now, for safety
-    //   and greater chance of success in pasting
-    allTheCalls[0] = allTheCalls[0].replace(comments, ""); // just the first line!
+    // Comments on the first line are fine: the sequence is started ("heads start") before the comment
+    //   is inserted (see submit_lineEditSDInput_contents_to_sd()).
 
 
     // reset the SD engine, and load in the new concatenated list -----
@@ -692,8 +690,9 @@ void MainWindow::on_actionLoad_Sequence_triggered()
             QTextStream in(&file);
             QString entireSequence = in.readAll();
 
-            // TODO(#35): I think the toLower is handled elsewhere and is not needed here FIX FIX FIX?
-            QStringList theCalls = entireSequence.toLower().split(QRegularExpression("[\r\n]"), Qt::SkipEmptyParts); // listify, and remove blank lines
+            // not lower-cased here: submit_lineEditSDInput_contents_to_sd() lower-cases the call, and
+            //   comments keep the user's capitalization
+            QStringList theCalls = entireSequence.split(QRegularExpression("[\r\n]"), Qt::SkipEmptyParts); // listify, and remove blank lines
 
             //            callsToLoad = theCalls; // load these AFTER we restart the SD engine
 

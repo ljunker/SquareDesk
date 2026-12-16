@@ -293,6 +293,8 @@ public:
     // Key handling and focus management
     bool handleKeypress(int key, QString text);
     bool selectAllInFocusedTable();  // #1795: Cmd-A in songTable or a palette table
+    bool sdKeyIsFunctionKey(int key) const;
+    bool sdDancerNameFieldHasFocus() const;
     bool handleSDFunctionKey(QKeyCombination key, QString text);
     bool someWebViewHasFocus();
     bool optionCurrentlyPressed;

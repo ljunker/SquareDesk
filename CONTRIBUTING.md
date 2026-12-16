@@ -159,9 +159,9 @@ and pull request:
 - the qmake build with **ASan and UBSan**, its unit tests and smoke test,
 - the **unit tests** built with qmake.
 
-[`.github/workflows/macos-build.yml`](.github/workflows/macos-build.yml) builds the macOS
-bundle with CMake on Apple silicon (ad hoc signed) and runs the unit tests. It is marked
-`continue-on-error` until it has been seen to work.
+There is no macOS workflow: hosted macOS runners often waited too long to start. Build and
+test on a Mac by hand instead, with the CMake commands under [macOS](#macos), before a pull
+request that touches macOS code is merged.
 
 ## Debugging
 

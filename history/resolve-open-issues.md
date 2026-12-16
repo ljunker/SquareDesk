@@ -11,8 +11,9 @@ Notes from the branch `chore/resolve-open-issues`, which closes all of them.
   `git filter-repo`. The history was not rewritten.
 - **#11, CMake**: CMake builds the macOS bundle too (`cmake/MacBundle.cmake`, the
   counterpart of `deploy_macos.pri`). The qmake build stays for now and is built in CI as a
-  separate job. CMake is the main Linux build in CI. The macOS workflow is
-  `continue-on-error` until it has run green once. The JUCE library on macOS still comes
+  separate job. CMake is the main Linux build in CI. There is no macOS
+  workflow: the macOS build is checked by hand on a Mac, since hosted macOS runners often
+  waited too long to start. The JUCE library on macOS still comes
   from `juce-install`, the same as with qmake. Building it from `JuceLibraryCode` with CMake
   would also work, but this way both builds link the same library. Removing qmake is the
   next step after a release has been built with CMake.

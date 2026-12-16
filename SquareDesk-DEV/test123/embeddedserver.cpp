@@ -101,7 +101,7 @@ bool EmbeddedServer::start()
     m_tcpServer = new QTcpServer(this);
     
     setupRoutes();
-    
+
     QString lastError = "every port is in use";
     for (quint16 port = MIN_PORT; port <= MAX_PORT; ++port) {
         // First check if port is actually available

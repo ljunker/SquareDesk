@@ -102,26 +102,26 @@ bool EmbeddedServer::start()
     
     setupRoutes();
     
-    // In your server startup code:
+    QString lastError = "every port is in use";
     for (quint16 port = MIN_PORT; port <= MAX_PORT; ++port) {
         // First check if port is actually available
         if (!isPortAvailable(port)) {
-            // qInfo() << "Port" << port << "is already in use, skipping";
             continue;
         }
 
-        if (m_tcpServer->listen(QHostAddress::LocalHost, port)) {
-            if (m_server->bind(m_tcpServer)) {
-                m_port = port;
-                // qInfo() << "Server started on http://localhost:" << m_port;
-                return true;
-            } else {
-                m_tcpServer->close();
-            }
+        if (!m_tcpServer->listen(QHostAddress::LocalHost, port)) {
+            lastError = QString("listen on port %1: %2").arg(port).arg(m_tcpServer->errorString());
+            continue;
         }
+        if (m_server->bind(m_tcpServer)) {
+            m_port = port;
+            return true;
+        }
+        lastError = QString("QHttpServer::bind on port %1 failed").arg(port);
+        m_tcpServer->close();
     }
 
-    qCritical() << "Failed to start server on any port between" << MIN_PORT << "and" << MAX_PORT;
+    qCritical() << "Failed to start server on any port between" << MIN_PORT << "and" << MAX_PORT << "-" << lastError;
     delete m_server;
     delete m_tcpServer;
     m_server = nullptr;

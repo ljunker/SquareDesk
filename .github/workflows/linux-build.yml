@@ -2,15 +2,22 @@ name: Linux build
 
 # Builds SquareDesk on Linux, links it, starts it once without a display, and runs the unit
 #   tests in SquareDesk-DEV/test123/tests, so a change that breaks any of that shows up on the
-#   push or pull request that made it.
+#   push that made it.
+#
+# Push only, no pull_request trigger: a pull request from a branch of this repository would
+#   otherwise run everything twice.  The push run's checks show on the pull request anyway,
+#   because they belong to its head commit.  Pull requests from forks get no CI run; start one
+#   by hand (workflow_dispatch) on a branch if needed.
 #
 # The main build is the CMake build (issue #11); the qmake build (SquareDesk-DEV/ci/build-linux.sh,
 #   which also works by hand) is built next to it until qmake is removed.
 
 on:
   push:
-  pull_request:
   workflow_dispatch:
+
+permissions:
+  contents: read
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -21,7 +28,7 @@ env:
   BUILD_DIR: ${{ github.workspace }}/build
 
 jobs:
-  # clang-format on the lines a push or pull request changed (issue #9).
+  # clang-format on the lines a push changed (issue #9).
   format:
     name: clang-format (changed lines)
     runs-on: ubuntu-24.04
@@ -39,18 +46,14 @@ jobs:
 
       - name: Check formatting
         env:
-          PR_BASE: ${{ github.event.pull_request.base.sha }}
           PUSH_BEFORE: ${{ github.event.before }}
         run: |
-          # Pull request: its base.  Push: the commit before it, unless the branch is new
-          #   (before = 000...), then where it left master.
-          base=$PR_BASE
-          if [ -z "$base" ]; then
-            base=$PUSH_BEFORE
-            if [ -z "$base" ] || [ "$base" = "0000000000000000000000000000000000000000" ] \
-               || ! git cat-file -e "$base^{commit}" 2>/dev/null; then
-              base=$(git merge-base origin/master HEAD)
-            fi
+          # The commit before the push, unless the branch is new (before = 000...) or the run
+          #   was started by hand: then where the branch left master.
+          base=$PUSH_BEFORE
+          if [ -z "$base" ] || [ "$base" = "0000000000000000000000000000000000000000" ] \
+             || ! git cat-file -e "$base^{commit}" 2>/dev/null; then
+            base=$(git merge-base origin/master HEAD)
           fi
           echo "Checking the lines changed since $base"
           SquareDesk-DEV/ci/check-format.sh "$base"
@@ -312,10 +315,8 @@ jobs:
 
       # A report for now (issue #9): it lists findings but never fails the job.
       - name: clang-tidy report (changed files)
-        env:
-          PR_BASE: ${{ github.event.pull_request.base.sha }}
         run: |
-          base=${PR_BASE:-$(git merge-base origin/master HEAD)}
+          base=$(git merge-base origin/master HEAD)
           SquareDesk-DEV/ci/tidy-changed.sh "$base" "$BUILD_DIR"
 
   unit-tests:

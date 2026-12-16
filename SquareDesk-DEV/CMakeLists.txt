@@ -101,7 +101,7 @@ if(APPLE)
     squaredesk_qmake_list("${SRC}/sources.pri" OBJECTIVE_SOURCES app_objc_sources)
     list(APPEND app_sources ${app_objc_sources})
 else()
-    list(APPEND app_sources "${SRC}/mainwindow_applemusic_other.cpp")
+    list(APPEND app_sources "${SRC}/mainwindow_applemusic_other.cpp" "${SRC}/remoteqrcode_other.cpp")
 endif()
 
 add_executable(SquareDesk ${app_sources} ${app_headers} ${app_forms} ${app_resources})
@@ -129,7 +129,7 @@ if(APPLE)
     target_compile_definitions(SquareDesk PRIVATE QT_NO_USE_NODISCARD_FILE_OPEN)
     target_link_libraries(SquareDesk PRIVATE
         "-framework CoreFoundation" "-framework AppKit" "-framework MediaPlayer"
-        "-framework QuartzCore" "-framework Security" "-framework Accelerate" "-framework WebKit"
+        "-framework QuartzCore" "-framework CoreImage" "-framework Security" "-framework Accelerate" "-framework WebKit"
         "-framework AudioToolbox" "-framework CoreAudioKit" "-framework iTunesLibrary")
     # the VAMP dylibs sit next to the executable (sources.pri's rpaths)
     set_target_properties(SquareDesk PROPERTIES

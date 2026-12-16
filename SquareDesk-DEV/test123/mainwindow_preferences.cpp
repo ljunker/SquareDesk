@@ -294,6 +294,9 @@ void MainWindow::on_actionPreferences_triggered()
         ui->seekBar->setStereoWaveform(prefsManager.GetwaveformStereo(), waveformLeft, waveformRight);
         ui->seekBar->updateBgPixmap((float *)1, 1); // redraw from the cached waveform
 
+        // the phone remote control, on or off (issue #44) -----
+        applyRemoteControlSetting();
+
         // ----------------------------------------------------------------
         // Save the new value for experimentalClockColoringEnabled --------
         clockColoringHidden = !prefsManager.GetexperimentalClockColoringEnabled();

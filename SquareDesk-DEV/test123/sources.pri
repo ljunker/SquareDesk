@@ -13,6 +13,9 @@ SOURCES += main.cpp\
     songtempo.cpp \
     flexible_audio.cpp \
     embeddedserver.cpp \
+    remotecontrolserver.cpp \
+    remotepairingdialog.cpp \
+    mainwindow_remote.cpp \
     lyricsEditor.cpp \
     lyricsEditor_files.cpp \
     lyricsEditor_html.cpp \
@@ -178,6 +181,9 @@ HEADERS  += mainwindow.h \
     auditionplayer.h \
     songtempo.h \
     embeddedserver.h \
+    remotecontrolserver.h \
+    remotepairingdialog.h \
+    remoteqrcode.h \
     flexible_audio.h \
     globaldefines.h \
     mytextedit.h \
@@ -305,10 +311,11 @@ RESOURCES += startupwizard.qrc
 
 OBJECTIVE_SOURCES += \
     macUtils.mm \
-    mainwindow_applemusic.mm
+    mainwindow_applemusic.mm \
+    remoteqrcode_mac.mm
 
 !macx {
-SOURCES += mainwindow_applemusic_other.cpp
+SOURCES += mainwindow_applemusic_other.cpp remoteqrcode_other.cpp
 }
 
 !contains(DEFINES, USE_QWEBENGINE) {

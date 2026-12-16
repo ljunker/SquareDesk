@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<!-- The phone remote control (issue #44), served by RemoteControlServer.
+     It reads the pairing token from ?t=, sends it in the X-Remote-Token header, polls
+     /api/status twice a second and posts the buttons to /api/command. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="SquareDesk">
+<meta name="theme-color" content="#111111">
+<title>SquareDesk Remote</title>
+<style>
+  :root { --bg:#111; --panel:#1d1d1f; --text:#f2f2f2; --dim:#9a9a9f; --accent:#ffb84d; --warn:#ff6b5b; }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html, body { margin:0; height:100%; background:var(--bg); color:var(--text);
+               font-family:-apple-system, system-ui, sans-serif; }
+  body { padding:max(12px, env(safe-area-inset-top)) 14px max(14px, env(safe-area-inset-bottom));
+         display:flex; flex-direction:column; gap:12px; }
+  #offline { display:none; background:var(--warn); color:#000; border-radius:10px; padding:10px 12px;
+             font-weight:600; }
+  #offline.show { display:block; }
+  .now { background:var(--panel); border-radius:14px; padding:14px; }
+  .type { color:var(--accent); font-size:13px; font-weight:700; text-transform:uppercase; letter-spacing:.06em; }
+  #title { font-size:20px; font-weight:600; margin:4px 0 10px; overflow:hidden; text-overflow:ellipsis;
+           display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; min-height:1.2em; }
+  .bar { height:6px; border-radius:3px; background:#333; overflow:hidden; }
+  #progress { height:100%; width:0; background:var(--accent); }
+  .times { display:flex; justify-content:space-between; color:var(--dim); font-variant-numeric:tabular-nums;
+           font-size:14px; margin-top:6px; }
+  #remaining { color:var(--text); font-size:22px; font-weight:700; }
+  .timer { background:var(--panel); border-radius:12px; padding:10px 14px; display:flex;
+           justify-content:space-between; align-items:baseline; }
+  .timer .label { color:var(--dim); font-size:15px; }
+  .timer .value { font-size:26px; font-weight:700; font-variant-numeric:tabular-nums; }
+  #patterStat.long .value { color:var(--warn); }
+  .controls { display:grid; grid-template-columns:1fr 1.2fr 1fr; gap:10px; flex:1; align-content:end; }
+  .readout { text-align:center; align-self:center; }
+  .readout .label { color:var(--dim); font-size:12px; }
+  .readout .value { font-size:22px; font-weight:700; font-variant-numeric:tabular-nums; }
+  button { border:0; border-radius:14px; background:var(--panel); color:var(--text); font-size:30px;
+           font-weight:600; min-height:60px; touch-action:manipulation; font-family:inherit; }
+  button.small { font-size:15px; }
+  button:active { background:#3a3a3c; }
+  button .sym { display:block; font-size:22px; line-height:1.2; }
+  #play { grid-column:1 / -1; min-height:96px; background:var(--accent); color:#000; font-size:20px; }
+  #play:active { background:#e39a2c; }
+</style>
+</head>
+<body>
+  <div id="offline">No connection to SquareDesk. Still on the same hotspot? If the Mac's address
+    changed, scan the QR code again.</div>
+
+  <div class="now">
+    <div class="type" id="type">&nbsp;</div>
+    <div id="title">No song loaded</div>
+    <div class="bar"><div id="progress"></div></div>
+    <div class="times"><span id="position">0:00</span><span id="remaining">-0:00</span><span id="length">0:00</span></div>
+  </div>
+
+  <div class="timer" id="patterStat"><span class="label" id="timerLabel">Patter</span><span class="value" id="timer">–</span></div>
+
+  <div class="controls">
+    <button data-command="volumeDown" aria-label="Volume down">−</button>
+    <div class="readout"><div class="label">Volume</div><div class="value" id="volume">–</div></div>
+    <button data-command="volumeUp" aria-label="Volume up">+</button>
+
+    <button data-command="tempoDown" aria-label="Tempo down">−</button>
+    <div class="readout"><div class="label">Tempo</div><div class="value" id="tempo">–</div></div>
+    <button data-command="tempoUp" aria-label="Tempo up">+</button>
+
+    <button data-command="pitchDown" aria-label="Pitch down">−</button>
+    <div class="readout"><div class="label">Pitch</div><div class="value" id="pitch">–</div></div>
+    <button data-command="pitchUp" aria-label="Pitch up">+</button>
+
+    <button class="small" data-command="previousSong"><span class="sym">⏮</span>Previous</button>
+    <button class="small" data-command="fadeOut"><span class="sym">↘</span>Fade out</button>
+    <button class="small" data-command="nextSong"><span class="sym">⏭</span>Next</button>
+
+    <button id="play" data-command="playPause"><span class="sym" id="playSym">▶</span><span id="playText">Play</span></button>
+  </div>
+
+<script>
+(function () {
+  "use strict";
+  var token = new URLSearchParams(location.search).get("t") || "";
+  var failures = 0;
+
+  function $(id) { return document.getElementById(id); }
+
+  function clock(seconds) {
+    if (typeof seconds !== "number" || !isFinite(seconds) || seconds < 0) return "–";
+    seconds = Math.floor(seconds);
+    var m = Math.floor(seconds / 60), s = seconds % 60;
+    return m + ":" + (s < 10 ? "0" : "") + s;
+  }
+
+  function show(st) {
+    $("type").textContent = st.type || " ";
+    $("title").textContent = st.title || "No song loaded";
+    var pos = st.position || 0, len = st.length || 0;
+    $("position").textContent = clock(pos);
+    $("length").textContent = clock(len);
+    $("remaining").textContent = "-" + clock(Math.max(0, len - pos));
+    $("progress").style.width = (len > 0 ? Math.min(100, 100 * pos / len) : 0) + "%";
+
+    $("playSym").textContent = st.playing ? "❚❚" : "▶";
+    $("playText").textContent = st.playing ? "Pause" : "Play";
+
+    if (typeof st.patterSeconds === "number" && st.patterSeconds >= 0) {
+      $("timerLabel").textContent = "Patter";
+      $("timer").textContent = clock(st.patterSeconds);
+    } else if (typeof st.breakSeconds === "number" && st.breakSeconds >= 0) {
+      $("timerLabel").textContent = "Break";
+      $("timer").textContent = clock(st.breakSeconds);
+    } else {
+      $("timerLabel").textContent = "Patter";
+      $("timer").textContent = "–";
+    }
+    $("patterStat").classList.toggle("long",
+      typeof st.patterAlarmSeconds === "number" && st.patterAlarmSeconds > 0 &&
+      st.patterSeconds >= st.patterAlarmSeconds);
+
+    $("volume").textContent = typeof st.volume === "number" ? st.volume + "%" : "–";
+    $("tempo").textContent = st.tempo || "–";
+    $("pitch").textContent = typeof st.pitch === "number" ? (st.pitch > 0 ? "+" + st.pitch : String(st.pitch)) : "–";
+  }
+
+  function setOnline(ok) {
+    failures = ok ? 0 : failures + 1;
+    $("offline").classList.toggle("show", failures >= 3);
+  }
+
+  function poll() {
+    fetch("/api/status", { headers: { "X-Remote-Token": token }, cache: "no-store" })
+      .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+      .then(function (st) { setOnline(true); show(st); })
+      .catch(function () { setOnline(false); })
+      .finally(function () { setTimeout(poll, 500); });
+  }
+
+  function send(command) {
+    if (navigator.vibrate) navigator.vibrate(15);
+    fetch("/api/command", {
+      method: "POST",
+      headers: { "X-Remote-Token": token, "Content-Type": "application/json" },
+      body: JSON.stringify({ command: command })
+    }).then(function (r) { setOnline(r.ok); }).catch(function () { setOnline(false); });
+  }
+
+  document.querySelectorAll("button[data-command]").forEach(function (b) {
+    b.addEventListener("click", function () { send(b.dataset.command); });
+  });
+
+  poll();
+})();
+</script>
+</body>
+</html>

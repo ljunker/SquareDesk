@@ -35,6 +35,8 @@
 		<key>NSAllowsLocalNetworking</key>
 		<true/>
 		</dict>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>SquareDesk lets a phone on your network control playback (Music &gt; Pair Remote Control).</string>
 	<key>NSHumanReadableCopyright</key>
 	<string>Copyright (c) 2026 Michael Pogue and Dan Lyke</string>
 	<key>NSPrincipalClass</key>

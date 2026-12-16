@@ -6,9 +6,14 @@ name: macOS build
 #
 # continue-on-error until it has been seen to work: a red run here does not fail the workflow
 #   of a push or pull request.
+#
+# Pushes run it only on master: a pull request's commits are built through pull_request, so
+#   each of them waits for one macOS runner, not two (they are scarce, and a job that gets none
+#   within about 15 minutes is cancelled).
 
 on:
   push:
+    branches: [master]
   pull_request:
   workflow_dispatch:
 

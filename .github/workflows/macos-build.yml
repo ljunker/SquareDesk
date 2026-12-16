@@ -22,8 +22,8 @@ env:
 
 jobs:
   build:
-    name: CMake build and ctest (macOS 14, Qt 6.8.3)
-    runs-on: macos-14
+    name: CMake build and ctest (macOS 15, Qt 6.8.3)
+    runs-on: macos-15
     timeout-minutes: 90
     continue-on-error: true
 

@@ -16,6 +16,13 @@ as `AGENTS.md` only point here.
 SquareDesk is a Qt 6 / C++17 application. macOS (ARM64) is the main platform; Linux is
 built and tested in CI. Windows is no longer supported.
 
+### Getting the code
+
+The history holds every version of the prebuilt macOS VAMP binaries, so a full clone is
+large. `git clone --depth 1` is enough for building; see
+[`SquareDesk-DEV/local_macosx/vamp/README.md`](SquareDesk-DEV/local_macosx/vamp/README.md)
+for why they are not in Git LFS and how the old copies could be removed (issue #12).
+
 ### macOS
 
 The full steps are in [`SquareDesk-DEV/README.txt`](SquareDesk-DEV/README.txt). In short:

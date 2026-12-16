@@ -60,21 +60,18 @@ bool EmbeddedServer::isRunning() const
     return m_tcpServer && m_tcpServer->isListening();
 }
 
-bool isPortAvailable(quint16 port) {
-    // Test IPv4
-    QTcpSocket testSocketV4;
-    testSocketV4.connectToHost(QHostAddress::LocalHost, port);  // IPv4
-    bool ipv4Available = !testSocketV4.waitForConnected(100);
-    testSocketV4.disconnectFromHost();
-
-    // Test IPv6
-    QTcpSocket testSocketV6;
-    testSocketV6.connectToHost(QHostAddress::LocalHostIPv6, port);  // IPv6
-    bool ipv6Available = !testSocketV6.waitForConnected(100);
-    testSocketV6.disconnectFromHost();
-
-    // Port is only available if both are free
-    return ipv4Available && ipv6Available;
+// The web view opens http://localhost:<port>, which may resolve to ::1 first. So a port is only
+// used if no other program listens on it at ::1 either. A trial listen() tells exactly; a connect
+// probe (as before) called every port busy on the macOS CI runners. Where IPv6 is not available
+// at all, listen() fails for that reason, and the port counts as free.
+static bool ipv6LoopbackPortIsFree(quint16 port)
+{
+    QTcpServer probe;
+    if (probe.listen(QHostAddress::LocalHostIPv6, port)) {
+        probe.close();
+        return true;
+    }
+    return probe.serverError() != QAbstractSocket::AddressInUseError;
 }
 
 bool EmbeddedServer::start()
@@ -102,10 +99,10 @@ bool EmbeddedServer::start()
     
     setupRoutes();
 
-    QString lastError = "every port is in use";
+    QString lastError;
     for (quint16 port = MIN_PORT; port <= MAX_PORT; ++port) {
-        // First check if port is actually available
-        if (!isPortAvailable(port)) {
+        if (!ipv6LoopbackPortIsFree(port)) {
+            lastError = QString("port %1 is in use on ::1").arg(port);
             continue;
         }
 

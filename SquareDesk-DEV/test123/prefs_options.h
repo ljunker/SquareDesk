@@ -296,3 +296,7 @@ CONFIG_ATTRIBUTE_STRING(lineEditTypesWithoutBPM, typesWithoutBPMDetection, "extr
 CONFIG_ATTRIBUTE_STRING_NO_PREFS(audioOutputDevice, "")
 // Cuesheets (issue #37)
 CONFIG_ATTRIBUTE_BOOLEAN(checkBoxPatterMatchesCuesheets, patterMatchesCuesheets, false)
+// Phone remote control (issue #44)
+CONFIG_ATTRIBUTE_BOOLEAN(checkBoxRemoteControl, remoteControlEnabled, false)
+CONFIG_ATTRIBUTE_STRING_NO_PREFS(remoteControlToken, "") // the pairing token, made on first use
+CONFIG_ATTRIBUTE_INT_NO_PREFS(remoteControlPort, 0) // the last port, so the phone's bookmark keeps working

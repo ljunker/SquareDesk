@@ -1,5 +1,6 @@
 <RCC>
     <qresource prefix="/">
+        <file>remote/index.html</file>
         <file>graphics/list-remove.png</file>
         <file>graphics/list-add.png</file>
         <file>graphics/go-up.png</file>

@@ -2496,6 +2496,33 @@ Turning this on builds a search index once, which can take a little while on a l
                </property>
               </widget>
              </item>
+             <item row="13" column="0" colspan="2">
+              <widget class="QLabel" name="labelAdvancedRemoteControl">
+               <property name="text">
+                <string>&lt;b&gt;Remote control&lt;/b&gt;</string>
+               </property>
+              </widget>
+             </item>
+             <item row="14" column="0" colspan="2">
+              <widget class="QCheckBox" name="checkBoxRemoteControl">
+               <property name="toolTip">
+                <string>Lets a phone on the same network (e.g. your iPhone's hotspot) control playback. Pair it with Music &gt; Pair Remote Control...</string>
+               </property>
+               <property name="text">
+                <string>Phone remote control (Music &gt; Pair Remote Control...)</string>
+               </property>
+              </widget>
+             </item>
+             <item row="15" column="0" colspan="2">
+              <widget class="QLabel" name="labelRemoteControlHint">
+               <property name="text">
+                <string>A phone that has scanned the pairing QR code can play, pause, fade out, change volume, tempo and pitch, and load the next or previous song. The first time, macOS may ask whether SquareDesk may accept incoming network connections: allow it.</string>
+               </property>
+               <property name="wordWrap">
+                <bool>true</bool>
+               </property>
+              </widget>
+             </item>
             </layout>
            </widget>
           </widget>

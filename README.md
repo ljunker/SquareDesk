@@ -59,6 +59,14 @@ and LIGHT MODE:
 
 ![LightModeMusicTab](https://github.com/user-attachments/assets/23e0c20c-1619-4ba9-9b24-13f5aa9bf4e6)
 
+## Phone remote control
+A phone can control playback while you walk around the hall (this fork, issue #44): play,
+pause, fade out, volume, tempo, pitch, and the next or previous song, with the title, the
+time left and the patter timer on screen. Turn it on in *Preferences > Advanced*, then choose
+*Music > Pair Remote Control...* and scan the QR code with the phone. The phone and the Mac
+have to be on the same network; on a club night, put the Mac on the iPhone's Personal
+Hotspot. In Safari, *Share > Add to Home Screen* keeps the remote one tap away.
+
 # Cuesheet editor tab
 A built-in cuesheet editor provides a super-simple way to edit lyrics.
 Singing calls are automatically matched with cuesheets by name, so no more

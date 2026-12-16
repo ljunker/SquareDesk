@@ -182,6 +182,7 @@
 // Forward declaration for debug dialog
 class CuesheetMatchingDebugDialog;
 class PaletteSongTitleLabel;
+class RemoteControlServer;
 
 // Precomputed song/cuesheet info for Levels-column fuzzy matching (defined in mainwindow_cuesheets_internal.h)
 struct LeveledCuesheet;
@@ -500,6 +501,15 @@ public:
     // ============================================================================
     EmbeddedServer *taminationsServer;
     void startTaminationsServer(void);
+
+    // Phone remote control (issue #44), in mainwindow_remote.cpp
+    RemoteControlServer *remoteControlServer = nullptr;
+    QTimer *remoteStatusTimer = nullptr;
+    void setupRemoteControl();
+    void applyRemoteControlSetting();
+    void handleRemoteCommand(const QString &command);
+    void updateRemoteStatus();
+    void showRemotePairingDialog();
 
     // Now Playing integration for iOS/watchOS remote control
     void setupNowPlaying();

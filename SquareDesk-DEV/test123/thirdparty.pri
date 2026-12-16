@@ -70,6 +70,7 @@ INCLUDEPATH += $$PWD/../third_party/taglib/taglib/riff/wav
 # JUCE ------------
 LIBS += -L$$JUCE_ROOT/Builds/MacOSX/build/$$JUCE_BUILD -l$$JUCE_LIB
 LIBS += -framework QuartzCore
+LIBS += -framework CoreImage
 LIBS += -framework Security
 LIBS += -framework Accelerate
 LIBS += -framework WebKit

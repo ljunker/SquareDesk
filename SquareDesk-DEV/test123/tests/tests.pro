@@ -11,6 +11,7 @@
 TEMPLATE = subdirs
 SUBDIRS = \
     tst_cuesheetconverter \
+    tst_cuesheethtml \
     tst_clubsuggester \
     tst_embeddedserver \
     tst_cuesheetmatcher \

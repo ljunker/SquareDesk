@@ -56,10 +56,8 @@
 void MainWindow::fetchListOfCuesheetsFromCloud()
 {
 
-    // TODO(#37): only fetch if the time is newer than the one we got last time....
-    // TODO(#37):    check Expires date.
-
-    //    QList<QString> cuesheets;
+    // The list is fetched only if the server has a newer one than last time, and not at all while
+    //   the last one has not expired (see Downloader::doDownload(), issue #37).
 
     Downloader *d = new Downloader(this);
 
@@ -68,7 +66,7 @@ void MainWindow::fetchListOfCuesheetsFromCloud()
     QString cuesheetListFilename = musicRootPath + "/.squaredesk/publishedCuesheets.html";
 
 
-    d->doDownload(cuesheetListURL, cuesheetListFilename);  // download URL and put it into cuesheetListFilename
+    d->doDownload(cuesheetListURL, cuesheetListFilename, true);  // download URL into cuesheetListFilename, if newer
 
     QObject::connect(d,SIGNAL(downloadFinished()), this, SLOT(cuesheetListDownloadEnd()));
     QObject::connect(d,SIGNAL(downloadFinished()), d, SLOT(deleteLater()));

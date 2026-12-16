@@ -294,3 +294,5 @@ CONFIG_ATTRIBUTE_BOOLEAN(checkBoxSectionDetectionLowPass, sectionDetectionLowPas
 CONFIG_ATTRIBUTE_SLIDER(spinBoxBeatsPerMeasure, beatsPerMeasure, 4)
 CONFIG_ATTRIBUTE_STRING(lineEditTypesWithoutBPM, typesWithoutBPMDetection, "extras")
 CONFIG_ATTRIBUTE_STRING_NO_PREFS(audioOutputDevice, "")
+// Cuesheets (issue #37)
+CONFIG_ATTRIBUTE_BOOLEAN(checkBoxPatterMatchesCuesheets, patterMatchesCuesheets, false)

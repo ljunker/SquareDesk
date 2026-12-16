@@ -18,6 +18,7 @@ SOURCES += main.cpp\
     lyricsEditor_html.cpp \
     lyricsEditor_view.cpp \
     cuesheetconverter.cpp \
+    cuesheethtml.cpp \
     mainwindow.cpp \
     mainwindow_keyboard.cpp \
     mainwindow_playback.cpp \
@@ -167,6 +168,7 @@ HEADERS  += mainwindow.h \
     mainwindow_sd_internal.h \
     mainwindow_cuesheets_internal.h \
     cuesheetconverter.h \
+    cuesheethtml.h \
     addcommentdialog.h \
     audiodecoder.h \
     playerthread.h \

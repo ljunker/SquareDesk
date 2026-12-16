@@ -665,6 +665,7 @@ if (!isBeingModified) {
     // }
 
     QMessageBox msgBox;
+    QAbstractButton *saveAsButton = nullptr;  // issue #37
 
     if (optionCount == 3) {
         // ret = QMessageBox::warning(this, "SquareDesk",
@@ -675,6 +676,7 @@ if (!isBeingModified) {
         msgBox.setInformativeText("Do you want to save your changes?");
         msgBox.setStandardButtons(QMessageBox::Save | QMessageBox::Discard | QMessageBox::Cancel);
         msgBox.setDefaultButton(QMessageBox::Save);
+        saveAsButton = msgBox.addButton(tr("Save As..."), QMessageBox::AcceptRole);
     } else if (optionCount == 2) {
         // ret = QMessageBox::warning(this, "SquareDesk",
         //                            QString("The cuesheet '") + shortCuesheetName + "' is being edited.\n\nDo you want to save your changes?",
@@ -684,6 +686,7 @@ if (!isBeingModified) {
         msgBox.setInformativeText("Do you want to save your changes?");
         msgBox.setStandardButtons(QMessageBox::Save | QMessageBox::Discard | QMessageBox::Cancel);
         msgBox.setDefaultButton(QMessageBox::Save);
+        saveAsButton = msgBox.addButton(tr("Save As..."), QMessageBox::AcceptRole);
     } else {
         qDebug() << "maybeSaveCuesheet::optionCount error";
         return false;
@@ -691,10 +694,14 @@ if (!isBeingModified) {
 
     int ret = msgBox.exec();
 
+    if (saveAsButton != nullptr && msgBox.clickedButton() == saveAsButton) {
+        on_actionSave_Cuesheet_As_triggered(); // Cuesheet > Save As...
+        return true;
+    }
+
     switch (ret) {
         case QMessageBox::Save:
             on_actionSave_Cuesheet_triggered(); // Cuesheet > Save 'filename'
-            // TODO(#37): should we provide a Save As option here?
             return true; // all is well
 
         case QMessageBox::Cancel:

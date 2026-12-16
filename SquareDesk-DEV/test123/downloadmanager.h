@@ -47,13 +47,18 @@ signals:
 
 public slots:
     void replyFinished (QNetworkReply *reply);
-    void doDownload(QUrl url, QString destPath);
+    // conditional: skip the download while the last one has not expired (Expires header), and
+    //   otherwise ask the server only for a newer copy (If-None-Match / If-Modified-Since).  The
+    //   validators are kept next to destPath in destPath + ".http" (issue #37).
+    void doDownload(QUrl url, QString destPath, bool conditional = false);
     void abortTransfer();
 
 private:
     QNetworkAccessManager *manager;
     QString destPath;
     QNetworkReply *networkReply;
+    bool conditionalDownload = false;
+    QString metaPath() const { return destPath + ".http"; }
 };
 
 #endif // DOWNLOADER_H

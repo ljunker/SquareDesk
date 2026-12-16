@@ -83,7 +83,7 @@ void MainWindow::newFromTemplate() {
 
 
     QString filename = QFileDialog::getSaveFileName(this,
-                                                    tr("Save"), // TODO(#37): this could say Lyrics or Patter
+                                                    currentSongIsPatter ? tr("Save Patter") : tr("Save Lyrics"),
                                                     maybeFilename,
                                                     tr("HTML (*.html *.htm)"));
     if (!filename.isNull())

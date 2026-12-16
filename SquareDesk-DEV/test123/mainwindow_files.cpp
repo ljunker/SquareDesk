@@ -249,6 +249,7 @@ QList<QString> MainWindow::getListOfMusicFiles()
 {
     QList<QString> list;
 
+    const bool patterMatchesCuesheets = prefsManager.GetpatterMatchesCuesheets();
     QListIterator<QString> iter(*pathStack); // iterate over list of SONGS
     while (iter.hasNext()) {
         QString s = iter.next();
@@ -257,9 +258,9 @@ QList<QString> MainWindow::getListOfMusicFiles()
         QString filename = sl1[1];  // everything else
 
 
-        // TODO(#37): should we allow "patter" to match cuesheets?
-        // if ((type == "singing" || type == "vocals") &&
-        if ((songTypeNamesForSinging.contains(type) || songTypeNamesForCalled.contains(type)) &&
+        // Patter matches cuesheets only if Preferences > Advanced says so (issue #37).
+        if ((songTypeNamesForSinging.contains(type) || songTypeNamesForCalled.contains(type)
+             || (patterMatchesCuesheets && songTypeNamesForPatter.contains(type))) &&
                                                         (filename.endsWith("mp3", Qt::CaseInsensitive) ||
                                                          filename.endsWith("m4a", Qt::CaseInsensitive) ||
                                                          filename.endsWith("flac", Qt::CaseInsensitive) ||

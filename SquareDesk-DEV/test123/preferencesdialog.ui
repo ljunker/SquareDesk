@@ -2490,6 +2490,25 @@ Turning this on builds a search index once, which can take a little while on a l
               </widget>
              </item>
 <!--ROW-->
+             <item row="11" column="0" colspan="2">
+              <widget class="QLabel" name="labelAdvancedCuesheets">
+               <property name="text">
+                <string>&lt;b&gt;Cuesheets&lt;/b&gt;</string>
+               </property>
+              </widget>
+             </item>
+<!--ROW-->
+             <item row="12" column="0" colspan="2">
+              <widget class="QCheckBox" name="checkBoxPatterMatchesCuesheets">
+               <property name="toolTip">
+                <string>When on, patter recordings are also offered as matches for cuesheets (e.g. for patter with a written routine).</string>
+               </property>
+               <property name="text">
+                <string>Patter songs may match cuesheets</string>
+               </property>
+              </widget>
+             </item>
+<!--ROW-->
 <!--ADVANCED_ROWS-->
             </layout>
            </widget>

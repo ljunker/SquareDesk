@@ -76,7 +76,7 @@ void MainWindow::on_actionPreferences_triggered()
 
     prefDialog->setClubInfoList(songSettings.getClubInfo());   // the first time, seeded from the sessions (issue #1721)
     prefDialog->setSelectedClubId(prefsManager.GetprefsDialogLastClubId());
-    prefDialog->setAudioOutputDevice(prefsManager.GetaudioOutputDevice());  // issue #38   // the club selected last time
+    prefDialog->setAudioOutputDevice(prefsManager.GetaudioOutputDevice()); // issue #38   // the club selected last time
 
     // modal dialog
     int dialogCode = prefDialog->exec();
@@ -123,7 +123,7 @@ void MainWindow::on_actionPreferences_triggered()
         prefsManager.extractValuesFromPreferencesDialog(prefDialog);
         if (prefDialog->audioOutputDevice() != prefsManager.GetaudioOutputDevice()) {
             prefsManager.SetaudioOutputDevice(prefDialog->audioOutputDevice());
-            cBass->setOutputDevice(prefDialog->audioOutputDevice());  // issue #38
+            cBass->setOutputDevice(prefDialog->audioOutputDevice()); // issue #38
         }
         cBass->setBeatsPerMeasure(prefsManager.GetbeatsPerMeasure());
         songSettings.setTagColors(prefsManager.getTagColors());

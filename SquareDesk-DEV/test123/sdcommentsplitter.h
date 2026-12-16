@@ -39,8 +39,7 @@
 #include <QString>
 #include <QStringList>
 
-namespace SDCommentSplitter
-{
+namespace SDCommentSplitter {
 // {call} if the input has no comment, else {SD comment, call}.
 QStringList userInputToSD(const QString &userInput);
 

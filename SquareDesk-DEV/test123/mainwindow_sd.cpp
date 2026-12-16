@@ -438,8 +438,7 @@ bool MainWindow::sdKeyIsFunctionKey(int key) const
     if (key >= Qt::Key_F1 && key <= Qt::Key_F12) {
         return true;
     }
-    const bool typingText = ui->lineEditSDInput->hasFocus() || ui->sdCurrentSequenceTitle->hasFocus()
-                            || sdDancerNameFieldHasFocus();
+    const bool typingText = ui->lineEditSDInput->hasFocus() || ui->sdCurrentSequenceTitle->hasFocus() || sdDancerNameFieldHasFocus();
     return !typingText && (key == Qt::Key_G || key == Qt::Key_B);
 }
 
@@ -456,7 +455,7 @@ QString MainWindow::askBadSequenceReason()
     }
     bool ok = false;
     const QString chosen = QInputDialog::getItem(this, tr("Sequence Marked BAD"), tr("Why was it bad?"),
-                                                 items, 0, true, &ok);  // editable: a free-text reason is fine too
+                                                 items, 0, true, &ok); // editable: a free-text reason is fine too
     if (!ok) {
         return QStringLiteral("NA");
     }
@@ -465,7 +464,7 @@ QString MainWindow::askBadSequenceReason()
             return r.first;
         }
     }
-    return chosen;  // free text (sequencesUsedLine() keeps commas out of it)
+    return chosen; // free text (sequencesUsedLine() keeps commas out of it)
 }
 
 bool MainWindow::handleSDFunctionKey(QKeyCombination keyCombo, QString text) {
@@ -512,14 +511,14 @@ bool MainWindow::handleSDFunctionKey(QKeyCombination keyCombo, QString text) {
                 break;
             case Qt::Key_F10:
                 break;
-            case Qt::Key_Left:   // SHIFT-LEFT = SHIFT-F11: go to the previous frame
+            case Qt::Key_Left: // SHIFT-LEFT = SHIFT-F11: go to the previous frame
             case Qt::Key_F11:
                 newIndex = fmax(centralIndex - 1, 0);
                 frameVisible[centralIndex] = "sidebar";
                 frameVisible[newIndex] = "central";
                 refreshSDframes(); // load 3 sidebar and 1 central frame, update labels, update context menu for Save button
                 break;
-            case Qt::Key_Right:  // SHIFT-RIGHT = SHIFT-F12: go to the next frame
+            case Qt::Key_Right: // SHIFT-RIGHT = SHIFT-F12: go to the next frame
             case Qt::Key_F12:
                 newIndex = fmin(centralIndex + 1, 3);
                 frameVisible[centralIndex] = "sidebar";

@@ -69,7 +69,7 @@ void TestTypeTracker::newestTypeWinsInAMinute()
 {
     TypeTracker t;
     t.addSeconds(SINGING, 20);
-    t.addSeconds(NONE, 70);       // a real break, not consolidated
+    t.addSeconds(NONE, 70); // a real break, not consolidated
     t.addSeconds(PATTER, 20);
     QList<int> types = t.typePerMinute(59); // the last 60 seconds: 20 patter, 40 none
     QCOMPARE(types.at(0), PATTER);
@@ -80,7 +80,7 @@ void TestTypeTracker::shortPauseInPatterIsPatter()
 {
     TypeTracker t;
     t.addSeconds(PATTER, 120);
-    t.addSeconds(NONE, 30);       // shorter than consolidateNSecondsOfNone
+    t.addSeconds(NONE, 30); // shorter than consolidateNSecondsOfNone
     t.addSeconds(PATTER, 10);
     QCOMPARE(t.timeSegmentList.first().type, PATTER);
     QCOMPARE(t.timeSegmentList.first().length, 160);

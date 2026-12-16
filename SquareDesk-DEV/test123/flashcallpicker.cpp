@@ -27,7 +27,10 @@
 
 #include <utility>
 
-FlashCallPicker::FlashCallPicker(QRandomGenerator *rng) : m_rng(rng) {}
+FlashCallPicker::FlashCallPicker(QRandomGenerator *rng)
+    : m_rng(rng)
+{
+}
 
 void FlashCallPicker::setCalls(const QStringList &calls)
 {

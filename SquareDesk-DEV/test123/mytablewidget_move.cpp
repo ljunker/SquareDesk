@@ -117,7 +117,7 @@ bool MyTableWidget::moveSelectedItemsUp() {
         theItem->setText(theItemAbove->text());
         theItemAbove->setText(t);
 
-        sortItems(0);  // resort, based on column 0 (the #), moving row "row" up
+        sortItems(0); // resort, based on column 0 (the #), moving row "row" up
     }
 
     // NOTE: the rows we moved will still be selected
@@ -165,7 +165,7 @@ bool MyTableWidget::moveSelectedItemsDown() {
         theItem->setText(theItemBelow->text());
         theItemBelow->setText(t);
 
-        sortItems(0);  // resort, based on column 0 (the #), moving row "row" down
+        sortItems(0); // resort, based on column 0 (the #), moving row "row" down
     }
 
     // NOTE: the rows we moved will still be selected
@@ -177,16 +177,17 @@ bool MyTableWidget::moveSelectedItemsDown() {
 
 // Gives the item in <row> the playlist number <newNumber> (1 or rowCount()), and shifts the
 //   numbers of the items in between by one, so that sortItems(0) moves it to the top or bottom.
-void MyTableWidget::renumberToEnd(int row, bool toTop) {
+void MyTableWidget::renumberToEnd(int row, bool toTop)
+{
     QTableWidgetItem *theItem1 = item(row,0);
-    int currentNumberInt = theItem1->text().toInt();  // this is the playlist #
+    int currentNumberInt = theItem1->text().toInt(); // this is the playlist #
 
     for (int i=0; i<rowCount(); i++) {
-        int playlistIndexInt = item(i,0)->text().toInt();
+        int playlistIndexInt = item(i, 0)->text().toInt();
         if (toTop && playlistIndexInt < currentNumberInt) {
-            item(i,0)->setText(QString::number(playlistIndexInt + 1));
+            item(i, 0)->setText(QString::number(playlistIndexInt + 1));
         } else if (!toTop && playlistIndexInt > currentNumberInt) {
-            item(i,0)->setText(QString::number(playlistIndexInt - 1));
+            item(i, 0)->setText(QString::number(playlistIndexInt - 1));
         }
     }
 
@@ -195,7 +196,8 @@ void MyTableWidget::renumberToEnd(int row, bool toTop) {
 }
 
 // -----------------------------------------------
-bool MyTableWidget::moveSelectedItemsToTop() {
+bool MyTableWidget::moveSelectedItemsToTop()
+{
     QModelIndexList list = selectionModel()->selectedRows();
 
     QList<int> rows;
@@ -257,7 +259,7 @@ bool MyTableWidget::moveSelectedItemsToBottom(bool scrollWhenDone) { // defaults
     for (const auto &row : std::as_const(rows)) {
         int rowToMove = row - numMoved;
         numMoved++;
-        if (rowToMove == rowCount()-1) {
+        if (rowToMove == rowCount() - 1) {
             continue; // already at the bottom
         }
         renumberToEnd(rowToMove, false);
@@ -275,7 +277,7 @@ bool MyTableWidget::moveSelectedItemsToBottom(bool scrollWhenDone) { // defaults
         scrollToItem(item(rowCount()-1, 0));      // EnsureVisible for the last row in the table
     }
 
-    ((MainWindow *)mw)->saveSlotNow(this);  // drag operations save and possibly update the songTable view immediately
+    ((MainWindow *)mw)->saveSlotNow(this); // drag operations save and possibly update the songTable view immediately
 
     return true; // we did it!
 }
@@ -298,21 +300,21 @@ bool MyTableWidget::removeSelectedItems() {
     // One row or many: starting with the lowest row in the list, going UP, move each one to
     //   the bottom and remove it there.
     for (const auto &row : std::as_const(rows)) {
-        if (row != rowCount()-1) {
+        if (row != rowCount() - 1) {
             renumberToEnd(row, false);
         }
-        removeRow(rowCount()-1);
+        removeRow(rowCount() - 1);
     }
 
     // Select the row that took the place of the first row removed or, if the last rows of the
     //   table were removed, the new last row.
-    int firstRowAffected = std::min(rows.last(), rowCount()-1);
+    int firstRowAffected = std::min(rows.last(), rowCount() - 1);
     if (firstRowAffected >= 0) {
         setCurrentIndex(model()->index(firstRowAffected, 0));
         scrollToItem(item(firstRowAffected, 0));
     }
 
-    ((MainWindow *)mw)->saveSlotNow(this);  // drag operations save and possibly update the songTable view immediately
+    ((MainWindow *)mw)->saveSlotNow(this); // drag operations save and possibly update the songTable view immediately
 
     return true; // yeah, we handled this
 }

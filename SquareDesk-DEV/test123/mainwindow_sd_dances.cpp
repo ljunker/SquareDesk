@@ -221,7 +221,7 @@ void MainWindow::SDMakeFrameFilesIfNeeded() { // also sets frameVisible based on
             QString pathToFrameFile;
 
             pathToFrameFile = DancePaths::frameFilePath(musicRootPath, currentDanceName, ff, fileName,
-                                                        frameVisible[ff-1] == "central");
+                                                        frameVisible[ff - 1] == "central");
 
 
             // we already know that it doesn't exist yet
@@ -458,7 +458,7 @@ void MainWindow::sdLoadDance(QString danceName) {
     // NOTE: These are the default names for the files, if they don't already exist, e.g. f1-biggie, F2-easy, f3-medium, f4-sidebar
     frameFiles   << "biggie"           << "easy"           << "medium"            << "hard";
     frameVisible << "sidebar"          << "central"        << "sidebar"           << "sidebar";
-    frameCurSeq  << 1                  << 1                << 1                   << 1;          // These are persistent in /sd/<currentDanceName>/.current.csv
+    frameCurSeq << 1 << 1 << 1 << 1; // These are persistent in /sd/<currentDanceName>/.current.csv
     frameMaxSeq  << 1                  << 1                << 1                   << 1;          // These are updated at init time by scanning.
     frameTotalCalls << 0               << 0                << 0                   << 0;          // These are updated by refreshSDframes(), by scanning.
 
@@ -470,7 +470,7 @@ void MainWindow::sdLoadDance(QString danceName) {
     SDReadSequencesUsed();  // update the local cache with the status that was persisted in this sequencesUsed.csv
 
     refreshSDframes();
-    initializeSDMoveSequenceMenu();      // its items name this dance's frame files (issue #36)
+    initializeSDMoveSequenceMenu(); // its items name this dance's frame files (issue #36)
     SDUpdateEditButtonsForMissingFrames();
 }
 
@@ -481,8 +481,7 @@ void MainWindow::SDUpdateEditButtonsForMissingFrames()
     bool allThere = true;
     for (int i = 0; i < frameFiles.size(); i++) {
         if (frameVisible[i] == "central" || frameVisible[i] == "sidebar") {
-            allThere = allThere && QFileInfo::exists(DancePaths::frameFilePath(musicRootPath, currentDanceName, i + 1,
-                                                                               frameFiles[i], frameVisible[i] == "central"));
+            allThere = allThere && QFileInfo::exists(DancePaths::frameFilePath(musicRootPath, currentDanceName, i + 1, frameFiles[i], frameVisible[i] == "central"));
         }
     }
     ui->pushButtonSDUnlock->setEnabled(allThere);

@@ -468,14 +468,14 @@ void MainWindow::initializeSDMoveSequenceMenu()
     }
     QMenu *saveSDMenu = new QMenu(this);
 
-    QMenu* submenuMove = saveSDMenu->addMenu("Move Sequence to");
+    QMenu *submenuMove = saveSDMenu->addMenu("Move Sequence to");
     QMenu* submenuCopy = saveSDMenu->addMenu("Append Sequence to");
-    const int frameCount = std::min(static_cast<int>(frameFiles.size()), 7);  // F1-F7
+    const int frameCount = std::min(static_cast<int>(frameFiles.size()), 7); // F1-F7
     for (int f = 0; f < frameCount; f++) {
         const QString text = QString("F%1 %2 ").arg(f + 1).arg(frameFiles[f]);
         const Qt::Key key = static_cast<Qt::Key>(Qt::Key_F1 + f);
-        submenuMove->addAction(text, QKeyCombination(Qt::ShiftModifier, key), this, [this, f]{ SDMoveCurrentSequenceToFrame(f); });
-        submenuCopy->addAction(text, QKeyCombination(Qt::AltModifier | Qt::ShiftModifier, key), this, [this, f]{ SDAppendCurrentSequenceToFrame(f); });
+        submenuMove->addAction(text, QKeyCombination(Qt::ShiftModifier, key), this, [this, f] { SDMoveCurrentSequenceToFrame(f); });
+        submenuCopy->addAction(text, QKeyCombination(Qt::AltModifier | Qt::ShiftModifier, key), this, [this, f] { SDAppendCurrentSequenceToFrame(f); });
     }
 
     for (const auto &action : submenuCopy->actions()){ // enable shortcuts for all Copy actions
@@ -485,7 +485,7 @@ void MainWindow::initializeSDMoveSequenceMenu()
         action->setShortcutVisibleInContextMenu(true);
     }
 
-    ui->pushButtonSDMove->setMenu(saveSDMenu);  // visibility: SDExitEditMode() / edit mode
+    ui->pushButtonSDMove->setMenu(saveSDMenu); // visibility: SDExitEditMode() / edit mode
 }
 
 // ====================================================
@@ -623,12 +623,13 @@ void MainWindow::initializeReferenceTab() {
 // Rebuilds the Reference tab from <musicRootPath>/reference, e.g. after the music directory
 //   changed (issue #41).  Only the views inside the Reference tab are deleted; the Taminations
 //   view is in webViews too, and stays.
-void MainWindow::reloadReferenceTab() {
+void MainWindow::reloadReferenceTab()
+{
     if (documentsTab != nullptr) {
         QTabWidget *oldTab = documentsTab;
         webViews.removeIf([oldTab](SDWebView *view) { return oldTab->isAncestorOf(view); });
         ui->refGridLayout->removeWidget(oldTab);
-        delete oldTab;  // and the views in it, now, not at shutdown (see closeEvent)
+        delete oldTab; // and the views in it, now, not at shutdown (see closeEvent)
         documentsTab = nullptr;
     }
     initReftab();

@@ -356,7 +356,7 @@ void SongSettings::getSongMarkers(const QString &filenameWithPath, markerSet &ma
     {
         float markerPos = q.value(0).toFloat();
 
-        if (markerPos >= 0.0 && markerPos <= 1.0) {  // a little bit of error checking, to prevent weird corruption
+        if (markerPos >= 0.0 && markerPos <= 1.0) { // a little bit of error checking, to prevent weird corruption
             markers[markerPos] = 0; // keys are automatically kept sorted, but values (0) are ignored
         }
     }
@@ -383,7 +383,7 @@ void SongSettings::setSongMarkers(const QString &filenameWithPath, const markerS
         q.prepare("INSERT INTO markers(song_rowid, markerPos) VALUES (:song_rowid,:markerPos)");
         for (auto it = markers.cbegin(); it != markers.cend(); ++it)
         {
-            if (it.key() >= 0.0 && it.key() <= 1.0) {  // only store valid positions
+            if (it.key() >= 0.0 && it.key() <= 1.0) { // only store valid positions
                 q.bindValue(":song_rowid", song_rowid);
                 q.bindValue(":markerPos", it.key());
                 exec("setSongMarkers INSERT", q);

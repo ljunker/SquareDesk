@@ -307,7 +307,7 @@ std::vector<double> AudioDecoder::measuresFromBeats(const std::vector<double> &b
         first++;
     }
     if (first >= beats.size()) {
-        first = 0;  // no downbeat found: count from the first beat
+        first = 0; // no downbeat found: count from the first beat
     }
     for (size_t i = first % beatsPerMeasure; i < beats.size(); i += beatsPerMeasure) {
         measures.push_back(beats[i]);
@@ -324,7 +324,7 @@ bool AudioDecoder::parseBeatResultsFile(const QString &filename) {
         return(false);
     }
 
-    std::vector<unsigned int> beatNums;  // the tracker's beat-in-bar numbers, 1 = downbeat
+    std::vector<unsigned int> beatNums; // the tracker's beat-in-bar numbers, 1 = downbeat
     QTextStream in(&resultsFile);
     for (QString line = in.readLine(); !line.isNull(); line = in.readLine()) {
         if (line.startsWith("#")) {
@@ -650,7 +650,7 @@ bool AudioDecoder::isAlignedToBar(double time_sec, double tolerance_sec) {
 
 void lowPass1500InPlace(float *mono, size_t frames, int sampleRate)
 {
-    biquad_section<float> bq[] = { biquad_lowpass(1500.0 / ((double)sampleRate), 0.5) };
+    biquad_section<float> bq[] = {biquad_lowpass(1500.0 / ((double)sampleRate), 0.5)};
     iir_filter<float> filter(iir_params<float>(bq, 1));
     filter.apply(mono, frames);
 }

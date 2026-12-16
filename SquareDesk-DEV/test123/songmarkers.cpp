@@ -27,8 +27,7 @@
 
 #include <cmath>
 
-namespace SongMarkers
-{
+namespace SongMarkers {
 float nearby(const markerSet &markers, float pos, float tolerance)
 {
     for (auto it = markers.cbegin(); it != markers.cend(); ++it) {

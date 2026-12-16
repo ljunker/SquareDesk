@@ -371,7 +371,7 @@ void MainWindow::connectSDOutputParser()
     connect(sdOutput, &SDOutputParser::resolveTextChanged, ui->label_SD_Resolve, &QLabel::setText);
     connect(sdOutput, &SDOutputParser::resolveTextChanged, this, [this](const QString &text) {
         if (isMeaningfulResolve(text.simplified())) {
-            lastKnownResolve = text.simplified();  // written into the frame file on save (issue #36)
+            lastKnownResolve = text.simplified(); // written into the frame file on save (issue #36)
         }
     });
     connect(sdOutput, &SDOutputParser::outputCleared, ui->listWidgetSDOutput, &QListWidget::clear);

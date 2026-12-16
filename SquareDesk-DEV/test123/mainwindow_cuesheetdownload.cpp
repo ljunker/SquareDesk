@@ -66,7 +66,7 @@ void MainWindow::fetchListOfCuesheetsFromCloud()
     QString cuesheetListFilename = musicRootPath + "/.squaredesk/publishedCuesheets.html";
 
 
-    d->doDownload(cuesheetListURL, cuesheetListFilename, true);  // download URL into cuesheetListFilename, if newer
+    d->doDownload(cuesheetListURL, cuesheetListFilename, true); // download URL into cuesheetListFilename, if newer
 
     QObject::connect(d,SIGNAL(downloadFinished()), this, SLOT(cuesheetListDownloadEnd()));
     QObject::connect(d,SIGNAL(downloadFinished()), d, SLOT(deleteLater()));

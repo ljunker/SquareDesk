@@ -205,9 +205,9 @@ void svgVUmeter::updateMeter() {
 
     double xL = (mono ? 0.5 : 0.3) * vuMeterX; // the one bar of a mono meter is in the middle
     if (fabs(limitL - oldLimitL) > 1.0) {
-        greenBarL->setLine(xL,vuMeterY-7, xL,fmin(fmax(limitL, vuMeterY*0.1),vuMeterY-7));
-        yellowBarL->setLine(xL,vuMeterY*0.288, xL,fmin(fmax(limitL, vuMeterY*0.19),vuMeterY*0.288));
-        redBarL->setLine(xL,vuMeterY*0.18, xL,fmin(fmax(limitL,vuMeterY*0.08),vuMeterY*0.18));
+        greenBarL->setLine(xL, vuMeterY - 7, xL, fmin(fmax(limitL, vuMeterY * 0.1), vuMeterY - 7));
+        yellowBarL->setLine(xL, vuMeterY * 0.288, xL, fmin(fmax(limitL, vuMeterY * 0.19), vuMeterY * 0.288));
+        redBarL->setLine(xL, vuMeterY * 0.18, xL, fmin(fmax(limitL, vuMeterY * 0.08), vuMeterY * 0.18));
         oldLimitL = limitL;
     }
 
@@ -246,7 +246,8 @@ void svgVUmeter::levelChanged(double peakL_mono, double peakR, bool isMono) {
 }
 
 // Mono: one bar in the middle, which shows peakL_mono; stereo: a bar for each channel.
-void svgVUmeter::setMono(bool isMono) {
+void svgVUmeter::setMono(bool isMono)
+{
     mono = isMono;
 
     const double vuMeterX = 21;

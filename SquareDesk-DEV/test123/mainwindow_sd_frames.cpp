@@ -100,9 +100,15 @@ void MainWindow::refreshSDframes() {
 
             QString statusString = "";
             switch (thisSequenceStatus) {
-                case DancePaths::Unrated: statusString = "";                                                              break;  // no string (not evaluated yet)
-                case DancePaths::Good:    statusString = "<span style=\"font-weight:700; color:#008000;\">GOOD: </span>"; break;  // dark green
-                default:                  statusString = "<span style=\"font-weight:700; color:#C00000;\">BAD: </span>";  break;  // red
+                case DancePaths::Unrated:
+                    statusString = "";
+                    break; // no string (not evaluated yet)
+                case DancePaths::Good:
+                    statusString = "<span style=\"font-weight:700; color:#008000;\">GOOD: </span>";
+                    break; // dark green
+                default:
+                    statusString = "<span style=\"font-weight:700; color:#C00000;\">BAD: </span>";
+                    break; // red
             }
                 QString html1 = frameTitleString.arg(i+1).arg(frameFiles[i]).arg(frameCurSeq[i]).arg(frameMaxSeq[i]).arg(editingInProgressIndicator).arg(statusString).arg(FColor).arg(frameTotalCalls[i]);
             currentFrameNumber = i;
@@ -127,10 +133,9 @@ void MainWindow::loadFrame(int i, QString filename, int seqNum, QListWidget *lis
         // A sidebar list that already shows this sequence of this (unchanged) file is not reloaded:
         //   F12 F12 F12 changes only the central sequence, and reloading the sidebars made them flicker.
         //   The central widget is always reloaded, because Revert relies on that to drop the edits.
-        const QString path = DancePaths::frameFilePath(musicRootPath, currentDanceName, i+1, filename, frameVisible[i] == "central");
+        const QString path = DancePaths::frameFilePath(musicRootPath, currentDanceName, i + 1, filename, frameVisible[i] == "central");
         const QFileInfo info(path);
-        const QString key = QString("%1|%2|%3|%4").arg(path).arg(seqNum)
-                                .arg(info.lastModified().toMSecsSinceEpoch()).arg(info.size());
+        const QString key = QString("%1|%2|%3|%4").arg(path).arg(seqNum).arg(info.lastModified().toMSecsSinceEpoch()).arg(info.size());
         if (loadedSidebarFrames.value(list) == key && list->count() > 0) {
             return;
         }
@@ -144,9 +149,9 @@ void MainWindow::loadFrame(int i, QString filename, int seqNum, QListWidget *lis
     }
 
     // NOTE: THIS IS WHERE THE FILENAME STRUCTURE IS DEFINED:
-//    QFile theFile((musicRootPath + "/sd/frames/" + currentDanceName + "/" + filename + ".txt"));
+    //    QFile theFile((musicRootPath + "/sd/frames/" + currentDanceName + "/" + filename + ".txt"));
     QFile theFile;
-    theFile.setFileName(DancePaths::frameFilePath(musicRootPath, currentDanceName, i+1, filename, frameVisible[i] == "central"));
+    theFile.setFileName(DancePaths::frameFilePath(musicRootPath, currentDanceName, i + 1, filename, frameVisible[i] == "central"));
 
 
     if(!theFile.open(QIODevice::ReadOnly)) {
@@ -242,9 +247,9 @@ void MainWindow::loadFrame(int i, QString filename, int seqNum, QListWidget *lis
                 // one line can be more than one call, e.g. "Heads Lead Right & Veer Left"
                 const QStringList calls = DancePaths::frameLineToCalls(line);
                 if (list != nullptr) {
-                    list->addItems(calls);    // add to a list widget
+                    list->addItems(calls); // add to a list widget
                 } else {
-                    callList.append(calls);   // add to the tableSequence widget (below)
+                    callList.append(calls); // add to the tableSequence widget (below)
                 }
             }
         }
@@ -456,7 +461,7 @@ void MainWindow::SDScanFramesForMax()
         QString fileName = frameFiles[i]; // get the filename
         QString pathToScanFile;
 
-        pathToScanFile = DancePaths::frameFilePath(musicRootPath, currentDanceName, i+1, fileName, frameVisible[i] == "central");
+        pathToScanFile = DancePaths::frameFilePath(musicRootPath, currentDanceName, i + 1, fileName, frameVisible[i] == "central");
 
         QFile file(pathToScanFile);
 
@@ -492,7 +497,7 @@ int MainWindow::SDCountCallsInFrame(int i) {
     QString fileName = frameFiles[i]; // get the filename
     QString pathToScanFile;
 
-    pathToScanFile = DancePaths::frameFilePath(musicRootPath, currentDanceName, i+1, fileName, frameVisible[i] == "central");
+    pathToScanFile = DancePaths::frameFilePath(musicRootPath, currentDanceName, i + 1, fileName, frameVisible[i] == "central");
 
     QFile file(pathToScanFile);
 
@@ -543,8 +548,7 @@ int MainWindow::SDCountCallsInFrame(int i) {
 //   it suggested, so accept it.  If we don't get out of resolve mode, Bad Things will happen.
 void MainWindow::SDAcceptResolverChoice()
 {
-    if (ui->listWidgetSDOptions->item(0) != nullptr
-        && ui->listWidgetSDOptions->item(0)->text().contains("search")) {
+    if (ui->listWidgetSDOptions->item(0) != nullptr && ui->listWidgetSDOptions->item(0)->text().contains("search")) {
         sdthread->do_user_input("accept current choice"); // end the search
     }
 }
@@ -566,7 +570,7 @@ void MainWindow::SDAppendCurrentSequenceToFrame(int i)
          pathToAppendFile = DancePaths::deletedFilePath(musicRootPath, currentDanceName);
     } else {
         whichFile = frameFiles[i]; // i = 0 to 3
-        pathToAppendFile = DancePaths::frameFilePath(musicRootPath, currentDanceName, i+1, whichFile, frameVisible[i] == "central");
+        pathToAppendFile = DancePaths::frameFilePath(musicRootPath, currentDanceName, i + 1, whichFile, frameVisible[i] == "central");
     }
 
 
@@ -623,13 +627,13 @@ void MainWindow::SDReplaceCurrentSequence() {
 
 
     // open the current file for READ ONLY
-//    QString pathToOLDFile = (DancePaths::danceDir(musicRootPath, currentDanceName) + "/%1.txt").arg(frameFiles[currentFrame]);
-//    QFile OLDfile(pathToOLDFile);
+    //    QString pathToOLDFile = (DancePaths::danceDir(musicRootPath, currentDanceName) + "/%1.txt").arg(frameFiles[currentFrame]);
+    //    QFile OLDfile(pathToOLDFile);
 
     // NOTE: i == -1 means the "deleted" frame
     QString pathToOLDFile;
 
-    pathToOLDFile = DancePaths::frameFilePath(musicRootPath, currentDanceName, currentFrame+1, frameFiles[currentFrame], frameVisible[currentFrame] == "central");
+    pathToOLDFile = DancePaths::frameFilePath(musicRootPath, currentDanceName, currentFrame + 1, frameFiles[currentFrame], frameVisible[currentFrame] == "central");
 
     QFile OLDfile(pathToOLDFile);
 
@@ -639,8 +643,8 @@ void MainWindow::SDReplaceCurrentSequence() {
     }
 
     // in SD directory, open a new file for APPEND called "foo.bar.NEW", which is where we will build a new file to replace the old one
-//    QString pathToNEWFile = (musicRootPath + "/sd/%1/SStoSS/%2.choreodb_to_csds.in.NEW").arg(who).arg(level);
-//    QString pathToNEWFile = (musicRootPath + "/sd/frames/" + currentDanceName + "/%1.txt.NEW").arg(frameFiles[currentFrame]);
+    //    QString pathToNEWFile = (musicRootPath + "/sd/%1/SStoSS/%2.choreodb_to_csds.in.NEW").arg(who).arg(level);
+    //    QString pathToNEWFile = (musicRootPath + "/sd/frames/" + currentDanceName + "/%1.txt.NEW").arg(frameFiles[currentFrame]);
 
     QString pathToNEWFile = pathToOLDFile + ".NEW";
 
@@ -740,10 +744,10 @@ void MainWindow::SDDeleteCurrentSequence() {
 
 
     // open the current file for READ ONLY
-//    QString pathToOLDFile = (DancePaths::danceDir(musicRootPath, currentDanceName) + "/%1.txt").arg(frameFiles[currentFrame]);
+    //    QString pathToOLDFile = (DancePaths::danceDir(musicRootPath, currentDanceName) + "/%1.txt").arg(frameFiles[currentFrame]);
 
     QString pathToOLDFile;
-    pathToOLDFile = DancePaths::frameFilePath(musicRootPath, currentDanceName, currentFrameNumber+1, frameFiles[currentFrameNumber], frameVisible[currentFrameNumber] == "central");
+    pathToOLDFile = DancePaths::frameFilePath(musicRootPath, currentDanceName, currentFrameNumber + 1, frameFiles[currentFrameNumber], frameVisible[currentFrameNumber] == "central");
 
     QFile OLDfile(pathToOLDFile);
 
@@ -844,7 +848,7 @@ void MainWindow::on_pushButtonSDNew_clicked()
 
     QString pathToAppendFile;
 
-    pathToAppendFile = DancePaths::frameFilePath(musicRootPath, currentDanceName, currentFrameNumber+1, frameFiles[currentFrameNumber], frameVisible[currentFrameNumber] == "central");
+    pathToAppendFile = DancePaths::frameFilePath(musicRootPath, currentDanceName, currentFrameNumber + 1, frameFiles[currentFrameNumber], frameVisible[currentFrameNumber] == "central");
 
 
     QFile file(pathToAppendFile);
@@ -853,7 +857,7 @@ void MainWindow::on_pushButtonSDNew_clicked()
     {
         QTextStream stream(&file);
         if (newFrameFile) {
-            stream << "@\n";  // a frame file starts with "@": every sequence ends with one
+            stream << "@\n"; // a frame file starts with "@": every sequence ends with one
         }
         stream << "#REC=" << 100000 * userID + nextSequenceID << "#\n";  // nextSequenceID is 5 decimal digits
         nextSequenceID++;

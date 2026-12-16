@@ -55,7 +55,7 @@
 #define LONGTIPTIMEREXPIRED (0x01)
 #define BREAKTIMEREXPIRED   (0x02)
 #define THIRTYSECWARNING    (0x04)
-#define LONGTIPTIMERSERIOUS (0x08)  // 15 seconds after LONGTIPTIMEREXPIRED, when "LONG" starts to flash
+#define LONGTIPTIMERSERIOUS (0x08) // 15 seconds after LONGTIPTIMEREXPIRED, when "LONG" starts to flash
 
 // -----------------------------------
 class svgClock : public QLabel
@@ -139,10 +139,10 @@ signals:
 private:
     QString currentThemeString;
     void updateClock();
-    void updateColoring(const QTime &now);  // the arcs, from typeTracker
+    void updateColoring(const QTime &now); // the arcs, from typeTracker
     void updateClubEvent(const QTime &now);
 
-    QDateTime coloringClearedAt;  // "Clear clock coloring": nothing played before this is shown
+    QDateTime coloringClearedAt; // "Clear clock coloring": nothing played before this is shown
 
     bool clubEventSet = false;
     QTime clubEventStart, clubEventEnd;
@@ -170,8 +170,8 @@ private:
     QGraphicsEllipseItem *secondDot;
 
     QGraphicsArcItem *arc[60];  // 60 of these pointers
-    QGraphicsArcItem *eventArcDone = nullptr;  // the club event ring: the part that is over
-    QGraphicsArcItem *eventArcToGo = nullptr;  //   and the part still to come
+    QGraphicsArcItem *eventArcDone = nullptr; // the club event ring: the part that is over
+    QGraphicsArcItem *eventArcToGo = nullptr; //   and the part still to come
     QGraphicsLineItem *tick[8]; //  8 of these
     QTimer secondTimer;
 

@@ -146,10 +146,10 @@ void AudioDecoder::newSystemAudioOutputDevice() {
             //   calls still queued to them.  We don't want the old device's buffered audio anyway.
             m_audioSink->reset();
             QAudioSink *oldOne = m_audioSink;
-            m_audioSink = new QAudioSink(outputDevice, desiredAudioFormat);  // ATOMIC
+            m_audioSink = new QAudioSink(outputDevice, desiredAudioFormat); // ATOMIC
             delete oldOne;
         } else {
-            m_audioSink = new QAudioSink(outputDevice, desiredAudioFormat);  // ATOMIC
+            m_audioSink = new QAudioSink(outputDevice, desiredAudioFormat); // ATOMIC
         }
         m_currentAudioOutputDeviceName = defaultADName;    // assuming that succeeded, this is the one we are sending audio to
     }

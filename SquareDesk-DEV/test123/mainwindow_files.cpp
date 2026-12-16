@@ -259,12 +259,11 @@ QList<QString> MainWindow::getListOfMusicFiles()
 
 
         // Patter matches cuesheets only if Preferences > Advanced says so (issue #37).
-        if ((songTypeNamesForSinging.contains(type) || songTypeNamesForCalled.contains(type)
-             || (patterMatchesCuesheets && songTypeNamesForPatter.contains(type))) &&
-                                                        (filename.endsWith("mp3", Qt::CaseInsensitive) ||
-                                                         filename.endsWith("m4a", Qt::CaseInsensitive) ||
-                                                         filename.endsWith("flac", Qt::CaseInsensitive) ||
-                                                        filename.endsWith("wav", Qt::CaseInsensitive))) {
+        if ((songTypeNamesForSinging.contains(type) || songTypeNamesForCalled.contains(type) || (patterMatchesCuesheets && songTypeNamesForPatter.contains(type))) &&
+            (filename.endsWith("mp3", Qt::CaseInsensitive) ||
+             filename.endsWith("m4a", Qt::CaseInsensitive) ||
+             filename.endsWith("flac", Qt::CaseInsensitive) ||
+             filename.endsWith("wav", Qt::CaseInsensitive))) {
             QFileInfo fi(filename);
             QString justFilename = fi.fileName();
             list.append(justFilename);

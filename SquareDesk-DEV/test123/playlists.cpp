@@ -413,7 +413,7 @@ void MainWindow::setTitleField(QTableWidget *whichTable, int whichRow, QString r
         songSettings.addTags(settings.getTags());
 
     // format the title string -----
-    if (isAppleMusicFile && !isSongTable && !shortTitle.startsWith(QChar(APPLE_SYMBOL_UNICODE))) {  // an Apple Music slot already added it
+    if (isAppleMusicFile && !isSongTable && !shortTitle.startsWith(QChar(APPLE_SYMBOL_UNICODE))) { // an Apple Music slot already added it
         shortTitle = appleSymbolPrefix() + shortTitle; // add Apple space as prefix to actual short title
     }
 
@@ -657,9 +657,8 @@ void MainWindow::addPaletteTitleSingleSongActions(QMenu *plMenu, QTableWidget *w
             QMessageBox msgBox(this);
             msgBox.setIcon(QMessageBox::Warning);
             msgBox.setText(QString("The file '%1' does not exist.").arg(QFileInfo(fullPath).fileName()));
-            msgBox.setInformativeText("Possible reasons:\n\n- " + missingFileReasons(fullPath, musicRootPath).join("\n\n- ")
-                                      + "\n\nTo fix it, right click in the playlist header and select 'Edit ... in text editor', "
-                                        "or drag the song from the song list into the playlist again.");
+            msgBox.setInformativeText("Possible reasons:\n\n- " + missingFileReasons(fullPath, musicRootPath).join("\n\n- ") + "\n\nTo fix it, right click in the playlist header and select 'Edit ... in text editor', "
+                                                                                                                               "or drag the song from the song list into the playlist again.");
             msgBox.setDetailedText(fullPath);
             msgBox.exec();
         });

@@ -142,7 +142,8 @@ void svgWaveformSlider::placeMarkers()
 
 // The | that marks the current position: its line and its triangles, in currentPositionColor()
 //   (which the theme can change at any time).
-void svgWaveformSlider::colorCurrentPositionMarker() {
+void svgWaveformSlider::colorCurrentPositionMarker()
+{
     const QList<QGraphicsItem *> items = currentPos->childItems();
     for (QGraphicsItem *item : items) {
         if (QGraphicsLineItem *line = qgraphicsitem_cast<QGraphicsLineItem *>(item)) {
@@ -166,7 +167,6 @@ void svgWaveformSlider::setFloatValue(float val) {
     currentPos->setPos(currentPositionX, 0);
 
     colorCurrentPositionMarker();
-
 }
 
 void svgWaveformSlider::setValue(int val) {
@@ -181,7 +181,6 @@ void svgWaveformSlider::setValue(int val) {
     currentPos->setPos(currentPositionX, 0);
 
     colorCurrentPositionMarker();
-
 };
 
 // MOUSE EVENTS ============
@@ -356,7 +355,7 @@ void svgWaveformSlider::finishInit() {
     scene.addItem(rightLoopCover);
     scene.addItem(rightLoopMarker);
     scene.addItem(currentPos);  // on TOP
-    currentPos->setZValue(2);   // above the song markers too
+    currentPos->setZValue(2); // above the song markers too
 
     view.setScene(&scene);
     view.setParent(this);
@@ -513,13 +512,12 @@ void svgWaveformSlider::updateBgPixmap(float *f, size_t t) {
         float currentRatio = (float)WAVEFORMSAMPLES / (float)width();
         int baseI = (int)(i * currentRatio); // truncates downward
         int baseIminus1 = (baseI >= 1 ? baseI - 1 : baseI);
-        int baseIplus1  = (baseI <= WAVEFORMSAMPLES - 2 ? baseI + 1 : baseI);
-        return (float)(normalizationScaleFactor * fullScaleInPixels
-                       * (0.25 * peaks[baseIminus1] + 0.5 * peaks[baseI] + 0.25 * peaks[baseIplus1]));
+        int baseIplus1 = (baseI <= WAVEFORMSAMPLES - 2 ? baseI + 1 : baseI);
+        return (float)(normalizationScaleFactor * fullScaleInPixels * (0.25 * peaks[baseIminus1] + 0.5 * peaks[baseI] + 0.25 * peaks[baseIplus1]));
     };
     auto drawColumn = [&](int i, const float *peaks) {
         bool stereo = stereoWaveform && waveformLeft != nullptr && waveformRight != nullptr;
-        float up   = smoothedHeight(stereo ? waveformLeft : peaks, i);
+        float up = smoothedHeight(stereo ? waveformLeft : peaks, i);
         float down = smoothedHeight(stereo ? waveformRight : peaks, i);
         paint->drawLine(i, 30.0 + down, i, 30.0 - up);
     };

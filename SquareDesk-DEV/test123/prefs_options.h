@@ -283,7 +283,7 @@ CONFIG_ATTRIBUTE_STRING_NO_PREFS(currentPreviewPlaybackDeviceName, "") // "" mea
 
 // Preferences > Advanced ---------------------------------------------------------------------
 // Clock and timers (issue #39)
-CONFIG_ATTRIBUTE_SLIDER(spinBoxPatterPause, patterPauseSeconds, 60)  // a shorter pause in a patter is still patter (TypeTracker)
+CONFIG_ATTRIBUTE_SLIDER(spinBoxPatterPause, patterPauseSeconds, 60) // a shorter pause in a patter is still patter (TypeTracker)
 CONFIG_ATTRIBUTE_BOOLEAN(checkBoxLongTipSecondReminder, longTipSecondReminder, false)
 CONFIG_ATTRIBUTE_BOOLEAN(checkBoxBreakOverStartsNextSong, breakOverStartsNextSong, false)
 CONFIG_ATTRIBUTE_BOOLEAN(checkBoxShowClubEventOnClock, showClubEventOnClock, true)

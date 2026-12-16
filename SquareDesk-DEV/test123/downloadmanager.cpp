@@ -76,9 +76,9 @@ void Downloader::replyFinished(QNetworkReply *reply)
     const int status = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
     if (reply->error()) {
     } else {
-        if (status != 304) {  // 304 Not Modified: the copy we have is still current
+        if (status != 304) { // 304 Not Modified: the copy we have is still current
             QFile file(destPath);
-            if (file.open(QIODevice::WriteOnly | QIODevice::Truncate)) {  // delete, if it already exists
+            if (file.open(QIODevice::WriteOnly | QIODevice::Truncate)) { // delete, if it already exists
                 file.write(reply->readAll());
                 file.flush();
                 file.close();

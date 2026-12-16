@@ -340,10 +340,11 @@ public:
     QStringList highlightedCalls;
 
     // SD Frame management
-    QString currentDanceName;  // the dance (folder in sd/dances) loaded in the Dance Arranger
-    QHash<QListWidget *, QString> loadedSidebarFrames;  // what each sidebar list shows (issue #36)
-    QString lastKnownResolve;                           // the last real resolve SD showed
-    static bool isMeaningfulResolve(const QString &r) {
+    QString currentDanceName; // the dance (folder in sd/dances) loaded in the Dance Arranger
+    QHash<QListWidget *, QString> loadedSidebarFrames; // what each sidebar list shows (issue #36)
+    QString lastKnownResolve; // the last real resolve SD showed
+    static bool isMeaningfulResolve(const QString &r)
+    {
         return !r.isEmpty() && r != "(no matches)" && r != "SUBSIDIARY CALL";
     }
     void SDAcceptResolverChoice();
@@ -454,7 +455,7 @@ public:
     QMutex mp3ResultsLock;
     QFuture<int> vampFuture;
     bool killAllVamps;
-    bool sectionDetectionLowPass = false;  // processFiles() -> processOneFile(), issue #38
+    bool sectionDetectionLowPass = false; // processFiles() -> processOneFile(), issue #38
     int vampStatus;
     void startSectionEstimation(const QStringList &paths);  // no confirmation dialog; caller asks the user first, if appropriate
     void removeSectionInfoForPath(const QString &path);     // delete just the cached .results.txt for one song
@@ -539,9 +540,9 @@ public:
     void actionTempoPlus();
     void actionTempoMinus();
     void actionFadeOutAndPause();
-    void actionToggleMarker();               // issue #38
-    void actionJumpToMarker(bool forward);   // at the first/last marker: previous/next song
-    bool loadAdjacentSong(int delta);        // load the next (+1) or previous (-1) visible song
+    void actionToggleMarker(); // issue #38
+    void actionJumpToMarker(bool forward); // at the first/last marker: previous/next song
+    bool loadAdjacentSong(int delta); // load the next (+1) or previous (-1) visible song
     void actionNextTab();
     void actionSwitchToTab(const char *tabname);
     void actionFilterSongsToPatter();
@@ -1584,7 +1585,7 @@ private:
     // ============================================================================
     // SOUND EFFECTS & FLASH CALLS
     // ============================================================================
-    FlashCallPicker flashCalls;  // the calls, and which one is shown (issue #41)
+    FlashCallPicker flashCalls; // the calls, and which one is shown (issue #41)
     QMap<int, QString> soundFXfilenames;
     QMap<int, QString> soundFXname;
     void maybeInstallSoundFX();
@@ -1769,7 +1770,7 @@ private: // SD Engine Implementation
     QIcon *playIcon;
     QIcon *pauseIcon;
     float *waveform = nullptr;
-    float *waveformLeft = nullptr;   // left and right channel, for the stereo waveform (issue #38)
+    float *waveformLeft = nullptr; // left and right channel, for the stereo waveform (issue #38)
     float *waveformRight = nullptr;
     QList<int> currentSplitterSizes;
     MyTableWidget *sourceForLoadedSong;

@@ -311,7 +311,7 @@ void MainWindow::on_comboBoxCallListProgram_currentIndexChanged(int currentIndex
 
 // ----------------------------------------------------------------------
 void MainWindow::randomizeFlashCall() {
-    flashCalls.advance();  // the next call of a shuffled round, no repeats (issue #41)
+    flashCalls.advance(); // the next call of a shuffled round, no repeats (issue #41)
 }
 
 

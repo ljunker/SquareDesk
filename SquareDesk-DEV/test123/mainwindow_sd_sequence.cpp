@@ -127,11 +127,11 @@ void MainWindow::paste_to_tableWidgetCurrentSequence() {
     static QRegularExpression nonNullStrings("^.+$");    // one or more characters
 
     QStringList theNewCalls =
-            SDCommentSplitter::removeCommasOutsideComments(theText, "\n")  // commas become NLs (not in comments)
+        SDCommentSplitter::removeCommasOutsideComments(theText, "\n") // commas become NLs (not in comments)
             .split(EOLs, Qt::SkipEmptyParts)
-            .replaceInStrings(singleLineComments, "")   // ^(...)$ are reduced to null strings
-            .filter(nonNullStrings)                     // null strings (single line comments) removed
-            ;
+            .replaceInStrings(singleLineComments, "") // ^(...)$ are reduced to null strings
+            .filter(nonNullStrings) // null strings (single line comments) removed
+        ;
 
 
     // get all existing calls -----

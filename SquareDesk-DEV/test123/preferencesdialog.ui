@@ -2364,7 +2364,6 @@ Turning this on builds a search index once, which can take a little while on a l
                </property>
               </widget>
              </item>
-<!--ROW-->
              <item row="1" column="0">
               <widget class="QLabel" name="label_spinBoxPatterPause">
                <property name="text">
@@ -2385,7 +2384,6 @@ Turning this on builds a search index once, which can take a little while on a l
                </property>
               </widget>
              </item>
-<!--ROW-->
              <item row="2" column="0" colspan="2">
               <widget class="QCheckBox" name="checkBoxLongTipSecondReminder">
                <property name="text">
@@ -2393,7 +2391,6 @@ Turning this on builds a search index once, which can take a little while on a l
                </property>
               </widget>
              </item>
-<!--ROW-->
              <item row="3" column="0" colspan="2">
               <widget class="QCheckBox" name="checkBoxBreakOverStartsNextSong">
                <property name="text">
@@ -2401,7 +2398,6 @@ Turning this on builds a search index once, which can take a little while on a l
                </property>
               </widget>
              </item>
-<!--ROW-->
              <item row="4" column="0" colspan="2">
               <widget class="QCheckBox" name="checkBoxShowClubEventOnClock">
                <property name="text">
@@ -2409,7 +2405,6 @@ Turning this on builds a search index once, which can take a little while on a l
                </property>
               </widget>
              </item>
-<!--ROW-->
              <item row="5" column="0" colspan="2">
               <widget class="QLabel" name="labelAdvancedAudio">
                <property name="text">
@@ -2417,7 +2412,6 @@ Turning this on builds a search index once, which can take a little while on a l
                </property>
               </widget>
              </item>
-<!--ROW-->
              <item row="6" column="0" colspan="2">
               <widget class="QCheckBox" name="checkBoxWaveformStereo">
                <property name="text">
@@ -2425,7 +2419,6 @@ Turning this on builds a search index once, which can take a little while on a l
                </property>
               </widget>
              </item>
-<!--ROW-->
              <item row="7" column="0" colspan="2">
               <widget class="QCheckBox" name="checkBoxSectionDetectionLowPass">
                <property name="toolTip">
@@ -2436,7 +2429,6 @@ Turning this on builds a search index once, which can take a little while on a l
                </property>
               </widget>
              </item>
-<!--ROW-->
              <item row="8" column="0">
               <widget class="QLabel" name="label_lineEditTypesWithoutBPM">
                <property name="text">
@@ -2451,7 +2443,6 @@ Turning this on builds a search index once, which can take a little while on a l
                </property>
               </widget>
              </item>
-<!--ROW-->
              <item row="9" column="0">
               <widget class="QLabel" name="label_comboBoxAudioOutputDevice">
                <property name="text">
@@ -2468,7 +2459,6 @@ Turning this on builds a search index once, which can take a little while on a l
                </item>
               </widget>
              </item>
-<!--ROW-->
              <item row="10" column="0">
               <widget class="QLabel" name="label_spinBoxBeatsPerMeasure">
                <property name="text">
@@ -2489,7 +2479,6 @@ Turning this on builds a search index once, which can take a little while on a l
                </property>
               </widget>
              </item>
-<!--ROW-->
              <item row="11" column="0" colspan="2">
               <widget class="QLabel" name="labelAdvancedCuesheets">
                <property name="text">
@@ -2497,7 +2486,6 @@ Turning this on builds a search index once, which can take a little while on a l
                </property>
               </widget>
              </item>
-<!--ROW-->
              <item row="12" column="0" colspan="2">
               <widget class="QCheckBox" name="checkBoxPatterMatchesCuesheets">
                <property name="toolTip">
@@ -2508,8 +2496,6 @@ Turning this on builds a search index once, which can take a little while on a l
                </property>
               </widget>
              </item>
-<!--ROW-->
-<!--ADVANCED_ROWS-->
             </layout>
            </widget>
           </widget>

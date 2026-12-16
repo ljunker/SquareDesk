@@ -259,7 +259,7 @@ void MainWindow::readFlashCallsList() {
 #endif
 
 
-    QStringList calls;  // read them all in again
+    QStringList calls; // read them all in again
 
     lastFlashcardsUserFile = prefsManager.Getlastflashcalluserfile();
     lastFlashcardsUserDirectory = prefsManager.Getlastflashcalluserdirectory();
@@ -314,7 +314,7 @@ void MainWindow::readFlashCallsList() {
             calls.append(call);
         }
     }
-    flashCalls.setCalls(calls);  // shuffled, see FlashCallPicker
+    flashCalls.setCalls(calls); // shuffled, see FlashCallPicker
 }
 
 // ===========================================

@@ -27,8 +27,7 @@
 
 #include <QRegularExpression>
 
-namespace SDCommentSplitter
-{
+namespace SDCommentSplitter {
 QStringList userInputToSD(const QString &userInput)
 {
     const QString input = userInput.trimmed();
@@ -37,7 +36,7 @@ QStringList userInputToSD(const QString &userInput)
     static const QRegularExpression standalone("^[\\(\\{]([^\\(\\)\\{\\}]*)[\\)\\}]$");
     QRegularExpressionMatch m = standalone.match(input);
     if (m.hasMatch()) {
-        return {m.captured(1).simplified(), QStringLiteral("nothing")};  // "nothing" is a call SD allows
+        return {m.captured(1).simplified(), QStringLiteral("nothing")}; // "nothing" is a call SD allows
     }
 
     // ( prefix ) call ( suffix )
@@ -61,7 +60,7 @@ QStringList userInputToSD(const QString &userInput)
         return {m.captured(1).simplified(), m.captured(2).simplified()};
     }
 
-    return {userInput};  // no comment (or one in the middle of the call, which is left alone)
+    return {userInput}; // no comment (or one in the middle of the call, which is left alone)
 }
 
 QString sdToUserOutput(const QString &sdComment, const QString &call)
@@ -70,7 +69,7 @@ QString sdToUserOutput(const QString &sdComment, const QString &call)
         return call;
     }
     if (call.compare("nothing", Qt::CaseInsensitive) == 0) {
-        return "(" + sdComment.simplified() + ")";  // standalone comment
+        return "(" + sdComment.simplified() + ")"; // standalone comment
     }
 
     static const QRegularExpression suffixPart("\\|([^|]*)\\|");

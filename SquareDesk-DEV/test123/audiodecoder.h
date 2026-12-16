@@ -136,7 +136,7 @@ public:
     void newSystemAudioOutputDevice();
     // "" means the system default.  Takes effect at the next newSystemAudioOutputDevice().
     void setPreferredOutputDevice(const QString &description) { m_preferredOutputDevice = description; }
-    void setBeatsPerMeasure(int n) { beatsPerMeasure = n; }  // used for the next song's measures
+    void setBeatsPerMeasure(int n) { beatsPerMeasure = n; } // used for the next song's measures
     QString currentOutputDeviceName() const { return m_currentAudioOutputDeviceName; }
 
     void setSource(const QString &fileName, const QString &musicRootPath);
@@ -269,11 +269,11 @@ private:
     double BPM;
 
     QString m_currentAudioOutputDeviceName;
-    QString m_preferredOutputDevice;  // "" = system default
+    QString m_preferredOutputDevice; // "" = system default
 
     std::vector<double> beatMap;         // contains all beat times
     std::vector<double> measureMap;      // contains all the beat_1 times
-    int beatsPerMeasure = 4;             // the meter for measureMap (Preferences > Advanced, issue #38)
+    int beatsPerMeasure = 4; // the meter for measureMap (Preferences > Advanced, issue #38)
     std::vector<double> segmentMap;      // contains all the segment times
     std::vector<QString> segmentMapName; // contains all the segment names (e.g. A, B, C...)
 

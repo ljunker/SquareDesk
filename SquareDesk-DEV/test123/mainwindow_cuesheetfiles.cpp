@@ -665,7 +665,7 @@ if (!isBeingModified) {
     // }
 
     QMessageBox msgBox;
-    QAbstractButton *saveAsButton = nullptr;  // issue #37
+    QAbstractButton *saveAsButton = nullptr; // issue #37
 
     if (optionCount == 3) {
         // ret = QMessageBox::warning(this, "SquareDesk",

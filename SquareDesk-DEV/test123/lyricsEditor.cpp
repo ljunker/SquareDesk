@@ -273,16 +273,15 @@ void MainWindow::on_textBrowserCueSheet_selectionChanged()
 //   (see FG_BG_to_type()).  Works backwards, so that the positions still to visit stay valid.
 static void clearOtherTitles(QTextEdit *editor, int keepStart, int keepEnd)
 {
-    constexpr int kTitleBlue = 1;  // MainWindow::TitleChars (private there)
-    QList<QPair<int, int>> titles;  // start, length
+    constexpr int kTitleBlue = 1; // MainWindow::TitleChars (private there)
+    QList<QPair<int, int>> titles; // start, length
     for (QTextBlock block = editor->document()->begin(); block.isValid(); block = block.next()) {
         for (QTextBlock::iterator it = block.begin(); !it.atEnd(); ++it) {
             const QTextFragment fragment = it.fragment();
             const int start = fragment.position();
             const int end = start + fragment.length();
             const bool insideKept = start >= keepStart && end <= keepEnd;
-            if (fragment.isValid() && !insideKept
-                && fragment.charFormat().foreground().color().blue() == kTitleBlue) {
+            if (fragment.isValid() && !insideKept && fragment.charFormat().foreground().color().blue() == kTitleBlue) {
                 titles.append(qMakePair(start, fragment.length()));
             }
         }

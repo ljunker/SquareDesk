@@ -603,10 +603,10 @@ void MainWindow::submitCallAndRememberForRedo(const QString &cmd)
 void MainWindow::startSequenceForFirstCall(QString &cmd, int firstCall)
 {
     if ((
-         (firstCall == 0 && ui->tableWidgetCurrentSequence->rowCount() == 0) ||  // SD Input AND this is the first call being entered
-         firstCall == 1     // loading a frame, and this is the first call in the frame
-         ) &&
-            !cmd.contains("1p2p")) {
+            (firstCall == 0 && ui->tableWidgetCurrentSequence->rowCount() == 0) || // SD Input AND this is the first call being entered
+            firstCall == 1 // loading a frame, and this is the first call in the frame
+            ) &&
+        !cmd.contains("1p2p")) {
         if (cmd.startsWith("heads ")) {
             sdthread->do_user_input("heads start");
             cmd.replace("heads ", "");

@@ -185,8 +185,8 @@ public:
                             QString endDate);
 
     // filenameWithPath is the ABSOLUTE path of the song; it is normalized like the song settings
-    void getSongMarkers(const QString &filenameWithPath, markerSet &markers);        // all markers of a song from the DB
-    void setSongMarkers(const QString &filenameWithPath, const markerSet &markers);  // replace the markers of a song in the DB
+    void getSongMarkers(const QString &filenameWithPath, markerSet &markers); // all markers of a song from the DB
+    void setSongMarkers(const QString &filenameWithPath, const markerSet &markers); // replace the markers of a song in the DB
 
     // per-cuesheet display settings (#1682); filenameWithPath is the ABSOLUTE path of the cuesheet
     int getCuesheetFontOffset(const QString &filenameWithPath);                // 0, if never customized

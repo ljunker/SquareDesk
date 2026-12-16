@@ -36,8 +36,7 @@
 // Keys are the marker positions (kept sorted by QMap).  The values are not used.
 typedef QMap<float, int> markerSet;
 
-namespace SongMarkers
-{
+namespace SongMarkers {
 // Positions closer together than this are the same marker (0.001 is 0.3 s in a 5 min song).
 constexpr float kDefaultTolerance = 0.001f;
 

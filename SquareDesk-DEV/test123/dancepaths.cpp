@@ -30,8 +30,7 @@
 #include <QRegularExpression>
 #include <QTextStream>
 
-namespace DancePaths
-{
+namespace DancePaths {
 QString danceDir(const QString &musicRoot, const QString &dance)
 {
     return musicRoot + "/sd/dances/" + dance;
@@ -112,9 +111,12 @@ SequenceStatus statusFromString(const QString &s, bool *ok)
 QString statusToString(SequenceStatus status)
 {
     switch (status) {
-    case Good: return QStringLiteral("GOOD");
-    case Bad: return QStringLiteral("BAD");
-    case Unrated: break;
+        case Good:
+            return QStringLiteral("GOOD");
+        case Bad:
+            return QStringLiteral("BAD");
+        case Unrated:
+            break;
     }
     return QStringLiteral("UNRATED");
 }

@@ -175,8 +175,8 @@ void MainWindow::updateClockClubEvent()
     for (const ClubOccurrence &o : occurrences) {
         bool pastMidnight = o.end_minutes < o.start_minutes;
         bool contains = (o.date == now.date())
-                            ? (nowMinutes >= o.start_minutes && (pastMidnight || nowMinutes <= o.end_minutes))
-                            : (pastMidnight && nowMinutes <= o.end_minutes);
+            ? (nowMinutes >= o.start_minutes && (pastMidnight || nowMinutes <= o.end_minutes))
+            : (pastMidnight && nowMinutes <= o.end_minutes);
         if (contains) {
             ui->theSVGClock->setClubEvent(QTime(o.start_minutes / 60, o.start_minutes % 60),
                                           QTime(o.end_minutes / 60, o.end_minutes % 60),

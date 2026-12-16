@@ -28,8 +28,7 @@
 
 #include <QString>
 
-namespace CuesheetHtml
-{
+namespace CuesheetHtml {
 // qtHtml is QTextEdit::toHtml() of the cuesheet editor, css the stylesheet to put into the HEAD,
 //   version the SquareDesk version written into a comment.
 QString toSemanticHtml(const QString &qtHtml, const QString &css, const QString &version);

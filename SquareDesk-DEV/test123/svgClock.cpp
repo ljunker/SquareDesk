@@ -571,7 +571,7 @@ void svgClock::handleTimerLabels()
 
 
     // To debug, change 60 to 5
-    int maxPatterLength = patterLengthAlarmMinutes * SECSPERMIN;  // the user's preference for MAX PATTER LENGTH (converted to seconds)
+    int maxPatterLength = patterLengthAlarmMinutes * SECSPERMIN; // the user's preference for MAX PATTER LENGTH (converted to seconds)
     int maxBreakLength = breakLengthAlarmMinutes * SECSPERMIN;  // the user's preference for MAX BREAK LENGTH (converted to seconds)
 
     // DDD(maxPatterLength)
@@ -747,7 +747,7 @@ void svgClock::handleTimerLabels()
             // on the transition to LONGTIPTIMERSERIOUS MainWindow plays the second, more insistent
             //   reminder, if the user wants one
             currentTimerState |= LONGTIPTIMEREXPIRED;  // set
-            currentTimerState |= LONGTIPTIMERSERIOUS;  // set
+            currentTimerState |= LONGTIPTIMERSERIOUS; // set
             currentTimerState &= ~BREAKTIMEREXPIRED;    // clear
         }
     }

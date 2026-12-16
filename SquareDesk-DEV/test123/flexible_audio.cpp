@@ -138,7 +138,7 @@ void flexible_audio::applySystemAudioOutputsChange()
 void flexible_audio::setOutputDevice(const QString &description)
 {
     decoder.setPreferredOutputDevice(description);
-    applySystemAudioOutputsChange();  // reopens the sink on the chosen device, pausing around it
+    applySystemAudioOutputsChange(); // reopens the sink on the chosen device, pausing around it
 }
 
 // ------------------------------------------------------------------
@@ -508,9 +508,9 @@ int flexible_audio::segmentDetection() {
 
 void flexible_audio::getWaveform(float *f, size_t t, int channel)
 {
-    const std::vector<float> &source = (channel == 1)   ? decoder.waveformMapL
-                                       : (channel == 2) ? decoder.waveformMapR
-                                                        : decoder.waveformMap;
+    const std::vector<float> &source = (channel == 1) ? decoder.waveformMapL
+        : (channel == 2)                              ? decoder.waveformMapR
+                                                      : decoder.waveformMap;
     // A song shorter than WAVEFORMSAMPLES frames (or none at all) has fewer peaks than that.
     size_t n = std::min(t, source.size());
     std::copy_n(source.begin(), n, f);

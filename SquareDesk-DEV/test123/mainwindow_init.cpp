@@ -584,8 +584,8 @@ void MainWindow::initializeUI() {
     breakLengthTimerLength = prefsManager.GetbreakLengthTimerLength();
     breakLengthAlarmAction = prefsManager.GetbreakLengthAlarmAction();
 
-    ui->theSVGClock->patterLengthTimerEnabled = tipLengthTimerEnabled;   // tell the clock whether the patter alarm is enabled
-    ui->theSVGClock->patterLength30secEnabled = tipLength30secEnabled;   // tell the clock whether the patter 30 sec warning is enabled
+    ui->theSVGClock->patterLengthTimerEnabled = tipLengthTimerEnabled; // tell the clock whether the patter alarm is enabled
+    ui->theSVGClock->patterLength30secEnabled = tipLength30secEnabled; // tell the clock whether the patter 30 sec warning is enabled
     ui->theSVGClock->breakLengthTimerEnabled = breakLengthTimerEnabled;  // tell the clock whether the break alarm is enabled
 
     songFilenameFormat = static_cast<SongFilenameMatchingType>(prefsManager.GetSongFilenameFormat());
@@ -705,7 +705,7 @@ void MainWindow::initializeAudioEngine() {
     connect(cBass, SIGNAL(beatMapReady()), this, SLOT(updateLoopAlignmentIndicators()));  // #1604: recolor loop brackets when beat detection results arrive
     cBass->Init();
     if (!prefsManager.GetaudioOutputDevice().isEmpty()) {
-        cBass->setOutputDevice(prefsManager.GetaudioOutputDevice());  // Preferences > Advanced (issue #38)
+        cBass->setOutputDevice(prefsManager.GetaudioOutputDevice()); // Preferences > Advanced (issue #38)
     }
     cBass->setBeatsPerMeasure(prefsManager.GetbeatsPerMeasure());
 

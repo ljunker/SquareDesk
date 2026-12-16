@@ -802,7 +802,7 @@ void MainWindow::applyPlaylistEntryTypeAndTitle(const QString &origPath, bool sh
                                                 QString &appleMusicType, QString &pitchOverride,
                                                 QString &tempoOverride)
 {
-    pitchOverride = "";  // "" = no override: the song's own pitch/tempo from the DB
+    pitchOverride = ""; // "" = no override: the song's own pitch/tempo from the DB
     tempoOverride = "";
 
     if (type.contains("$!$")) {

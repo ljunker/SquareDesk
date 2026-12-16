@@ -37,13 +37,14 @@
 #include <QPair>
 #include <QStringList>
 
-namespace DancePaths
-{
+namespace DancePaths {
 // The dance that is loaded when none was chosen yet.
 inline const QString kDefaultDanceName = QStringLiteral("SampleDance");
 
 // The values are stored as ints (sequenceStatus) and must not change.
-enum SequenceStatus { Unrated = 0, Good = 1, Bad = 2 };
+enum SequenceStatus { Unrated = 0,
+                      Good = 1,
+                      Bad = 2 };
 
 QString danceDir(const QString &musicRoot, const QString &dance);
 // frameNumber is 1..4; central selects F (central widget) or f (sidebar)

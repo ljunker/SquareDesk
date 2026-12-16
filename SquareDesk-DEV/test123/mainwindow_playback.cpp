@@ -529,21 +529,20 @@ void MainWindow::Info_Seekbar(bool forceSlider)
         // if there are flash calls on the list, then Flash Calls are enabled.
         // The first call shows up only after the first interval, so the title of the patter
         //   stays visible for the first N seconds of it.
-        if (cBass->currentStreamState() == BASS_ACTIVE_PLAYING && (currentSongIsPatter || currentSongIsUndefined)
-            && currentPos_i >= flashCallEverySeconds) { // FLASH calls enabled if Patter OR Unknown type
+        if (cBass->currentStreamState() == BASS_ACTIVE_PLAYING && (currentSongIsPatter || currentSongIsUndefined) && currentPos_i >= flashCallEverySeconds) { // FLASH calls enabled if Patter OR Unknown type
             // if playing, and Patter type
             setNowPlayingLabelWithColor(flashCalls.current(), true);
 
             flashCallsVisible = true;
-         } else {
-             // flash calls on the list, but not playing, or not patter
-             if (flashCallsVisible) {
-                 // if they were visible, they're not now
-                 setNowPlayingLabelWithColor(currentSongTitle);
+        } else {
+            // flash calls on the list, but not playing, or not patter
+            if (flashCallsVisible) {
+                // if they were visible, they're not now
+                setNowPlayingLabelWithColor(currentSongTitle);
 
-                 flashCallsVisible = false;
-             }
-         }
+                flashCallsVisible = false;
+            }
+        }
     } else {
         // no flash calls on the list
         if (flashCallsVisible) {
@@ -805,8 +804,7 @@ void MainWindow::on_UIUpdateTimerTick(void)
         }
     }
 
-    if ((newTimerState & LONGTIPTIMERSERIOUS) && !(oldTimerState & LONGTIPTIMERSERIOUS)
-        && prefsManager.GetlongTipSecondReminder()) {
+    if ((newTimerState & LONGTIPTIMERSERIOUS) && !(oldTimerState & LONGTIPTIMERSERIOUS) && prefsManager.GetlongTipSecondReminder()) {
         // one-shot transition to "LONG" flashing, 15 seconds after the first reminder: a more
         //   insistent one.  soundfx/long_tip_serious.mp3 if the user put one there, otherwise the
         //   long tip sound, twice.
@@ -837,8 +835,7 @@ void MainWindow::on_UIUpdateTimerTick(void)
         }
 
         // and, if the user wants that, start the song that is loaded (the next one)
-        if (prefsManager.GetbreakOverStartsNextSong() && songLoaded
-            && cBass->currentStreamState() != BASS_ACTIVE_PLAYING) {
+        if (prefsManager.GetbreakOverStartsNextSong() && songLoaded && cBass->currentStreamState() != BASS_ACTIVE_PLAYING) {
             on_playButton_clicked();
         }
     }
@@ -942,7 +939,7 @@ void MainWindow::on_vuMeterTimerTick(void)
     QString currentTabName = ui->tabWidget->tabText(ui->tabWidget->currentIndex());
     if (currentTabName == "Music" && (isPlaying || vuMeterWasPlaying)) {
         if (isPlaying) {
-            ui->vuMeter->levelChanged(levelL_monof, levelRf, isMono);  // 10X/sec, update the vuMeter
+            ui->vuMeter->levelChanged(levelL_monof, levelRf, isMono); // 10X/sec, update the vuMeter
         } else {
             ui->vuMeter->levelChanged(0.0, 0.0, isMono);
         }

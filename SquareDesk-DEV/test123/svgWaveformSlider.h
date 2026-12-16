@@ -169,16 +169,15 @@ private:
 
     float *cachedWaveform;  // cached pointer to the waveform
     bool stereoWaveform = false;
-    float *waveformLeft = nullptr;   // not owned
-    float *waveformRight = nullptr;  // not owned
+    float *waveformLeft = nullptr; // not owned
+    float *waveformRight = nullptr; // not owned
     void colorCurrentPositionMarker();
 
     QList<double> markerFracs;
     QList<QGraphicsLineItem *> markerLines;
     void placeMarkers();
 
-//    QString singer1, else1, s2;  // stylesheets for coloring sliders
-
+    //    QString singer1, else1, s2;  // stylesheets for coloring sliders
 };
 
 #endif // SVGWAVEFORMSLIDER_H

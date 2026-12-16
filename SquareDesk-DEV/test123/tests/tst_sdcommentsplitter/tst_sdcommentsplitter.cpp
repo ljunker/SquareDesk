@@ -78,7 +78,7 @@ void TestSDCommentSplitter::roundTrip()
     QCOMPARE(sd.size(), 2);
     QString call = sd[1];
     if (call == "nothing") {
-        call = "Nothing";  // SD echoes it capitalized
+        call = "Nothing"; // SD echoes it capitalized
     }
     QCOMPARE(sdToUserOutput(sd[0], call), shown);
 }

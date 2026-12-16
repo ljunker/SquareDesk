@@ -5,8 +5,8 @@
 #
 #     SquareDesk-DEV/ci/tidy-changed.sh <base commit> <build dir with compile_commands.json>
 #
-# A report only: it exits 0 whatever clang-tidy finds.  CI runs it after the build, which
-#   writes compile_commands.json with bear.
+# A report only: it exits 0 whatever clang-tidy finds.  CI runs it after the CMake build, which
+#   writes compile_commands.json (CMAKE_EXPORT_COMPILE_COMMANDS).
 
 set -uo pipefail
 

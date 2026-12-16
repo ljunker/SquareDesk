@@ -317,10 +317,9 @@ void MainWindow::loadAppleMusicPlaylistToSlot(QString PlaylistFileName, QString 
             theTableWidget->setItem(songCount-1, COLUMN_NUMBER, num);
 
             // TITLE column
-            QString appleSymbol = QChar(APPLE_SYMBOL_UNICODE); // TODO(#40): factor into global?
             QString shortTitle = sl[1];
             shortTitle.replace("/", QChar(APPLE_MUSIC_SLASH_UNICODE)); // '/' is a path separator in setTitleField (issue #1778)
-            shortTitle = appleSymbol + " " + shortTitle;
+            shortTitle = appleSymbolPrefix() + shortTitle;
 
             // Determine if this row is a marker and if it should be indented (issue #1547)
             bool thisRowIsMarker = isPlaylistMarker(sl[2]);

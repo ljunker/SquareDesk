@@ -24,6 +24,37 @@ signed ad hoc, so they work inside the bundle without Homebrew.
 
 `cleanVAMPfiles/vamp-standalone.sha256` holds the checksums of the committed files.
 
+## Size of the repository
+
+Every version of these files ever committed stays in the Git history, so a full clone
+downloads all of them (issue #12). Moving them to Git LFS would keep future versions out
+of the history, but GitHub does not accept new LFS objects pushed to a public fork, so
+they stay plain files. A shallow clone (`git clone --depth 1`) avoids the old copies.
+
+Check the files with `cd cleanVAMPfiles/vamp-standalone && shasum -a 256 -c ../vamp-standalone.sha256`.
+
+### Removing the old copies from the history
+
+Removing the old versions means rewriting `master`, which changes every commit hash and
+needs a force push; every existing clone and fork then has to be re-cloned. If that is
+wanted (needs `git-filter-repo`):
+
+```
+git clone https://github.com/ljunker/SquareDesk.git squaredesk-rewrite
+cd squaredesk-rewrite
+cp -R SquareDesk-DEV/local_macosx/vamp/cleanVAMPfiles /tmp/vamp-current
+git filter-repo --force --invert-paths \
+    --path SquareDesk-DEV/local_macosx/vamp/cleanVAMPfiles/vamp-standalone \
+    --path SqViewCueSheets_2017.03.14.zip
+cp -R /tmp/vamp-current/vamp-standalone SquareDesk-DEV/local_macosx/vamp/cleanVAMPfiles/
+git add SquareDesk-DEV/local_macosx/vamp/cleanVAMPfiles/vamp-standalone
+git commit -m "Add the current VAMP binaries again"
+git remote add origin https://github.com/ljunker/SquareDesk.git
+git push --force origin master
+```
+
+This keeps one copy of the current binaries and removes the 2017 cuesheet zip.
+
 ## Updating them
 
 On an ARM Mac with those Homebrew packages installed:

@@ -203,11 +203,11 @@ void svgVUmeter::updateMeter() {
     double limitL = bottom - valueL * (bottom - top);
     double limitR = bottom - valueR * (bottom - top);
 
+    double xL = (mono ? 0.5 : 0.3) * vuMeterX; // the one bar of a mono meter is in the middle
     if (fabs(limitL - oldLimitL) > 1.0) {
-        // greenBarL->setLine(0.3*vuMeterX,vuMeterY-7, 0.3*vuMeterX,fmin(limitL,vuMeterY-7));
-        greenBarL->setLine(0.3*vuMeterX,vuMeterY-7, 0.3*vuMeterX,fmin(fmax(limitL, vuMeterY*0.1),vuMeterY-7));
-        yellowBarL->setLine(0.3*vuMeterX,vuMeterY*0.288, 0.3*vuMeterX,fmin(fmax(limitL, vuMeterY*0.19),vuMeterY*0.288));
-        redBarL->setLine(0.3*vuMeterX,vuMeterY*0.18, 0.3*vuMeterX,fmin(fmax(limitL,vuMeterY*0.08),vuMeterY*0.18));
+        greenBarL->setLine(xL, vuMeterY - 7, xL, fmin(fmax(limitL, vuMeterY * 0.1), vuMeterY - 7));
+        yellowBarL->setLine(xL, vuMeterY * 0.288, xL, fmin(fmax(limitL, vuMeterY * 0.19), vuMeterY * 0.288));
+        redBarL->setLine(xL, vuMeterY * 0.18, xL, fmin(fmax(limitL, vuMeterY * 0.08), vuMeterY * 0.18));
         oldLimitL = limitL;
     }
 
@@ -238,10 +238,26 @@ void svgVUmeter::resizeEvent(QResizeEvent *re)
 }
 
 void svgVUmeter::levelChanged(double peakL_mono, double peakR, bool isMono) {
-    Q_UNUSED(isMono) // TODO(#38): IMPLEMENT THIS (2 bars --> 1 bar)
-
-    //    if (peakL_mono != 0.0 || peakR != 0.0) {
-    //    }
+    if (isMono != mono) {
+        setMono(isMono);
+    }
     valueL = peakL_mono;
     valueR = peakR;
+}
+
+// Mono: one bar in the middle, which shows peakL_mono; stereo: a bar for each channel.
+void svgVUmeter::setMono(bool isMono)
+{
+    mono = isMono;
+
+    const double vuMeterX = 21;
+    const double x = mono ? 0.5 * vuMeterX : 0.3 * vuMeterX;
+    for (QGraphicsLineItem *bar : {grayBarL, darkRedBarL, greenBarL, yellowBarL, redBarL}) {
+        QLineF line = bar->line();
+        bar->setLine(x, line.y1(), x, line.y2());
+    }
+    for (QGraphicsLineItem *bar : {grayBarR, darkRedBarR, greenBarR, yellowBarR, redBarR}) {
+        bar->setVisible(!mono);
+    }
+    oldLimitL = oldLimitR = -10.0; // redraw on the next update
 }

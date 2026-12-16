@@ -5,6 +5,8 @@
 
 #include "embeddedserver.h"
 
+#include <QScopeGuard>
+#include <QTcpServer>
 #include <QTcpSocket>
 #include <QTemporaryDir>
 #include <QtTest>
@@ -96,6 +98,8 @@ private slots:
     void blocksTraversal_data();
     void blocksTraversal();
     void serverUrlUsesLocalhost();
+    void secondServerTakesAnotherPort();
+    void skipsPortUsedOnIPv6Loopback();
 
 private:
     QTemporaryDir m_root;
@@ -206,6 +210,46 @@ void TestEmbeddedServer::blocksTraversal()
 void TestEmbeddedServer::serverUrlUsesLocalhost()
 {
     QCOMPARE(m_server->getServerUrl(), QString("http://localhost:%1").arg(m_port));
+}
+
+void TestEmbeddedServer::secondServerTakesAnotherPort()
+{
+    EmbeddedServer second(QDir(m_root.path()).filePath("web"));
+    QVERIFY(second.start());
+    const quint16 port = QUrl(second.getServerUrl()).port();
+    QVERIFY(port != m_port);
+    QVERIFY(port >= EmbeddedServer::MIN_PORT && port <= EmbeddedServer::MAX_PORT);
+    second.stop();
+}
+
+// Another program listening at [::1]:<port> would get the web view's requests to
+// http://localhost:<port>, so such a port is skipped. Occupy ::1 on every port but one.
+void TestEmbeddedServer::skipsPortUsedOnIPv6Loopback()
+{
+    QList<QTcpServer *> blockers;
+    auto cleanup = qScopeGuard([&] { qDeleteAll(blockers); });
+    for (quint16 port = EmbeddedServer::MIN_PORT; port <= EmbeddedServer::MAX_PORT; ++port) {
+        if (port == m_port) {
+            continue;
+        }
+        auto *blocker = new QTcpServer;
+        if (!blocker->listen(QHostAddress::LocalHostIPv6, port)) {
+            delete blocker; // in use already, or no IPv6
+            continue;
+        }
+        blockers.append(blocker);
+    }
+    if (blockers.isEmpty()) {
+        QSKIP("IPv6 loopback is not available here");
+    }
+    // Free one port again: the server has to take exactly that one.
+    const quint16 expected = blockers.last()->serverPort();
+    delete blockers.takeLast();
+
+    EmbeddedServer third(QDir(m_root.path()).filePath("web"));
+    QVERIFY(third.start());
+    QCOMPARE(QUrl(third.getServerUrl()).port(), int(expected));
+    third.stop();
 }
 
 QTEST_GUILESS_MAIN(TestEmbeddedServer)

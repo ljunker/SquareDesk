@@ -1,8 +1,9 @@
 # The libraries SquareDesk links, as CMake targets (issue #11).
 #
 #   sdlib, taglib    built from third_party/, with the file lists of their .pro files
-#   JUCEstatic       built from third_party/libJUCEstatic/JuceLibraryCode and the JUCE modules
-#                    in JUCE_MODULES, with the defines of the Projucer's Linux makefile
+#   JUCEstatic       Linux: built from third_party/libJUCEstatic/JuceLibraryCode and the JUCE
+#                    modules in JUCE_MODULES, with the defines of the Projucer's Linux makefile.
+#                    macOS: the library ../juce-install builds in JUCE_ROOT (as in thirdparty.pri)
 #   kfr              KFR_PREFIX if given, otherwise built from third_party/kfr with clang
 #
 # Our code in third_party/ is limited to these build descriptions; the trees themselves are
@@ -31,6 +32,25 @@ find_package(ZLIB REQUIRED)
 target_link_libraries(taglib PUBLIC ZLIB::ZLIB)
 
 # --- JUCE -------------------------------------------------------------------------------
+if(APPLE)
+    # As thirdparty.pri: ../juce-install downloads JUCE to /Applications/JUCE and builds
+    #   libJUCEstatic with Xcode in ~/JUCEProjects/libJUCEstatic.  It is not run from here: it
+    #   moves folders in /Applications, which a build should not do on its own.
+    set(JUCE_ROOT "$ENV{HOME}/JUCEProjects/libJUCEstatic" CACHE PATH "The libJUCEstatic project ../juce-install builds")
+    set(JUCE_MODULES "/Applications/JUCE/modules" CACHE PATH "The modules folder of JUCE")
+    if(CMAKE_BUILD_TYPE STREQUAL "Debug")
+        set(juce_lib "${JUCE_ROOT}/Builds/MacOSX/build/Debug/libJUCE_debug.a")
+    else()
+        set(juce_lib "${JUCE_ROOT}/Builds/MacOSX/build/Release/libJUCE.a")
+    endif()
+    if(NOT EXISTS "${juce_lib}" OR NOT EXISTS "${JUCE_MODULES}/juce_core/juce_core.h")
+        message(FATAL_ERROR "No JUCE library ${juce_lib} or modules in ${JUCE_MODULES}. "
+            "Run SquareDesk-DEV/juce-install (JUCE ${SQUAREDESK_JUCE_VERSION}), or set JUCE_ROOT and JUCE_MODULES.")
+    endif()
+    add_library(JUCEstatic STATIC IMPORTED GLOBAL)
+    set_target_properties(JUCEstatic PROPERTIES IMPORTED_LOCATION "${juce_lib}")
+    target_include_directories(JUCEstatic INTERFACE "${JUCE_ROOT}/JuceLibraryCode" "${JUCE_MODULES}")
+else()
 #   The Projucer's Linux makefile (third_party/libJUCEstatic/Builds/LinuxMakefile) builds the
 #   Debug configuration for the app, because test123 is compiled with JUCE_DEBUG (see
 #   thirdparty.pri); this does the same, so headers and library agree on JUCE's object
@@ -108,27 +128,41 @@ target_compile_options(JUCEstatic PRIVATE ${juce_options})
 target_link_libraries(JUCEstatic
     PRIVATE PkgConfig::JUCE_DEPS PkgConfig::WEBKIT
     PUBLIC Threads::Threads ${CMAKE_DL_LIBS})
+endif() # APPLE
 
 # --- KFR --------------------------------------------------------------------------------
 #   KFR has to be compiled with clang, so it cannot be an add_subdirectory() of a GCC build.
 #   Either give KFR_PREFIX (an install of third_party/kfr, as ci/build-linux.sh makes), or
 #   let this build it with ExternalProject, the way build-linux.sh does: one architecture
-#   (SSE4.1), so that there is a plain libkfr_dsp.a.
+#   (SSE4.1), so that there is a plain libkfr_dsp.a.  On macOS (Apple silicon) it is built like
+#   third_party/kfr/create-kfr-lib does, and the app links libkfr_dsp_neon64.a, as in qmake.
 set(KFR_PREFIX "" CACHE PATH "An existing KFR install; empty: build third_party/kfr")
 if(NOT KFR_PREFIX)
+    set(KFR_PREFIX "${CMAKE_BINARY_DIR}/kfr")
+    set(kfr_build_here ON)
+endif()
+if(APPLE)
+    set(kfr_dsp_lib "${KFR_PREFIX}/lib/libkfr_dsp_neon64.a")
+else()
+    set(kfr_dsp_lib "${KFR_PREFIX}/lib/libkfr_dsp.a")
+endif()
+if(kfr_build_here)
     include(ExternalProject)
     find_program(CLANGXX NAMES clang++ REQUIRED)
-    set(KFR_PREFIX "${CMAKE_BINARY_DIR}/kfr")
+    if(APPLE)
+        set(kfr_args -DCMAKE_OSX_DEPLOYMENT_TARGET=12.0)
+    else()
+        set(kfr_args -DKFR_ENABLE_MULTIARCH=OFF -DKFR_ARCH=sse41)
+    endif()
     ExternalProject_Add(kfr_build
         SOURCE_DIR "${TP}/kfr"
-        CMAKE_ARGS -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_COMPILER=${CLANGXX}
-                   -DKFR_ENABLE_MULTIARCH=OFF -DKFR_ARCH=sse41
+        CMAKE_ARGS -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_COMPILER=${CLANGXX} ${kfr_args}
                    -DCMAKE_INSTALL_PREFIX=${KFR_PREFIX} -DCMAKE_INSTALL_LIBDIR=lib
-        BUILD_BYPRODUCTS "${KFR_PREFIX}/lib/libkfr_dsp.a" "${KFR_PREFIX}/lib/libkfr_io.a")
+        BUILD_BYPRODUCTS "${kfr_dsp_lib}" "${KFR_PREFIX}/lib/libkfr_io.a")
 endif()
 add_library(kfr INTERFACE)
 target_include_directories(kfr INTERFACE "${TP}/kfr/include")
-target_link_libraries(kfr INTERFACE "${KFR_PREFIX}/lib/libkfr_dsp.a" "${KFR_PREFIX}/lib/libkfr_io.a")
+target_link_libraries(kfr INTERFACE "${kfr_dsp_lib}" "${KFR_PREFIX}/lib/libkfr_io.a")
 if(TARGET kfr_build)
     add_dependencies(kfr kfr_build)
 endif()

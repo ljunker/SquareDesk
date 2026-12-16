@@ -51,6 +51,7 @@
 #include "clubsai.h"
 #include "songlistmodel.h"
 #include "mytablewidget.h"
+#include "songtitlelabel.h"
 
 using namespace std;
 
@@ -140,28 +141,50 @@ void MainWindow::reloadSongAges()  // also reloads Recent columns entries
     ui->songTable->setSortingEnabled(true);
 
     // now that we know what's strikethrough and what's not, update the palette slots, too
-    // TODO(#40): THIS IS DUPLICATED CODE, FACTOR IT OUT
-    // for (int r = 0; r < ui->playlist1Table->rowCount(); r++) {
-    //     if (ui->playlist1Table->item(r,4) != nullptr) {
-    //         QString pathToMP3 = ui->playlist1Table->item(r,4)->text();
-    //         // qDebug() << "TIMERTICK playlist1Table thePath:" << pathToMP3;
-    //         ((PaletteSongTitleLabel *)(ui->playlist1Table->cellWidget(r,1)))->setSongUsed(pathsOfCalledSongs.contains(pathToMP3));
-    //     }
-    // }
-    // for (int r = 0; r < ui->playlist2Table->rowCount(); r++) {
-    //     if (ui->playlist2Table->item(r,4) != nullptr) {
-    //         QString pathToMP3 = ui->playlist2Table->item(r,4)->text();
-    //         // qDebug() << "TIMERTICK playlist2Table thePath:" << pathToMP3;
-    //         ((PaletteSongTitleLabel *)(ui->playlist2Table->cellWidget(r,1)))->setSongUsed(pathsOfCalledSongs.contains(pathToMP3));
-    //     }
-    // }
-    // for (int r = 0; r < ui->playlist3Table->rowCount(); r++) {
-    //     if (ui->playlist3Table->item(r,4) != nullptr) {
-    //         QString pathToMP3 = ui->playlist3Table->item(r,4)->text();
-    //         // qDebug() << "TIMERTICK playlist3Table thePath:" << pathToMP3;
-    //         ((PaletteSongTitleLabel *)(ui->playlist3Table->cellWidget(r,1)))->setSongUsed(pathsOfCalledSongs.contains(pathToMP3));
-    //     }
-    // }
+    for (MyTableWidget *table : {ui->playlist1Table, ui->playlist2Table, ui->playlist3Table}) {
+        for (int r = 0; r < table->rowCount(); r++) {
+            QTableWidgetItem *pathItem = table->item(r, COLUMN_PATH);
+            PaletteSongTitleLabel *title = dynamic_cast<PaletteSongTitleLabel *>(table->cellWidget(r, COLUMN_TITLE));
+            if (pathItem != nullptr && title != nullptr) {
+                title->setSongUsed(pathsOfCalledSongs.contains(pathItem->text()));
+            }
+        }
+    }
+}
+
+// The clock shows the club event that is going on now as a ring (issue #39), if the user wants it.
+void MainWindow::updateClockClubEvent()
+{
+    if (!prefsManager.GetshowClubEventOnClock()) {
+        ui->theSVGClock->clearClubEvent();
+        return;
+    }
+
+    QDateTime now = QDateTime::currentDateTime();
+    QList<ClubInfo> clubs = songSettings.getClubInfo();
+    int club = currentClubIndex(clubs, now);
+    if (club < 0) {
+        ui->theSVGClock->clearClubEvent();
+        return;
+    }
+
+    // The occurrence that contains now: one from today, or one from yesterday past midnight.
+    int nowMinutes = now.time().hour() * 60 + now.time().minute();
+    const QList<ClubOccurrence> occurrences =
+        clubOccurrencesBetween(clubs[club].rules, now.date().addDays(-1), now.date());
+    for (const ClubOccurrence &o : occurrences) {
+        bool pastMidnight = o.end_minutes < o.start_minutes;
+        bool contains = (o.date == now.date())
+            ? (nowMinutes >= o.start_minutes && (pastMidnight || nowMinutes <= o.end_minutes))
+            : (pastMidnight && nowMinutes <= o.end_minutes);
+        if (contains) {
+            ui->theSVGClock->setClubEvent(QTime(o.start_minutes / 60, o.start_minutes % 60),
+                                          QTime(o.end_minutes / 60, o.end_minutes % 60),
+                                          QColor(clubs[club].color));
+            return;
+        }
+    }
+    ui->theSVGClock->clearClubEvent();
 }
 
 void MainWindow::setCurrentSessionIdReloadSongAges(int id)

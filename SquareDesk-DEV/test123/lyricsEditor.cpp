@@ -268,6 +268,35 @@ void MainWindow::on_textBrowserCueSheet_selectionChanged()
     setInOutButtonState();
 }
 
+// The title is a singleton: when new text becomes the title, the old title text becomes ordinary
+//   text (issue #37).  Title characters are the ones whose foreground blue channel is TitleChars
+//   (see FG_BG_to_type()).  Works backwards, so that the positions still to visit stay valid.
+static void clearOtherTitles(QTextEdit *editor, int keepStart, int keepEnd)
+{
+    constexpr int kTitleBlue = 1; // MainWindow::TitleChars (private there)
+    QList<QPair<int, int>> titles; // start, length
+    for (QTextBlock block = editor->document()->begin(); block.isValid(); block = block.next()) {
+        for (QTextBlock::iterator it = block.begin(); !it.atEnd(); ++it) {
+            const QTextFragment fragment = it.fragment();
+            const int start = fragment.position();
+            const int end = start + fragment.length();
+            const bool insideKept = start >= keepStart && end <= keepEnd;
+            if (fragment.isValid() && !insideKept && fragment.charFormat().foreground().color().blue() == kTitleBlue) {
+                titles.append(qMakePair(start, fragment.length()));
+            }
+        }
+    }
+    for (int i = static_cast<int>(titles.size()) - 1; i >= 0; --i) {
+        QTextCursor cursor(editor->document());
+        cursor.setPosition(titles[i].first);
+        cursor.setPosition(titles[i].first + titles[i].second, QTextCursor::KeepAnchor);
+        const QString text = cursor.selectedText().toHtmlEscaped();
+        cursor.removeSelectedText();
+        // WARNING: this has a dependency on internal cuesheet2.css's definition of BODY text.
+        cursor.insertHtml("<span style=\" font-family:'Verdana'; font-size:large; color:#000000;\">" + text + "</span>");
+    }
+}
+
 static void setSelectedTextToClass(QTextEdit *editor, QString blockClass)
 {
     SelectionRetainer retainer(editor);
@@ -275,7 +304,6 @@ static void setSelectedTextToClass(QTextEdit *editor, QString blockClass)
 
     if (!cursor.hasComplexSelection())
     {
-        // TODO(#37): remove <SPAN class="title"></SPAN> from entire rest of the document (title is a singleton)
         QString selectedText = cursor.selectedText();
         if (selectedText.isEmpty())
         {
@@ -288,6 +316,11 @@ static void setSelectedTextToClass(QTextEdit *editor, QString blockClass)
         if (!selectedText.isEmpty())  // this is not redundant.
         {
             cursor.beginEditBlock(); // start of grouping for UNDO purposes
+            if (blockClass == "title") {
+                // the title is a singleton (issue #37); the earlier title text goes back to normal
+                //   (cursor follows those edits: a QTextCursor is updated by changes made elsewhere)
+                clearOtherTitles(editor, cursor.selectionStart(), cursor.selectionEnd());
+            }
             cursor.removeSelectedText();
             QString newText = "<SPAN class=\"" + blockClass + "\">" + selectedText.toHtmlEscaped() + "</SPAN>";
             newText = newText.replace(QChar(0x2028), "</SPAN><BR><SPAN class=\"" + blockClass + "\">"); // 0x2028 = Unicode Line Separator

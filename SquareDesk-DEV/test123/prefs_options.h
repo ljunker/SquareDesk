@@ -280,3 +280,19 @@ CONFIG_ATTRIBUTE_BOOLEAN_NO_PREFS(sortOrderHasPlaylistColumns, false)  // one-sh
 CONFIG_ATTRIBUTE_STRING_NO_PREFS(songTableColumnWidths, "")
 
 CONFIG_ATTRIBUTE_STRING_NO_PREFS(currentPreviewPlaybackDeviceName, "") // "" means "user has not chosen yet"
+
+// Preferences > Advanced ---------------------------------------------------------------------
+// Clock and timers (issue #39)
+CONFIG_ATTRIBUTE_SLIDER(spinBoxPatterPause, patterPauseSeconds, 60) // a shorter pause in a patter is still patter (TypeTracker)
+CONFIG_ATTRIBUTE_BOOLEAN(checkBoxLongTipSecondReminder, longTipSecondReminder, false)
+CONFIG_ATTRIBUTE_BOOLEAN(checkBoxBreakOverStartsNextSong, breakOverStartsNextSong, false)
+CONFIG_ATTRIBUTE_BOOLEAN(checkBoxShowClubEventOnClock, showClubEventOnClock, true)
+
+// Audio, waveform and analysis (issue #38)
+CONFIG_ATTRIBUTE_BOOLEAN(checkBoxWaveformStereo, waveformStereo, false)
+CONFIG_ATTRIBUTE_BOOLEAN(checkBoxSectionDetectionLowPass, sectionDetectionLowPass, false)
+CONFIG_ATTRIBUTE_SLIDER(spinBoxBeatsPerMeasure, beatsPerMeasure, 4)
+CONFIG_ATTRIBUTE_STRING(lineEditTypesWithoutBPM, typesWithoutBPMDetection, "extras")
+CONFIG_ATTRIBUTE_STRING_NO_PREFS(audioOutputDevice, "")
+// Cuesheets (issue #37)
+CONFIG_ATTRIBUTE_BOOLEAN(checkBoxPatterMatchesCuesheets, patterMatchesCuesheets, false)

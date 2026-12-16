@@ -24,6 +24,10 @@
 ****************************************************************************/
 
 #include "preferencesdialog.h"
+
+#include <QAudioDevice>
+#include <QMediaDevices>
+#include <algorithm>
 #include "ui_preferencesdialog.h"
 #include <QColorDialog>
 #include <QMessageBox>
@@ -780,6 +784,28 @@ void PreferencesDialog::on_tabWidget_currentChanged(int /* tab */)
                        ui->pushButtonTagsBackgroundColor->text());
     setPushButtonColor(ui->pushButtonTagsForegroundColor,
                        ui->pushButtonTagsForegroundColor->text());
+}
+
+// Preferences > Advanced > Audio output device (issue #38).  The first item is the system default;
+//   a chosen device that is not connected right now is kept in the list, so it isn't forgotten.
+void PreferencesDialog::setAudioOutputDevice(const QString &description)
+{
+    QComboBox *combo = ui->comboBoxAudioOutputDevice;
+    combo->clear();
+    combo->addItem(tr("System Default"), QString());
+    const QList<QAudioDevice> outputs = QMediaDevices::audioOutputs();
+    for (const QAudioDevice &d : outputs) {
+        combo->addItem(d.description(), d.description());
+    }
+    if (!description.isEmpty() && combo->findData(description) < 0) {
+        combo->addItem(tr("%1 (not connected)").arg(description), description);
+    }
+    combo->setCurrentIndex(std::max(0, combo->findData(description)));
+}
+
+QString PreferencesDialog::audioOutputDevice() const
+{
+    return ui->comboBoxAudioOutputDevice->currentData().toString();
 }
 
 void PreferencesDialog::finishPopulation()

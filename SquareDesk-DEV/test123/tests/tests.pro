@@ -11,10 +11,16 @@
 TEMPLATE = subdirs
 SUBDIRS = \
     tst_cuesheetconverter \
+    tst_cuesheethtml \
     tst_clubsuggester \
     tst_embeddedserver \
     tst_cuesheetmatcher \
     tst_labelparser \
+    tst_dancepaths \
     tst_danceprograms \
     tst_playlistcsv \
-    tst_sdoutputparser
+    tst_sdcommentsplitter \
+    tst_sdoutputparser \
+    tst_flashcallpicker \
+    tst_songmarkers \
+    tst_typetracker

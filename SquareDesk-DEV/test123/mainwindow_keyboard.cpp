@@ -36,6 +36,7 @@
 #pragma clang diagnostic push
 #pragma clang diagnostic ignored "-Welaborated-enum-base"
 #include "mainwindow.h"
+#include "songlistmodel.h"
 #pragma clang diagnostic pop
 
 #include "ui_mainwindow.h"
@@ -323,23 +324,12 @@ bool GlobalEventFilter::handleSDTabKeyPress(QObject *Object, QEvent *Event, Main
     int theKey = KeyEvent->key();
 
 
-    // TODO(#35): Move this stuff to handleSDFunctionKey()....
+    // Which keys are SD function keys is decided by MainWindow::sdKeyIsFunctionKey(), next to
+    //   handleSDFunctionKey() that acts on them; here they are only routed.
     if (ui->lineEditSDInput->hasFocus() && theKey == Qt::Key_Tab) {
         maybeMainWindow->do_sd_tab_completion();
         return true;
-    } else if ((theKey >= Qt::Key_F1 && theKey <= Qt::Key_F12) ||
-               (!ui->lineEditSDInput->hasFocus() &&
-                !ui->sdCurrentSequenceTitle->hasFocus() &&
-                !ui->boy1->hasFocus() &&
-                !ui->boy2->hasFocus() &&
-                !ui->boy3->hasFocus() &&
-                !ui->boy4->hasFocus() &&
-                !ui->girl1->hasFocus() &&
-                !ui->girl2->hasFocus() &&
-                !ui->girl3->hasFocus() &&
-                !ui->girl4->hasFocus() &&
-                (theKey == Qt::Key_G || theKey == Qt::Key_B))
-               ) {
+    } else if (maybeMainWindow->sdKeyIsFunctionKey(theKey)) {
         // this has to come first.
         return (maybeMainWindow->handleSDFunctionKey(KeyEvent->keyCombination(), KeyEvent->text()));
     } else if (ui->tableWidgetCurrentSequence->hasFocus() && theKey == Qt::Key_Left) {
@@ -353,14 +343,10 @@ bool GlobalEventFilter::handleSDTabKeyPress(QObject *Object, QEvent *Event, Main
     } else if (ui->tableWidgetCurrentSequence->hasFocus()) {
         // this has to be second.
         return QObject::eventFilter(Object,Event); // let the tableWidget handle UP/DOWN normally
-    } else if (
-               (ui->boy1->hasFocus() || ui->boy2->hasFocus() || ui->boy3->hasFocus() || ui->boy4->hasFocus() ||
-               ui->girl1->hasFocus() || ui->girl2->hasFocus() || ui->girl3->hasFocus() || ui->girl4->hasFocus())
-               ) {
+    } else if (maybeMainWindow->sdDancerNameFieldHasFocus()) {
         // Handles TAB from field to field.
         // Arrows won't work (they move from sequence to sequence)
-        // TODO(#35): If ENTER is pressed, move to the next field in order.
-        if (theKey == Qt::Key_Return) {
+        if (theKey == Qt::Key_Return || theKey == Qt::Key_Enter) {
             // ENTER moves between fields in TAB order, in a ring (Girl4 goes back to Boy1)
             // Note: This is hard-coded, so TAB order and this code must be manually matched.
             moveFocusToNextDancerNameField();
@@ -914,6 +900,69 @@ void MainWindow::on_actionSkip_Backward_triggered()
     cBass->StreamGetPosition();  // update the position
     cBass->StreamSetPosition(static_cast<int>(fmax(cBass->Current_Position - 10.0, 0.0)));
     Info_Seekbar(true);
+}
+
+// ------------------------------------------------------------------------
+// Song markers (issue #38).  Positions are stored as fractions of the song length.
+void MainWindow::actionToggleMarker()
+{
+    if (!songLoaded || cBass->FileLength <= 0.0) {
+        return;
+    }
+    cBass->StreamGetPosition();
+    const float pos = static_cast<float>(cBass->Current_Position / cBass->FileLength);
+    const bool added = SongMarkers::toggle(songMarkers, pos);
+    songSettings.setSongMarkers(currentMP3filenameWithPath, songMarkers);
+    ui->seekBar->setMarkers(QList<double>(songMarkers.keyBegin(), songMarkers.keyEnd()));
+    ui->statusBar->showMessage(added ? tr("Marker added") : tr("Marker removed"), 2000);
+}
+
+void MainWindow::actionJumpToMarker(bool forward)
+{
+    if (!songLoaded || cBass->FileLength <= 0.0) {
+        return;
+    }
+    cBass->StreamGetPosition();
+    const double length = cBass->FileLength;
+    const float pos = static_cast<float>(cBass->Current_Position / length);
+    // Going back: a marker passed less than a second ago is skipped, so that pressing the key
+    //   twice goes back two markers (like the previous-track button of a CD player).
+    const float gap = forward ? SongMarkers::kDefaultTolerance : static_cast<float>(1.0 / length);
+    const float target = forward ? SongMarkers::next(songMarkers, pos, gap)
+                                 : SongMarkers::previous(songMarkers, pos, gap);
+
+    if (target >= 0.0f) {
+        cBass->StreamSetPosition(target * length);
+    } else if (!forward && cBass->Current_Position > 1.0) {
+        cBass->StreamSetPosition(0.0); // before the first marker: to the start of the song first
+    } else if (loadAdjacentSong(forward ? 1 : -1)) {
+        return;
+    }
+    Info_Seekbar(true);
+}
+
+// Loads the song after (delta = +1) or before (delta = -1) the loaded song, among the visible rows
+//   of the song table.  Returns false if there is no such song.
+bool MainWindow::loadAdjacentSong(int delta)
+{
+    int row = -1;
+    for (int r = 0; r < ui->songTable->rowCount(); ++r) {
+        if (ui->songTable->item(r, kPathCol)->data(Qt::UserRole).toString() == currentMP3filenameWithPath) {
+            row = r;
+            break;
+        }
+    }
+    if (row < 0) {
+        return false;
+    }
+    for (int r = row + delta; r >= 0 && r < ui->songTable->rowCount(); r += delta) {
+        if (!ui->songTable->isRowHidden(r)) {
+            ui->songTable->selectRow(r);
+            on_songTable_itemDoubleClicked(ui->songTable->item(r, kPathCol));
+            return true;
+        }
+    }
+    return false;
 }
 
 // ------------------------------------------------------------------------

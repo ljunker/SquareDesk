@@ -52,7 +52,6 @@ static const QString kAppleMusicKeyPrefix = "applemusic:";
 
 using namespace std;
 
-const float markerTolerance = 0.001;  // remember: this is a percentage of the song
 
 
 SongSetting::SongSetting()
@@ -217,28 +216,6 @@ bool SongSettings::loadSettings(const QString &filenameWithPath,
     QString baseSql = "SELECT filename, pitch, tempo, introPos, outroPos, volume, last_cuesheet,tempoIsPercent,songLength,introOutroIsTimeBased, treble, bass, midrange, mix, loop, tags, VSTsettings FROM songs WHERE ";
     QString filenameWithPathNormalized = songKeyFor(filenameWithPath);
 
-
-    //    QMap<float,int> markers;
-
-    //    getSongMarkers(filenameWithPathNormalized, markers);
-
-    //    markers.insert(0.6, 1);
-    //    markers.insert(0.26, 1); // note out of order
-    //    markers.insert(0.16, 1); // note out of order
-
-    //    setSongMarkers(filenameWithPathNormalized, markers);
-
-    //    getSongMarkers(filenameWithPathNormalized, markers);
-
-    //    addMarker(0.4, markers);
-    //    addMarker(0.2, markers);
-    //    addMarker(0.3, markers);
-
-    //    deleteNearbyMarker(0.4, markers);
-
-    //    deleteNearbyMarker(0.2005, markers);
-
-
     bool foundResults = false;
     {
         QSqlQuery q(m_db);
@@ -362,11 +339,13 @@ void SongSettings::saveSongDurations(const QHash<QString, SongDuration> &duratio
 }
 
 // MARKERS ---------------
-// TODO(#38): typedef the QMap to "markerSet"
-void SongSettings::getSongMarkers(const QString &filename, QMap<float,int> &markers)
+void SongSettings::getSongMarkers(const QString &filenameWithPath, markerSet &markers)
 {
     markers.clear(); // clear out whatever was in the QMap before
-    int song_rowid = getSongIDFromFilenameAlone(filename);
+    int song_rowid = getSongIDFromFilenameAlone(songKeyFor(filenameWithPath));
+    if (song_rowid == -1) {
+        return; // no settings saved for this song yet, so no markers either
+    }
 
     QSqlQuery q(m_db);
     q.prepare("SELECT markerPos FROM markers WHERE song_rowid=:song_rowid");
@@ -377,26 +356,22 @@ void SongSettings::getSongMarkers(const QString &filename, QMap<float,int> &mark
     {
         float markerPos = q.value(0).toFloat();
 
-        if (markerPos >= 0.0 && markerPos <= 1.0) {  // a little bit of error checking, to prevent weird corruption
-            // only allow getting of valid markerPositions
+        if (markerPos >= 0.0 && markerPos <= 1.0) { // a little bit of error checking, to prevent weird corruption
             markers[markerPos] = 0; // keys are automatically kept sorted, but values (0) are ignored
         }
     }
 }
 
-void SongSettings::setSongMarkers(const QString &filename, const QMap<float,int> &markers)
+void SongSettings::setSongMarkers(const QString &filenameWithPath, const markerSet &markers)
 {
-    int song_rowid = getSongIDFromFilenameAlone(filename);
-
-    {
-        // start transaction -------
-        QSqlQuery q(m_db);
-        q.prepare("BEGIN");
-        exec("setSongMarkers BEGIN", q);
+    int song_rowid = getSongIDFromFilenameAlone(songKeyFor(filenameWithPath));
+    if (song_rowid == -1) {
+        return; // the song has no row yet; saveSettings() creates it when a song is loaded
     }
 
+    m_db.transaction();
+
     {
-        // delete old markers for this song -------
         QSqlQuery q(m_db);
         q.prepare("DELETE FROM markers WHERE song_rowid=:song_rowid");
         q.bindValue(":song_rowid", song_rowid);
@@ -404,64 +379,19 @@ void SongSettings::setSongMarkers(const QString &filename, const QMap<float,int>
     }
 
     {
-        // insert new markers for this song --------
         QSqlQuery q(m_db);
         q.prepare("INSERT INTO markers(song_rowid, markerPos) VALUES (:song_rowid,:markerPos)");
-        for (QMap<float, int>::const_iterator markerPosition = markers.cbegin(); markerPosition != markers.cend(); ++markerPosition)
+        for (auto it = markers.cbegin(); it != markers.cend(); ++it)
         {
-            if (markerPosition.key() >= 0.0 && markerPosition.key() <= 1.0) {  // a little bit of error checking, to prevent weird corruption
-                // only allow storing of valid markerPositions into DB
-                q.bindValue(":song_rowid", song_rowid);             // key is song's rowid
-                q.bindValue(":markerPos", markerPosition.key());    // key in QMap is the markerPosition, QMap value is ignored
+            if (it.key() >= 0.0 && it.key() <= 1.0) { // only store valid positions
+                q.bindValue(":song_rowid", song_rowid);
+                q.bindValue(":markerPos", it.key());
                 exec("setSongMarkers INSERT", q);
             }
         }
     }
 
-    {
-        // end transaction --------
-        QSqlQuery q(m_db);
-        q.prepare("COMMIT");
-        exec("setSongMarkers COMMIT", q);
-    }
-}
-
-// add a marker position to a set of markers
-void SongSettings::addMarker(const float markerPos, QMap<float,int> &markers)
-{
-    markers[markerPos] = 1;  // value is ignored
-}
-                                      // typical song = 5 min = 300 sec, so 0.001 * 300 = 0.3sec either side
-
-// what is the exact marker position of the nearest marker to markerPos (within tolerance)
-float SongSettings::getNearbyMarker(const float markerPos, QMap<float,int> &markers)
-{
-    for (QMap<float, int>::iterator markerPosition = markers.begin(); markerPosition != markers.end(); ++markerPosition)
-    {
-        if (abs(markerPos - markerPosition.key()) <= markerTolerance ) {
-            return(markerPosition.key());
-        }
-    }
-    return(-1.0);  // no nearby marker found
-}
-
-// delete a marker that is "close enough to" (within tolerance of) a marker in the set
-//   This is so we can delete markers via the GUI, later on...
-//   It also takes care of the tolerance problem with matching floats exactly.
-//   Passing in exact values is fine, too -- it will do the Right Thing.
-void SongSettings::deleteNearbyMarker(const float markerPos, QMap<float,int> &markers)
-{
-    // Idiom: https://stackoverflow.com/questions/11689465/how-to-remove-values-from-a-qmap
-    for (QMap<float, int>::iterator markerPosition = markers.begin(); markerPosition != markers.end(); /* no increment here */)
-    {
-        if (abs(markerPos - markerPosition.key()) <= markerTolerance ) {
-            // it's close enough, so get rid of this one.
-            markerPosition = markers.erase(markerPosition); // erase this one, and point at next one
-        } else {
-            // this is not the droid you're looking for...
-            ++markerPosition; // normal increment
-        }
-    }
+    m_db.commit();
 }
 
 // CUESHEETS ---------------

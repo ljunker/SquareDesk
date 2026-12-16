@@ -805,7 +805,11 @@ void MainWindow::on_songTable_itemDoubleClicked(QTableWidgetItem *item)
     targetPitch = pitch;  // save this string, and set pitch slider AFTER base BPM has been figured out
     targetTempo = tempo;  // save this string, and set tempo slider AFTER base BPM has been figured out
     targetNumber = number; // save this, because tempo changes when this is set are playlist modifications, too
-    playlistPitchTempoForPath = "";  // the songTable's pitch/tempo are the DB's, which loadSettingsForSong() applies
+    // The songTable's pitch/tempo are the DB's, which loadSettingsForSong() applies -- except for
+    //   a row of a SquareDesk playlist that has its own pitch/tempo (applyPlaylistEntryTypeAndTitle()),
+    //   which is applied like a load from a playlist slot (issue #38).
+    bool hasPlaylistPitchTempo = ui->songTable->item(row, kPitchCol)->data(kPlaylistOverrideRole).toBool();
+    playlistPitchTempoForPath = hasPlaylistPitchTempo ? pathToMP3 : "";
 
 
     t.elapsed(__LINE__);

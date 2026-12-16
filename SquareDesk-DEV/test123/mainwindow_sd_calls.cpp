@@ -30,6 +30,7 @@
 #pragma clang diagnostic push
 #pragma clang diagnostic ignored "-Welaborated-enum-base"
 #include "mainwindow.h"
+#include "sdcommentsplitter.h"
 #pragma clang diagnostic pop
 
 #include "ui_mainwindow.h"
@@ -242,71 +243,8 @@ QString MainWindow::translateCallToLevel(QString thePrettifiedCall) {
 //   if 2, then first is user input line cleaned up, second is the call
 QStringList MainWindow::UserInputToSDCommand(QString userInputString)
 {
-
-    QStringList outList;
-
-    // STANDALONE COMMENTS ----------------
-    // Example:
-    // ( this is a standalone comment )
-    // NOTE: This must be checked first, so it matches the whole line.
-
-    static QRegularExpression standaloneComment("^[\\(\\{](.*)[\\)\\}]$"); // with capture of the standalone comment (not including the parens/curly braces)
-    QRegularExpressionMatch matchSAC = standaloneComment.match(userInputString.trimmed()); // just get rid of spaces at start and end!
-
-    if (matchSAC.hasMatch()) {
-        QString theSAC  = matchSAC.captured(1).simplified(); // and trim whitespace
-
-        outList << theSAC;        // standalone comment
-        outList << "nothing";     // the call "nothing" is allowed by SD, and indicates a standalone comment
-
-        return (outList);
-    }
-
-    // SUFFIX COMMENTS --------------------------
-    // Example:
-    // Square Thru ( this is a suffix comment )
-    //
-    // This will get translated to a prefix comment: "|this is a suffix comment|"
-
-    static QRegularExpression suffixComment("([/a-zA-Z0-9\\s]+)\\s*[\\(\\{](.*)[\\)\\}]$"); // with capture of the comment (not including the parens/curly braces)
-    // must not match single line comments
-    QRegularExpressionMatch matchSC = suffixComment.match(userInputString);
-
-    if (matchSC.hasMatch()) {
-        QString theSC   = matchSC.captured(2).simplified(); // and trim whitespace
-        QString theCall = matchSC.captured(1).simplified(); // and trim whitespace
-
-        outList << QString("|" + theSC + "|"); // suffix comments are coded as prefix comments with vertical bars
-        outList << theCall;   // the call with suffix comments removed
-
-        return (outList);
-    }
-
-    // PREFIX COMMENTS --------------------------
-    // Example:
-    // ( this is a prefix comment ) Square Thru
-    static QRegularExpression prefixComment("^[\\(\\{](.*)[\\)\\}][ ]*(.*)$"); // with capture of the comment (not including the parens/curly braces)
-    QRegularExpressionMatch matchPC = prefixComment.match(userInputString);
-
-    if (matchPC.hasMatch()) {
-        QString thePC   = matchPC.captured(1).simplified(); // and trim whitespace
-        QString theCall = matchPC.captured(2).simplified(); // and trim whitespace
-
-        outList << thePC;   // prefix comments are sent to SD as normal prefix comments
-        outList << theCall; // the call with prefix comments removed
-
-        return (outList);
-    }
-
-    // TODO(#35): prefix-suffix comment ---------------
-    // Example:
-    // ( prefix ) call ( suffix )
-    // this could be encoded into a single prefix comment for SD, and restored on the other end
-
-    // NO COMMENTS AT ALL ------------------------
-    outList << userInputString;
-
-    return (outList);
+    // standalone, prefix, suffix and prefix+suffix comments: see SDCommentSplitter (issue #35)
+    return SDCommentSplitter::userInputToSD(userInputString);
 }
 
 // translates an SD output string to a string to be presented to the user in the Current Sequence table
@@ -338,20 +276,8 @@ QString MainWindow::SDOutputToUserOutput(QString SDoutputString)
     QString finalUserVisibleResult;
     theCall    = upperCaseWHO(toCamelCase(theWHO + theCall)).simplified();
 
-    if (theCall == "Nothing" && theComment != "") {
-        // 1b. STANDALONE COMMENT
-        finalUserVisibleResult = "(" + theComment.simplified() + ")";
-    } else if (theComment.contains("|")) {
-        // 1a. SUFFIX COMMENT
-        theComment = theComment.replace("|","").simplified(); // replace all
-        finalUserVisibleResult = theCall + " (" + theComment + ")";
-    } else if (theComment != "") {
-        // 1a. PREFIX COMMENT
-        finalUserVisibleResult = "(" + theComment.simplified() + ") " + theCall;
-    } else {
-        // 3. NO COMMENT AT ALL
-        finalUserVisibleResult = theCall;
-    }
+    // standalone, prefix, suffix and prefix+suffix comments: see SDCommentSplitter (issue #35)
+    finalUserVisibleResult = SDCommentSplitter::sdToUserOutput(theComment.simplified(), theCall);
 
     return finalUserVisibleResult;
 }

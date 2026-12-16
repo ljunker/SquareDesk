@@ -116,7 +116,7 @@ using namespace breakfastquay;
 #define SAMPLE_RATE 44100
 using namespace soundtouch;
 
-// TODO(#38): allow changing the output device (new feature!) *****
+// The output device is chosen in AudioDecoder::newSystemAudioOutputDevice() (Preferences > Advanced).
 
 // ===========================================================================
 class PlayerThread : public QThread

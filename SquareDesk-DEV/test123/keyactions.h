@@ -86,3 +86,8 @@ KEYACTION(SDHeadsSquareThru, "SD Heads Square Thru", mw->on_actionSDHeadsSquareT
 KEYACTION(SDHeads1p2p, "SD Heads 1P2P", mw->on_actionSDHeads1p2p_triggered())
 
 KEYACTION(ResetPatterTimer, "Reset Patter Timer", mw->on_actionReset_Patter_Timer_triggered())
+
+// Song markers (issue #38)
+KEYACTION(ToggleMarker, "Toggle Marker At Current Position", mw->actionToggleMarker())
+KEYACTION(PreviousMarker, "Jump To Previous Marker (or Previous Song)", mw->actionJumpToMarker(false))
+KEYACTION(NextMarker, "Jump To Next Marker (or Next Song)", mw->actionJumpToMarker(true))

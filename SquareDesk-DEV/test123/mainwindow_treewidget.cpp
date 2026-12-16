@@ -219,10 +219,8 @@ void MainWindow::updateTreeWidget() {
         addPlaylistToTree(playlistsItem, fileName);
     }
 
-    // TODO(#40): remove all of the local playlist entries from the pathStack
-
-    // and replace them with:
     // Now, find all of the playlist entries, and stick the songs into the pathStack without Greek Xi
+    //   (the old entries are gone: pathStackPlaylists was cleared at the top of this function)
     for (const auto &fileName : std::as_const(playlists)) {
 
         QString fullPathName = musicRootPath + "/playlists/" + fileName + ".csv";

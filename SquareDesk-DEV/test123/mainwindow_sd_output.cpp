@@ -369,9 +369,15 @@ void MainWindow::connectSDOutputParser()
         sdAvailableCalls.append(available_call);
     });
     connect(sdOutput, &SDOutputParser::resolveTextChanged, ui->label_SD_Resolve, &QLabel::setText);
+    connect(sdOutput, &SDOutputParser::resolveTextChanged, this, [this](const QString &text) {
+        if (isMeaningfulResolve(text.simplified())) {
+            lastKnownResolve = text.simplified(); // written into the frame file on save (issue #36)
+        }
+    });
     connect(sdOutput, &SDOutputParser::outputCleared, ui->listWidgetSDOutput, &QListWidget::clear);
     connect(sdOutput, &SDOutputParser::sequenceRestarted, this, [this]() {
         sd_redo_stack->initialize();
+        lastKnownResolve.clear();
         ui->label_SD_Resolve->clear(); // get rid of extra "(no matches)" or "left allemande" in resolve area when changing levels
     });
     connect(sdOutput, &SDOutputParser::moveAdded, this, &MainWindow::sd_show_move);

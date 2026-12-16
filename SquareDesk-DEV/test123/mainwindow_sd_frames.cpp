@@ -96,14 +96,19 @@ void MainWindow::refreshSDframes() {
 
 
             int thisSequenceNumber = currentSequenceRecordNumberi;
-            int thisSequenceStatus = (sequenceStatus.contains(thisSequenceNumber) ? sequenceStatus[thisSequenceNumber] : 0); // 0 = not rated, 1 = good, else bad and # = reason code
-
+            int thisSequenceStatus = sequenceStatus.value(thisSequenceNumber, DancePaths::Unrated);
 
             QString statusString = "";
             switch (thisSequenceStatus) {
-                case 0:  statusString = "";                                                              break;  // no string (not evaluated yet)
-                case 1:  statusString = "<span style=\"font-weight:700; color:#008000;\">GOOD: </span>"; break;  // dark green
-                default: statusString = "<span style=\"font-weight:700; color:#C00000;\">BAD: </span>";  break;  // red
+                case DancePaths::Unrated:
+                    statusString = "";
+                    break; // no string (not evaluated yet)
+                case DancePaths::Good:
+                    statusString = "<span style=\"font-weight:700; color:#008000;\">GOOD: </span>";
+                    break; // dark green
+                default:
+                    statusString = "<span style=\"font-weight:700; color:#C00000;\">BAD: </span>";
+                    break; // red
             }
                 QString html1 = frameTitleString.arg(i+1).arg(frameFiles[i]).arg(frameCurSeq[i]).arg(frameMaxSeq[i]).arg(editingInProgressIndicator).arg(statusString).arg(FColor).arg(frameTotalCalls[i]);
             currentFrameNumber = i;
@@ -121,11 +126,21 @@ void MainWindow::refreshSDframes() {
     }
 }
 
-// TODO(#36): If we ask to load a frame, and that frame is already loaded, just return...fixes the F12 F12 F12 visual noise problem.
-
 // loads a specified frame from a file in <musicDir>/sd/ into a listWidget (if not NULL), else into the tableSequence widget
 void MainWindow::loadFrame(int i, QString filename, int seqNum, QListWidget *list)
 {
+    if (list != nullptr) {
+        // A sidebar list that already shows this sequence of this (unchanged) file is not reloaded:
+        //   F12 F12 F12 changes only the central sequence, and reloading the sidebars made them flicker.
+        //   The central widget is always reloaded, because Revert relies on that to drop the edits.
+        const QString path = DancePaths::frameFilePath(musicRootPath, currentDanceName, i + 1, filename, frameVisible[i] == "central");
+        const QFileInfo info(path);
+        const QString key = QString("%1|%2|%3|%4").arg(path).arg(seqNum).arg(info.lastModified().toMSecsSinceEpoch()).arg(info.size());
+        if (loadedSidebarFrames.value(list) == key && list->count() > 0) {
+            return;
+        }
+        loadedSidebarFrames[list] = key;
+    }
 
     QStringList callList;
 
@@ -134,13 +149,9 @@ void MainWindow::loadFrame(int i, QString filename, int seqNum, QListWidget *lis
     }
 
     // NOTE: THIS IS WHERE THE FILENAME STRUCTURE IS DEFINED:
-//    QFile theFile((musicRootPath + "/sd/frames/" + frameName + "/" + filename + ".txt"));
+    //    QFile theFile((musicRootPath + "/sd/frames/" + currentDanceName + "/" + filename + ".txt"));
     QFile theFile;
-    if (frameVisible[i] == "central") {
-        theFile.setFileName(musicRootPath + "/sd/dances/" + frameName + "/F" + QString::number(i+1) + "-" + filename + ".txt");
-    } else {
-        theFile.setFileName(musicRootPath + "/sd/dances/" + frameName + "/f" + QString::number(i+1) + "-" + filename + ".txt");
-    }
+    theFile.setFileName(DancePaths::frameFilePath(musicRootPath, currentDanceName, i + 1, filename, frameVisible[i] == "central"));
 
 
     if(!theFile.open(QIODevice::ReadOnly)) {
@@ -233,18 +244,12 @@ void MainWindow::loadFrame(int i, QString filename, int seqNum, QListWidget *lis
             } else if (wantThisSequence){
                 // this is the place!
 
-                // TODO(#36): this string processing needs to be made into a function that returns a QStringList (because
-                //   some strings like "Heads Lead Right & Veer Left" will return TWO calls to be sent to SD)
-                line = line.replace(QRegularExpression(",$"), "");
-                line = line.replace(QRegularExpression("^heads", QRegularExpression::CaseInsensitiveOption),    "HEADS");
-                line = line.replace(QRegularExpression("^sides", QRegularExpression::CaseInsensitiveOption),    "SIDES");
-                line = line.replace(QRegularExpression("^all ", QRegularExpression::CaseInsensitiveOption),    "ALL "); // NOTE: spaces
-                line = line.replace(QRegularExpression("^centers", QRegularExpression::CaseInsensitiveOption),  "CENTERS");
-                line = line.replace(QRegularExpression("^ends", QRegularExpression::CaseInsensitiveOption),     "ENDS");
+                // one line can be more than one call, e.g. "Heads Lead Right & Veer Left"
+                const QStringList calls = DancePaths::frameLineToCalls(line);
                 if (list != nullptr) {
-                    list->addItem(line);    // add to a list widget
+                    list->addItems(calls); // add to a list widget
                 } else {
-                    callList.append(line);  // add to the tableSequence widget (below)
+                    callList.append(calls); // add to the tableSequence widget (below)
                 }
             }
         }
@@ -254,7 +259,12 @@ void MainWindow::loadFrame(int i, QString filename, int seqNum, QListWidget *lis
             if (list != nullptr) {
                 list->addItem(QString("Sequence #%1 not found in file.").arg(seqNum));
             } else {
-                qWarning() << "Sequence" << seqNum << "not found for the central widget"; // TODO(#36): handle this
+                // show that, instead of leaving the previous sequence on screen
+                qWarning() << "Sequence" << seqNum << "not found for the central widget";
+                ui->tableWidgetCurrentSequence->clear();
+                ui->tableWidgetCurrentSequence->setRowCount(0);
+                currentSequenceTitle = QString("Sequence #%1 not found in %2").arg(seqNum).arg(filename);
+                ui->statusBar->showMessage(currentSequenceTitle, 5000);
             }
         }
 
@@ -372,8 +382,8 @@ void MainWindow::SDExitEditMode() {
 
 void MainWindow::SDSetCurrentSeqs(int i) {
     Q_UNUSED(i)
-    // persist the frameCurSeq values into /sd/dances/<frameName>/.current.csv (don't worry, it won't take very long!)
-    QString pathToCurrentSeqFile = (musicRootPath + "/sd/dances/" + frameName + "/.current.csv");
+    // persist the frameCurSeq values into /sd/dances/<currentDanceName>/.current.csv (don't worry, it won't take very long!)
+    QString pathToCurrentSeqFile = (DancePaths::danceDir(musicRootPath, currentDanceName) + "/.current.csv");
     QFile currentFile(pathToCurrentSeqFile);
     if (currentFile.open(QFile::WriteOnly)) {
         QTextStream out(&currentFile);
@@ -398,7 +408,7 @@ void MainWindow::SDGetCurrentSeqs()
     // NOTE: The search is intentionally for "biggie" rather than "f1-biggie", so that the Fn can be changed at any time,
     //  and the current sequence number will be retained.
 
-    QString pathToCurrentSeqFile = (musicRootPath + "/sd/dances/" + frameName + "/.current.csv");
+    QString pathToCurrentSeqFile = (DancePaths::danceDir(musicRootPath, currentDanceName) + "/.current.csv");
     QFile f(pathToCurrentSeqFile);
     if (QFileInfo::exists(pathToCurrentSeqFile)) {
         if (!f.open(QFile::ReadOnly | QFile::Text)) {
@@ -451,11 +461,7 @@ void MainWindow::SDScanFramesForMax()
         QString fileName = frameFiles[i]; // get the filename
         QString pathToScanFile;
 
-        if (frameVisible[i] == "central") {
-            pathToScanFile = musicRootPath + "/sd/dances/" + frameName + "/F" + QString::number(i+1) + "-" + fileName + ".txt";
-        } else {
-            pathToScanFile = musicRootPath + "/sd/dances/" + frameName + "/f" + QString::number(i+1) + "-" + fileName + ".txt";
-        }
+        pathToScanFile = DancePaths::frameFilePath(musicRootPath, currentDanceName, i + 1, fileName, frameVisible[i] == "central");
 
         QFile file(pathToScanFile);
 
@@ -491,11 +497,7 @@ int MainWindow::SDCountCallsInFrame(int i) {
     QString fileName = frameFiles[i]; // get the filename
     QString pathToScanFile;
 
-    if (frameVisible[i] == "central") {
-        pathToScanFile = musicRootPath + "/sd/dances/" + frameName + "/F" + QString::number(i+1) + "-" + fileName + ".txt";
-    } else {
-        pathToScanFile = musicRootPath + "/sd/dances/" + frameName + "/f" + QString::number(i+1) + "-" + fileName + ".txt";
-    }
+    pathToScanFile = DancePaths::frameFilePath(musicRootPath, currentDanceName, i + 1, fileName, frameVisible[i] == "central");
 
     QFile file(pathToScanFile);
 
@@ -542,36 +544,33 @@ int MainWindow::SDCountCallsInFrame(int i) {
 }
 
 
+// If the resolver is searching when the user saves (or reverts, deletes...), they probably want what
+//   it suggested, so accept it.  If we don't get out of resolve mode, Bad Things will happen.
+void MainWindow::SDAcceptResolverChoice()
+{
+    if (ui->listWidgetSDOptions->item(0) != nullptr && ui->listWidgetSDOptions->item(0)->text().contains("search")) {
+        sdthread->do_user_input("accept current choice"); // end the search
+    }
+}
+
 void MainWindow::SDAppendCurrentSequenceToFrame(int i)
 {
 
 
     //    QString pathToAppendFile = (musicRootPath + "/sd/%1/SStoSS/%2.choreodb_to_csds.in").arg(who).arg(level);
 
-    if (ui->listWidgetSDOptions->item(0) != nullptr) {
-
-        if (ui->listWidgetSDOptions->item(0)->text().contains("search")) {
-            // if we are resolving, and user clicked SAVE, they probably want what the resolver
-            //   suggested.  So, just accept it and move on.  If we don't get out of resolve mode,
-            //   Bad Things will happen.
-            sdthread->do_user_input("accept current choice"); // end the search
-        }
-    }
+    SDAcceptResolverChoice();
 
     // NOTE: i == -1 means the "deleted" frame
     QString whichFile; //  = (i != -1 ? frameFiles[i] : "deleted");
-    QString pathToAppendFile; //  = (musicRootPath + "/sd/dances/" + frameName + "/%1.txt").arg(whichFile);
+    QString pathToAppendFile; //  = (DancePaths::danceDir(musicRootPath, currentDanceName) + "/%1.txt").arg(whichFile);
 
     if (i == -1) {
          whichFile = "deleted";
-         pathToAppendFile = musicRootPath + "/sd/dances/" + frameName + "/deleted.txt";
+         pathToAppendFile = DancePaths::deletedFilePath(musicRootPath, currentDanceName);
     } else {
         whichFile = frameFiles[i]; // i = 0 to 3
-        if (frameVisible[i] == "central") {
-            pathToAppendFile = musicRootPath + "/sd/dances/" + frameName + "/F" + QString::number(i+1) + "-" + whichFile + ".txt";
-        } else {
-            pathToAppendFile = musicRootPath + "/sd/dances/" + frameName + "/f" + QString::number(i+1) + "-" + whichFile + ".txt";
-        }
+        pathToAppendFile = DancePaths::frameFilePath(musicRootPath, currentDanceName, i + 1, whichFile, frameVisible[i] == "central");
     }
 
 
@@ -619,15 +618,7 @@ void MainWindow::SDAppendCurrentSequenceToFrame(int i)
 
 void MainWindow::SDReplaceCurrentSequence() {
 
-    if (ui->listWidgetSDOptions->item(0) != nullptr) {
-
-        if (ui->listWidgetSDOptions->item(0)->text().contains("search")) {
-            // if we are resolving, and user clicked SAVE, they probably want what the resolver
-            //   suggested.  So, just accept it and move on.  If we don't get out of resolve mode,
-            //   Bad Things will happen.
-            sdthread->do_user_input("accept current choice"); // end the search
-        }
-    }
+    SDAcceptResolverChoice();
 
     // NOTE: replacement cannot be done on the "deleted" frame, since it is invisible, therefore no code here for that
     int currentFrame  = frameVisible.indexOf("central"); // 0 to M
@@ -636,17 +627,13 @@ void MainWindow::SDReplaceCurrentSequence() {
 
 
     // open the current file for READ ONLY
-//    QString pathToOLDFile = (musicRootPath + "/sd/dances/" + frameName + "/%1.txt").arg(frameFiles[currentFrame]);
-//    QFile OLDfile(pathToOLDFile);
+    //    QString pathToOLDFile = (DancePaths::danceDir(musicRootPath, currentDanceName) + "/%1.txt").arg(frameFiles[currentFrame]);
+    //    QFile OLDfile(pathToOLDFile);
 
     // NOTE: i == -1 means the "deleted" frame
     QString pathToOLDFile;
 
-    if (frameVisible[currentFrame] == "central") {
-        pathToOLDFile = musicRootPath + "/sd/dances/" + frameName + "/F" + QString::number(currentFrame+1) + "-" + frameFiles[currentFrame] + ".txt";
-    } else {
-        pathToOLDFile = musicRootPath + "/sd/dances/" + frameName + "/f" + QString::number(currentFrame+1) + "-" + frameFiles[currentFrame] + ".txt";
-    }
+    pathToOLDFile = DancePaths::frameFilePath(musicRootPath, currentDanceName, currentFrame + 1, frameFiles[currentFrame], frameVisible[currentFrame] == "central");
 
     QFile OLDfile(pathToOLDFile);
 
@@ -656,8 +643,8 @@ void MainWindow::SDReplaceCurrentSequence() {
     }
 
     // in SD directory, open a new file for APPEND called "foo.bar.NEW", which is where we will build a new file to replace the old one
-//    QString pathToNEWFile = (musicRootPath + "/sd/%1/SStoSS/%2.choreodb_to_csds.in.NEW").arg(who).arg(level);
-//    QString pathToNEWFile = (musicRootPath + "/sd/frames/" + frameName + "/%1.txt.NEW").arg(frameFiles[currentFrame]);
+    //    QString pathToNEWFile = (musicRootPath + "/sd/%1/SStoSS/%2.choreodb_to_csds.in.NEW").arg(who).arg(level);
+    //    QString pathToNEWFile = (musicRootPath + "/sd/frames/" + currentDanceName + "/%1.txt.NEW").arg(frameFiles[currentFrame]);
 
     QString pathToNEWFile = pathToOLDFile + ".NEW";
 
@@ -707,10 +694,13 @@ void MainWindow::SDReplaceCurrentSequence() {
                     outFile << "just as you are\n"; // EMPTY SEQUENCE
                 }
 
+                // the resolve as a comment; when SD has none right now ("(no matches)"), the last one it had
                 QString resolve = ui->label_SD_Resolve->text().simplified();
-                if (resolve != "" && resolve != "(no matches)" && resolve != "SUBSIDIARY CALL") {
-                    // TODO(#36): really should write out the LAST KNOWN RESOLVE rather than just suppressing "(no matches)"
-                    outFile << "( " << resolve << " )\n";  // write a comment with the resolve, if it's not NULL
+                if (!isMeaningfulResolve(resolve)) {
+                    resolve = lastKnownResolve;
+                }
+                if (!resolve.isEmpty()) {
+                    outFile << "( " << resolve << " )\n";
                 }
             }
         }
@@ -747,29 +737,17 @@ void MainWindow::SDReplaceCurrentSequence() {
 
 void MainWindow::SDDeleteCurrentSequence() {
 
-    if (ui->listWidgetSDOptions->item(0) != nullptr) {
-
-        if (ui->listWidgetSDOptions->item(0)->text().contains("search")) {
-            // if we are resolving, and user clicked SAVE, they probably want what the resolver
-            //   suggested.  So, just accept it and move on.  If we don't get out of resolve mode,
-            //   Bad Things will happen.
-            sdthread->do_user_input("accept current choice"); // end the search
-        }
-    }
+    SDAcceptResolverChoice();
 
     int currentFrame  = frameVisible.indexOf("central"); // 0 to M
     int currentSeqNum = frameCurSeq[currentFrame]; // 1 to N
 
 
     // open the current file for READ ONLY
-//    QString pathToOLDFile = (musicRootPath + "/sd/dances/" + frameName + "/%1.txt").arg(frameFiles[currentFrame]);
+    //    QString pathToOLDFile = (DancePaths::danceDir(musicRootPath, currentDanceName) + "/%1.txt").arg(frameFiles[currentFrame]);
 
     QString pathToOLDFile;
-    if (frameVisible[currentFrameNumber] == "central") {
-        pathToOLDFile = musicRootPath + "/sd/dances/" + frameName + "/F" + QString::number(currentFrameNumber+1) + "-" + frameFiles[currentFrameNumber] + ".txt";
-    } else {
-        pathToOLDFile = musicRootPath + "/sd/dances/" + frameName + "/f" + QString::number(currentFrameNumber+1) + "-" + frameFiles[currentFrameNumber] + ".txt";
-    }
+    pathToOLDFile = DancePaths::frameFilePath(musicRootPath, currentDanceName, currentFrameNumber + 1, frameFiles[currentFrameNumber], frameVisible[currentFrameNumber] == "central");
 
     QFile OLDfile(pathToOLDFile);
 
@@ -866,23 +844,21 @@ void MainWindow::on_pushButtonSDNew_clicked()
 
 
     //    QString pathToAppendFile = (musicRootPath + "/sd/%1/SStoSS/%2.choreodb_to_csds.in").arg(who).arg(level);
-    //    QString pathToAppendFile = (musicRootPath + "/sd/dances/" + frameName + "/%1.txt").arg(currentFrameTextName);
+    //    QString pathToAppendFile = (DancePaths::danceDir(musicRootPath, currentDanceName) + "/%1.txt").arg(currentFrameTextName);
 
     QString pathToAppendFile;
 
-    if (frameVisible[currentFrameNumber] == "central") {
-        pathToAppendFile = musicRootPath + "/sd/dances/" + frameName + "/F" + QString::number(currentFrameNumber+1) + "-" + frameFiles[currentFrameNumber] + ".txt";
-    } else {
-        pathToAppendFile = musicRootPath + "/sd/dances/" + frameName + "/f" + QString::number(currentFrameNumber+1) + "-" + frameFiles[currentFrameNumber] + ".txt";
-    }
+    pathToAppendFile = DancePaths::frameFilePath(musicRootPath, currentDanceName, currentFrameNumber + 1, frameFiles[currentFrameNumber], frameVisible[currentFrameNumber] == "central");
 
-
-    // TODO(#36): When making a new Frame file, it must start out with a single "@\n" line.
 
     QFile file(pathToAppendFile);
+    const bool newFrameFile = !file.exists() || QFileInfo(pathToAppendFile).size() == 0;
     if (file.open(QIODevice::Append))
     {
         QTextStream stream(&file);
+        if (newFrameFile) {
+            stream << "@\n"; // a frame file starts with "@": every sequence ends with one
+        }
         stream << "#REC=" << 100000 * userID + nextSequenceID << "#\n";  // nextSequenceID is 5 decimal digits
         nextSequenceID++;
         writeMetadata(userID, nextSequenceID, authorID);   // update the metadata file real quick with the new nextSequenceID
@@ -921,16 +897,7 @@ void MainWindow::on_pushButtonSDSave_clicked()
 void MainWindow::on_pushButtonSDRevert_clicked()
 {
 
-    // TODO(#36): Factor this code into a function!
-    if (ui->listWidgetSDOptions->item(0) != nullptr) {
-
-        if (ui->listWidgetSDOptions->item(0)->text().contains("search")) {
-            // if we are resolving, and user clicked SAVE, they probably want what the resolver
-            //   suggested.  So, just accept it and move on.  If we don't get out of resolve mode,
-            //   Bad Things will happen.
-            sdthread->do_user_input("accept current choice"); // end the search
-        }
-    }
+    SDAcceptResolverChoice();
 
     SDExitEditMode();
     refreshSDframes(); // show the old frame, before edits (by reloading from file)

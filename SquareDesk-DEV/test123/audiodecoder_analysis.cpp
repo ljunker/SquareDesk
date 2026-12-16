@@ -284,6 +284,37 @@ QString AudioDecoder::beatBarCacheFilename() {
     return(QString(currentlyLoadedFilename).replace(musicRootPath, musicRootPath + "/.squareDesk/beatCache") + ".beatResults.txt");
 }
 
+// The times of beat 1 of each measure (issue #38).  The qm-barbeattracker numbers the beats in
+//   4/4 (vamp-simple-host cannot pass it a beats-per-bar parameter), so for 4/4 its own numbering
+//   is used.  For another meter, the measures start at the tracker's first downbeat and every
+//   beatsPerMeasure beats from there, in both directions.
+std::vector<double> AudioDecoder::measuresFromBeats(const std::vector<double> &beats,
+                                                    const std::vector<unsigned int> &beatNums,
+                                                    int beatsPerMeasure)
+{
+    std::vector<double> measures;
+    if (beatsPerMeasure == 4 || beatsPerMeasure < 1) {
+        for (size_t i = 0; i < beats.size() && i < beatNums.size(); i++) {
+            if (beatNums[i] == 1) {
+                measures.push_back(beats[i]);
+            }
+        }
+        return measures;
+    }
+
+    size_t first = 0;
+    while (first < beatNums.size() && beatNums[first] != 1) {
+        first++;
+    }
+    if (first >= beats.size()) {
+        first = 0; // no downbeat found: count from the first beat
+    }
+    for (size_t i = first % beatsPerMeasure; i < beats.size(); i += beatsPerMeasure) {
+        measures.push_back(beats[i]);
+    }
+    return measures;
+}
+
 bool AudioDecoder::parseBeatResultsFile(const QString &filename) {
     // reads vamp qm-barbeattracker output (samplenum: beatnum) into beatMap/measureMap,
     //   skipping any '#' header lines (present in cache files, absent in raw vamp output)
@@ -293,6 +324,7 @@ bool AudioDecoder::parseBeatResultsFile(const QString &filename) {
         return(false);
     }
 
+    std::vector<unsigned int> beatNums; // the tracker's beat-in-bar numbers, 1 = downbeat
     QTextStream in(&resultsFile);
     for (QString line = in.readLine(); !line.isNull(); line = in.readLine()) {
         if (line.startsWith("#")) {
@@ -309,15 +341,14 @@ bool AudioDecoder::parseBeatResultsFile(const QString &filename) {
 
         if (ok1 && ok2) {
             beatMap.push_back(sampleNum/((double)(SAMPLE_RATE))); // time_sec
-            if (beatNum == 1) {
-                measureMap.push_back(sampleNum / ((double)(SAMPLE_RATE))); // time_sec for beat 1's of each measure (NOTE: TODO(#38): assumes 4/4 time for all!)
-            }
+            beatNums.push_back(beatNum);
         } else {
             qDebug() << "ERROR IN CONVERSION: " << line << ok1 << ok2;
         }
     }
     resultsFile.close();
 
+    measureMap = measuresFromBeats(beatMap, beatNums, beatsPerMeasure);
     return(!beatMap.empty());
 }
 
@@ -617,9 +648,18 @@ bool AudioDecoder::isAlignedToBar(double time_sec, double tolerance_sec) {
     return(fabs(measureMap[i] - time_sec) <= tolerance_sec);
 }
 
+void lowPass1500InPlace(float *mono, size_t frames, int sampleRate)
+{
+    biquad_section<float> bq[] = {biquad_lowpass(1500.0 / ((double)sampleRate), 0.5)};
+    iir_filter<float> filter(iir_params<float>(bq, 1));
+    filter.apply(mono, frames);
+}
+
 void AudioDecoder::updateWaveformMap()
 {
     waveformMap.clear();
+    waveformMapL.clear();
+    waveformMapR.clear();
 
     unsigned char *p_data = (unsigned char *)(m_data->data());
     int totalFramesInSong = m_data->size()/myPlayer.getBytesPerFrame(); // pre-mixdown is 2 floats per frame = 8
@@ -664,6 +704,8 @@ void AudioDecoder::updateWaveformMap()
         framesInCurrentPixel++;
         if (framesInCurrentPixel >= framesPerWaveformPixel) {
             waveformMap.push_back(result);
+            waveformMapL.push_back(Laccum);
+            waveformMapR.push_back(Raccum);
             wholeSongPeak = max(wholeSongPeak, result);
             Laccum = Raccum = 0.0;
             framesInCurrentPixel = 0;

@@ -420,7 +420,8 @@ void MainWindow::handleDurationBPM()
     // The units, range and default come from tempoRangeForSong(), which Audition also uses (issue #1817).
     //   An ID3 TBPM tag, if there is one, overrides the MiniBPM auto-detect of BPM.
     double songBPM_ID3 = getID3BPM(currentMP3filenameWithPath);  // returns 0.0, if not found or not understandable
-    SongTempoRange tempoRange = tempoRangeForSong(songBPM, songBPM_ID3, currentSongCategoryName);
+    SongTempoRange tempoRange = tempoRangeForSong(songBPM, songBPM_ID3, currentSongCategoryName,
+                                                  typesWithoutBPMFromPref(prefsManager.GettypesWithoutBPMDetection()));
 
     baseBPM = tempoRange.baseBPM;  // remember the base-level BPM of this song, for when the Tempo slider changes later
 

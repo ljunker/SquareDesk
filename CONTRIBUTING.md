@@ -16,6 +16,13 @@ as `AGENTS.md` only point here.
 SquareDesk is a Qt 6 / C++17 application. macOS (ARM64) is the main platform; Linux is
 built and tested in CI. Windows is no longer supported.
 
+### Getting the code
+
+The history holds every version of the prebuilt macOS VAMP binaries, so a full clone is
+large. `git clone --depth 1` is enough for building; see
+[`SquareDesk-DEV/local_macosx/vamp/README.md`](SquareDesk-DEV/local_macosx/vamp/README.md)
+for why they are not in Git LFS and how the old copies could be removed (issue #12).
+
 ### macOS
 
 The full steps are in [`SquareDesk-DEV/README.txt`](SquareDesk-DEV/README.txt). In short:
@@ -43,6 +50,21 @@ After changing `MAC_SDK`, delete `.qmake.stash` at the top of the build director
 Releases (signing, notarization, DMG) are made with `releaseSquareDesk.command` from the
 Release build's `test123` directory; see `README.txt`.
 
+The CMake build makes the same `SquareDesk.app` (issue #11), after steps 1 to 3:
+
+```
+cmake -S SquareDesk-DEV -B ~/build-cmake -G Ninja -DCMAKE_PREFIX_PATH=<Qt>/6.8.3/macos
+cmake --build ~/build-cmake
+ctest --test-dir ~/build-cmake --output-on-failure
+open ~/build-cmake/test123/SquareDesk.app
+```
+
+Its settings match the qmake variables above: `JUCE_ROOT`, `JUCE_MODULES` (the `modules`
+folder itself, default `/Applications/JUCE/modules`), `SQUAREDESK_CODESIGN_ID` (`-` signs
+ad hoc, empty skips signing) and `CMAKE_OSX_SYSROOT` for the SDK. The bundle is put together
+by [`SquareDesk-DEV/cmake/MacBundle.cmake`](SquareDesk-DEV/cmake/MacBundle.cmake), the
+counterpart of `test123/deploy_macos.pri`; the release scripts are copied next to it as before.
+
 ### Linux
 
 [`Linux.md`](Linux.md) has the prerequisites (Qt 6.8, the packages, JUCE in
@@ -53,7 +75,7 @@ SquareDesk-DEV/ci/build-linux.sh ~/build-squaredesk          # qmake, what CI bu
 ~/build-squaredesk/test123/SquareDesk
 ```
 
-or, with CMake (issue #11; Linux only so far):
+or, with CMake (issue #11), the build CI makes first:
 
 ```
 cmake -S SquareDesk-DEV -B ~/build-cmake -G Ninja -DCMAKE_PREFIX_PATH=<Qt>/6.8.3/gcc_64
@@ -130,12 +152,16 @@ others and list it in `tests.pro`; the CMake build finds it from there.
 and pull request:
 
 - **clang-format** on the changed lines (`ci/check-format.sh`),
-- the **Linux build** (`ci/build-linux.sh`), a 20-second **smoke test** without a display
+- the **CMake build** with `ctest`, a 20-second **smoke test** without a display
   (`ci/smoke-test.sh`) and a **clang-tidy** report on the changed files (it does not fail
   the job),
-- the same build with **ASan and UBSan**, its unit tests and smoke test,
-- the **unit tests**,
-- the **CMake build** and `ctest`.
+- the **qmake build** (`ci/build-linux.sh`) and its smoke test, as long as qmake is kept,
+- the qmake build with **ASan and UBSan**, its unit tests and smoke test,
+- the **unit tests** built with qmake.
+
+There is no macOS workflow: hosted macOS runners often waited too long to start. Build and
+test on a Mac by hand instead, with the CMake commands under [macOS](#macos), before a pull
+request that touches macOS code is merged.
 
 ## Debugging
 

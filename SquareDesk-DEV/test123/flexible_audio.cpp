@@ -27,6 +27,7 @@
 //   now the audio implementation on all platforms.
 
 #include "flexible_audio.h"
+#include <algorithm>
 #include "svgWaveformSlider.h"
 #include <math.h>
 #include <stdio.h>
@@ -117,10 +118,6 @@ void flexible_audio::applySystemAudioOutputsChange()
     //    for (const auto &ad : std::as_const(audioOutputList)) {
     //    }
 
-    QAudioDevice defaultAD = QMediaDevices::defaultAudioOutput();
-
-    currentAudioDevice = defaultAD.description();
-
     uint32_t currentState = currentStreamState();
     if (currentState != BASS_ACTIVE_STOPPED) {
         decoder.Pause();
@@ -128,12 +125,21 @@ void flexible_audio::applySystemAudioOutputsChange()
 
     // decoder must be stopped to do this, otherwise we risk a crash
     decoder.newSystemAudioOutputDevice(); // this should switch us over, since we know we might need to switch
+    currentAudioDevice = decoder.currentOutputDeviceName();
 
     if (currentState == BASS_ACTIVE_PLAYING) {
         decoder.Play();  // if it was playing, restart it.  If it was paused or stopped, we're already still paused/stopped.
     }
 }
 
+
+// ------------------------------------------------------------------
+// Plays through the output device with this description ("" = the system default), issue #38.
+void flexible_audio::setOutputDevice(const QString &description)
+{
+    decoder.setPreferredOutputDevice(description);
+    applySystemAudioOutputsChange(); // reopens the sink on the chosen device, pausing around it
+}
 
 // ------------------------------------------------------------------
 void flexible_audio::Init(void)
@@ -239,13 +245,8 @@ void flexible_audio::songStartDetector(const char *filepath, double  *pSongStart
 }
 
 // ------------------------------------------------------------------
-void flexible_audio::StreamCreate(const char *filepath, double  *pSongStart_sec, double  *pSongEnd_sec, double intro1_frac, double outro1_frac)
+void flexible_audio::StreamCreate(const char *filepath)
 {
-    Q_UNUSED(pSongStart_sec)
-    Q_UNUSED(pSongEnd_sec)
-    Q_UNUSED(intro1_frac)
-    Q_UNUSED(outro1_frac)
-
     decoder.setSource(filepath, musicRootPath);  // decode THIS file, with THIS musicRoot
     Stream_BPM = -1;  // means "not available yet"
     decoder.start();              // start the decode
@@ -505,12 +506,15 @@ int flexible_audio::segmentDetection() {
     return(e);
 }
 
-void flexible_audio::getWaveform(float *f, size_t t)
+void flexible_audio::getWaveform(float *f, size_t t, int channel)
 {
-
-    for (size_t i = 0; i < t; i++) {
-        f[i] = decoder.waveformMap[i]; // TODO(#38): eliminate this step
-    }
+    const std::vector<float> &source = (channel == 1) ? decoder.waveformMapL
+        : (channel == 2)                              ? decoder.waveformMapR
+                                                      : decoder.waveformMap;
+    // A song shorter than WAVEFORMSAMPLES frames (or none at all) has fewer peaks than that.
+    size_t n = std::min(t, source.size());
+    std::copy_n(source.begin(), n, f);
+    std::fill(f + n, f + t, 0.0f);
 }
 
 #ifdef USE_JUCE

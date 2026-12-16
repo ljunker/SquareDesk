@@ -534,6 +534,9 @@ void MainWindow::loadSettingsForSong(QString songTitle)
     settings.setIntroPos(intro);
     settings.setOutroPos(outro);
 
+    songSettings.getSongMarkers(currentMP3filenameWithPath, songMarkers);
+    ui->seekBar->setMarkers(QList<double>(songMarkers.keyBegin(), songMarkers.keyEnd()));
+
     if (songSettings.loadSettings(currentMP3filenameWithPath,
                                   settings))
     {
@@ -556,12 +559,6 @@ void MainWindow::loadSettingsForSong(QString songTitle)
             intro = intro / length;
             outro = outro / length;
         }
-
-        // setup Markers for this song in the seekBar ----------------------------------
-        // TODO(#38): key to toggle a marker at (OR NEAR WITHIN A THRESHOLD) the current song position
-        // TODO(#38): repurpose |<< and >>| to jump to the next/previous marker (and if at beginning, go to prev song, at end, go to next song)
-        // TODO(#38): load from/store to DB for this song
-        // -----------------------------------------------------------------------------
 
         ui->pitchSlider->setValue(pitch);
         ui->tempoSlider->setValue(tempo); // qDebug() << "loadSettingsForSong: just set tempo slider to: " << tempo;

@@ -106,6 +106,7 @@
 
 #include "mytablewidget.h"
 #include "songdraginfo.h"
+#include "flashcallpicker.h"
 #include <QtMultimedia/qmediaplayer.h>
 // #include "svgWaveformSlider.h"
 #define NO_TIMING_INFO 1
@@ -174,6 +175,7 @@
 
 #include "third_party/levelmeter.h"
 #include "songsettings.h"
+#include "dancepaths.h"
 #include "clubinfo.h"
 #include "clubsuggester.h"    // ClubSuggestion, for reviewClubSuggestions() (issue #1814)
 
@@ -291,6 +293,8 @@ public:
     // Key handling and focus management
     bool handleKeypress(int key, QString text);
     bool selectAllInFocusedTable();  // #1795: Cmd-A in songTable or a palette table
+    bool sdKeyIsFunctionKey(int key) const;
+    bool sdDancerNameFieldHasFocus() const;
     bool handleSDFunctionKey(QKeyCombination key, QString text);
     bool someWebViewHasFocus();
     bool optionCurrentlyPressed;
@@ -336,7 +340,16 @@ public:
     QStringList highlightedCalls;
 
     // SD Frame management
-    QString frameName;
+    QString currentDanceName; // the dance (folder in sd/dances) loaded in the Dance Arranger
+    QHash<QListWidget *, QString> loadedSidebarFrames; // what each sidebar list shows (issue #36)
+    QString lastKnownResolve; // the last real resolve SD showed
+    static bool isMeaningfulResolve(const QString &r)
+    {
+        return !r.isEmpty() && r != "(no matches)" && r != "SUBSIDIARY CALL";
+    }
+    void SDAcceptResolverChoice();
+    QString askBadSequenceReason();
+    void SDUpdateEditButtonsForMissingFrames();
     QStringList frameFiles;
     QStringList frameVisible;
     QVector<int> frameCurSeq;
@@ -428,7 +441,7 @@ public:
 
     // Reference documentation
     QList<SDWebView*> webViews;
-    QTabWidget *documentsTab;
+    QTabWidget *documentsTab = nullptr;
     // QStringList patterTemplateCuesheets;
     QStringList lyricsTemplateCuesheets;
 
@@ -442,6 +455,7 @@ public:
     QMutex mp3ResultsLock;
     QFuture<int> vampFuture;
     bool killAllVamps;
+    bool sectionDetectionLowPass = false; // processFiles() -> processOneFile(), issue #38
     int vampStatus;
     void startSectionEstimation(const QStringList &paths);  // no confirmation dialog; caller asks the user first, if appropriate
     void removeSectionInfoForPath(const QString &path);     // delete just the cached .results.txt for one song
@@ -526,6 +540,9 @@ public:
     void actionTempoPlus();
     void actionTempoMinus();
     void actionFadeOutAndPause();
+    void actionToggleMarker(); // issue #38
+    void actionJumpToMarker(bool forward); // at the first/last marker: previous/next song
+    bool loadAdjacentSong(int delta); // load the next (+1) or previous (-1) visible song
     void actionNextTab();
     void actionSwitchToTab(const char *tabname);
     void actionFilterSongsToPatter();
@@ -1077,6 +1094,7 @@ private:
     void initializeTaminationsTab();
     void initializeDanceProgramsTab();
     void initializeReferenceTab();
+    void reloadReferenceTab();
 
     // other initialization
     void initializeSessions();
@@ -1088,6 +1106,8 @@ private:
     // ============================================================================
     QString lastAudioDeviceName;
     bool flashCallsVisible;
+    bool vuMeterWasPlaying = true;
+    markerSet songMarkers; // of the loaded song (issue #38)  // so that the meter is zeroed once after a stop (issue #41)
     bool splittersRestored; // Issue #1558: track if splitters have been restored after window shown
     int lastSongTableRowSelected;
     bool doNotCallLoadMusicList;
@@ -1335,7 +1355,6 @@ private:
     QTableWidget *currentSongPlaylistTable;
     int currentSongPlaylistRow;
 
-    int randCallIndex;
 
     // File operations
     void writeCuesheet(QString filename);
@@ -1454,9 +1473,11 @@ private:
     QStringList pathStackEntriesOfType(const QList<QString> &aPathStack, const QString &typeFilter, bool takeAll);
     void warmDurationCacheForSongTable(const QStringList &justMusic);
     bool fillSongTableRow(int i, const QString &s, SongTableLoadContext &ctx);
+    static constexpr int kPlaylistOverrideRole = Qt::UserRole + 1; // on kPitchCol: the row's pitch/tempo are its playlist's
     void applyPlaylistEntryTypeAndTitle(const QString &origPath, bool showingAppleMusic,
                                         QString &type, QString &title, QString &shortTitle,
-                                        QString &appleMusicType);
+                                        QString &appleMusicType, QString &pitchOverride,
+                                        QString &tempoOverride);
     QColor songTableTextColor(const QString &typeFromPath, const QString &appleMusicType);
     void addAuditionButtonToSongTableRow(int i, const QString &origPath, const QIcon &auditionIcon);
     void setSongTablePlaylistCells(int i, const QString &s, const QString &origPath,
@@ -1564,7 +1585,7 @@ private:
     // ============================================================================
     // SOUND EFFECTS & FLASH CALLS
     // ============================================================================
-    QStringList flashCalls;
+    FlashCallPicker flashCalls; // the calls, and which one is shown (issue #41)
     QMap<int, QString> soundFXfilenames;
     QMap<int, QString> soundFXname;
     void maybeInstallSoundFX();
@@ -1618,6 +1639,7 @@ private:
     bool cuesheetEditorReactingToCursorMovement;
     void setCurrentSessionId(int id);
     void setCurrentSessionIdReloadSongAges(int id);
+    void updateClockClubEvent();
     void setCurrentSessionIdReloadSongAgesCheckMenu(int id);
     void setNowPlayingLabelWithColor(QString s, bool flashcall = false);
     QString ageToRecent(QString age);
@@ -1747,7 +1769,9 @@ private: // SD Engine Implementation
     QIcon *stopIcon;
     QIcon *playIcon;
     QIcon *pauseIcon;
-    float *waveform;
+    float *waveform = nullptr;
+    float *waveformLeft = nullptr; // left and right channel, for the stereo waveform (issue #38)
+    float *waveformRight = nullptr;
     QList<int> currentSplitterSizes;
     MyTableWidget *sourceForLoadedSong;
     QString editingArrowStart = "➡";

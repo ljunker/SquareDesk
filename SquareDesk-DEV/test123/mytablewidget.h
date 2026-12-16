@@ -66,6 +66,10 @@ public:
     bool moveSelectedItemsToBottom(bool scrollWhenDone = true);
     bool removeSelectedItems();
 
+private:
+    void renumberToEnd(int row, bool toTop); // moveSelectedItemsToTop/ToBottom, removeSelectedItems
+
+public:
     void moveSelectionUp();
     void moveSelectionDown();
     void moveSelectionToTop();

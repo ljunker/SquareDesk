@@ -29,6 +29,7 @@
 #pragma clang diagnostic push
 #pragma clang diagnostic ignored "-Welaborated-enum-base"
 #include "mainwindow.h"
+#include "sdcommentsplitter.h"
 #pragma clang diagnostic pop
 
 #include "ui_mainwindow.h"
@@ -471,9 +472,9 @@ static QString bracketCompoundCalls(QString cmd)
     //   NOTE: don't do anything, if we added manual brackets.  The user is in control in that case.
     if (!cmd.contains("[")) {
 
-        // TODO(#35): might want to make this A-level specific?
-        // at A-level, "Pass and Roll" must not be turned into "[Pass] and Roll"
-        // at C-level, "Cross Chain and Roll" must not be turned into "[Cross Chain] and Roll"
+        // "Pass and Roll" (A1) and "Cross Chain and Roll" (C1) are calls of their own and must not become
+        //   "[Pass] and Roll" / "[Cross Chain] and Roll".  This does not depend on the level: below A1,
+        //   "pass" and "cross chain" are not calls at all, so the brackets would be wrong there, too.
         if (!cmd.contains("pass and roll") && !cmd.contains("cross chain and roll")) {
             static QRegularExpression andRollCall("(.*) and roll.*");
 //            if (cmd.indexOf(andRollCall) != -1) {
@@ -602,17 +603,21 @@ void MainWindow::submitCallAndRememberForRedo(const QString &cmd)
 void MainWindow::startSequenceForFirstCall(QString &cmd, int firstCall)
 {
     if ((
-         (firstCall == 0 && ui->tableWidgetCurrentSequence->rowCount() == 0) ||  // SD Input AND this is the first call being entered
-         firstCall == 1     // loading a frame, and this is the first call in the frame
-         ) &&
-            !cmd.contains("1p2p")) {
-        // TODO(#35): something like "HEAD BOYS do X" as the first call will probably fail here...
+            (firstCall == 0 && ui->tableWidgetCurrentSequence->rowCount() == 0) || // SD Input AND this is the first call being entered
+            firstCall == 1 // loading a frame, and this is the first call in the frame
+            ) &&
+        !cmd.contains("1p2p")) {
         if (cmd.startsWith("heads ")) {
             sdthread->do_user_input("heads start");
             cmd.replace("heads ", "");
-        } else if (cmd.startsWith("sides")) {
+        } else if (cmd.startsWith("sides ")) {
             sdthread->do_user_input("sides start");
             cmd.replace("sides ", "");
+        } else if (cmd.startsWith("head ")) {
+            // "head boys run", "head ladies chain": the heads start, and the call keeps its designator
+            sdthread->do_user_input("heads start");
+        } else if (cmd.startsWith("side ")) {
+            sdthread->do_user_input("sides start");
         } else if (cmd.startsWith("create ")) {
             sdthread->do_user_input("heads start");
         }
@@ -632,7 +637,7 @@ void MainWindow::submit_lineEditSDInput_contents_to_sd(QString s, int firstCall)
         cmd = s;
     }
 
-    cmd.replace(",", ""); // DELETE COMMENTS (TODO(#35): Is this too aggressive?  Are some comments actually required?)
+    cmd = SDCommentSplitter::removeCommasOutsideComments(cmd); // SD doesn't want commas, but a comment keeps them
 
 
     // A trailing '?' or '!' asks SD to list the possible calls; it does not consume the
@@ -714,7 +719,11 @@ void MainWindow::submit_lineEditSDInput_contents_to_sd(QString s, int firstCall)
     cmd = cmd.replace("circle by ", "CBY ").replace("touch by ", "TBY ").replace("x 1/4", "by 1/4").replace("x 1/2", "by 1/2").replace("x 2/4", "by 2/4").replace("x 3/4", "by 3/4").replace("x [", "by [");
 
     // ***** EXPAND ABBREVIATIONS *****
-    cmd = expandAbbreviations(cmd); // TODO(#35): maybe not when read from file, but yes when user input?
+    // only for what the user types: calls read from a file (firstCall > 0) are written out in full,
+    //   and a word in them that happens to be an abbreviation must not be "expanded"
+    if (firstCall == 0) {
+        cmd = expandAbbreviations(cmd);
+    }
 
     cmd = cmd.replace("by 1/4", "x 1/4").replace("by 1/2", "x 1/2").replace("by 2/4", "x 2/4").replace("by 3/4", "x 3/4").replace("by [", "x [").replace("CBY ", "circle by ").replace("TBY ", "touch by ");
 

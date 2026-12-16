@@ -26,6 +26,9 @@
 #ifndef COMMON_ENUMS_H
 #define COMMON_ENUMS_H
 
+#include <QChar>
+#include <QString>
+
 enum SongFilenameMatchingType {
     SongFilenameLabelDashName = 1,
     SongFilenameNameDashLabel,
@@ -104,6 +107,12 @@ constexpr int SLOT_3 = 2;
 // Playlist management constants
 constexpr int MAX_RECENT_PLAYLISTS = 5;
 constexpr int APPLE_SYMBOL_UNICODE = 0xF8FF;
+
+// The Apple logo and a space, in front of the title of an Apple Music track in a playlist.
+inline QString appleSymbolPrefix()
+{
+    return QString(QChar(APPLE_SYMBOL_UNICODE)) + " ";
+}
 
 // Stands in for a '/' inside an Apple Music playlist name or track title, which would otherwise be
 //   taken for a path separator.  U+29F8 BIG SOLIDUS looks like a slash but nothing splits on it;

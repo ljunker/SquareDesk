@@ -46,6 +46,13 @@ public:
     TypeTracker();
 
     void addSecond(int Type);
+    void addSeconds(int Type, int seconds); // e.g. NONE for the time the computer was asleep
+
+    // The type of each minute of the last hour, for the clock coloring: [0] is the current minute,
+    //   [1] the one before, and so on.  A minute takes the most recent type other than NONE that was
+    //   added in it, or NONE.  <currentSecond> (0-59) is the second of the current minute that the
+    //   most recent addSecond() was for.  Seconds more than <maxSecondsAgo> ago are ignored.
+    QList<int> typePerMinute(int currentSecond, int maxSecondsAgo = 3600) const;
     void printState(QString s);
     QList<TimeSegment> timeSegmentList;  // public, so we can iterate
 
@@ -53,7 +60,8 @@ public:
     int currentBreakLength(void);       // returns current break length, or -1 if not in break (for sure not potentially-in-patter)
     void addStop(void);                 // adds a NONE:0, which prevents consolidation.
 
-    int consolidateNSecondsOfNone;   // when consolidating Patter-None-Patter segments, this many seconds of None becomes a BREAK
+    int consolidateNSecondsOfNone; // when consolidating Patter-None-Patter segments, this many seconds of None becomes a BREAK
+        //   (Preferences > Advanced > Patter pause)
 
 private:
 

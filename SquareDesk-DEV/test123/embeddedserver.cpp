@@ -60,21 +60,18 @@ bool EmbeddedServer::isRunning() const
     return m_tcpServer && m_tcpServer->isListening();
 }
 
-bool isPortAvailable(quint16 port) {
-    // Test IPv4
-    QTcpSocket testSocketV4;
-    testSocketV4.connectToHost(QHostAddress::LocalHost, port);  // IPv4
-    bool ipv4Available = !testSocketV4.waitForConnected(100);
-    testSocketV4.disconnectFromHost();
-
-    // Test IPv6
-    QTcpSocket testSocketV6;
-    testSocketV6.connectToHost(QHostAddress::LocalHostIPv6, port);  // IPv6
-    bool ipv6Available = !testSocketV6.waitForConnected(100);
-    testSocketV6.disconnectFromHost();
-
-    // Port is only available if both are free
-    return ipv4Available && ipv6Available;
+// The web view opens http://localhost:<port>, which may resolve to ::1 first. So a port is only
+// used if no other program listens on it at ::1 either. A trial listen() tells exactly; a connect
+// probe (as before) called every port busy on the macOS CI runners. Where IPv6 is not available
+// at all, listen() fails for that reason, and the port counts as free.
+static bool ipv6LoopbackPortIsFree(quint16 port)
+{
+    QTcpServer probe;
+    if (probe.listen(QHostAddress::LocalHostIPv6, port)) {
+        probe.close();
+        return true;
+    }
+    return probe.serverError() != QAbstractSocket::AddressInUseError;
 }
 
 bool EmbeddedServer::start()
@@ -101,27 +98,27 @@ bool EmbeddedServer::start()
     m_tcpServer = new QTcpServer(this);
     
     setupRoutes();
-    
-    // In your server startup code:
+
+    QString lastError;
     for (quint16 port = MIN_PORT; port <= MAX_PORT; ++port) {
-        // First check if port is actually available
-        if (!isPortAvailable(port)) {
-            // qInfo() << "Port" << port << "is already in use, skipping";
+        if (!ipv6LoopbackPortIsFree(port)) {
+            lastError = QString("port %1 is in use on ::1").arg(port);
             continue;
         }
 
-        if (m_tcpServer->listen(QHostAddress::LocalHost, port)) {
-            if (m_server->bind(m_tcpServer)) {
-                m_port = port;
-                // qInfo() << "Server started on http://localhost:" << m_port;
-                return true;
-            } else {
-                m_tcpServer->close();
-            }
+        if (!m_tcpServer->listen(QHostAddress::LocalHost, port)) {
+            lastError = QString("listen on port %1: %2").arg(port).arg(m_tcpServer->errorString());
+            continue;
         }
+        if (m_server->bind(m_tcpServer)) {
+            m_port = port;
+            return true;
+        }
+        lastError = QString("QHttpServer::bind on port %1 failed").arg(port);
+        m_tcpServer->close();
     }
 
-    qCritical() << "Failed to start server on any port between" << MIN_PORT << "and" << MAX_PORT;
+    qCritical() << "Failed to start server on any port between" << MIN_PORT << "and" << MAX_PORT << "-" << lastError;
     delete m_server;
     delete m_tcpServer;
     m_server = nullptr;

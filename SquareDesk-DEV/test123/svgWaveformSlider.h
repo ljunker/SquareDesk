@@ -71,6 +71,9 @@ public:
 //    QString getBgFile() const;
 
     void setSingingCall(bool b);
+    // Left channel up, right channel down (Preferences > Advanced).  The arrays are the caller's,
+    //   WAVEFORMSAMPLES long, and stay valid (like the one given to updateBgPixmap()).
+    void setStereoWaveform(bool stereo, float *left, float *right);
     void setOrigin(int i);
 
     // LOOPS -------
@@ -104,11 +107,8 @@ public:
 
     bool eventFilter(QObject *obj, QEvent *event);
 
-    // MARKERS ----------
-    //    void AddMarker(double markerLoc);
-    //    void DeleteMarker(double markerLoc);
-    //    QSet<double> GetMarkers();
-    //    void ClearMarkers();
+    // Song markers (issue #38), as fractions of the song length; drawn as thin lines.
+    void setMarkers(const QList<double> &fracs);
 
 protected:
     void mouseMoveEvent(QMouseEvent *event);
@@ -168,13 +168,16 @@ private:
 //    int myWidth, myHeight;
 
     float *cachedWaveform;  // cached pointer to the waveform
+    bool stereoWaveform = false;
+    float *waveformLeft = nullptr; // not owned
+    float *waveformRight = nullptr; // not owned
+    void colorCurrentPositionMarker();
 
-    // MARKERS ----
-//    bool drawMarkers;
-//    QSet<double> markers;
+    QList<double> markerFracs;
+    QList<QGraphicsLineItem *> markerLines;
+    void placeMarkers();
 
-//    QString singer1, else1, s2;  // stylesheets for coloring sliders
-
+    //    QString singer1, else1, s2;  // stylesheets for coloring sliders
 };
 
 #endif // SVGWAVEFORMSLIDER_H

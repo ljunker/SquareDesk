@@ -223,15 +223,11 @@ int MainWindow::processOneFile(const QString &fn) {
 
     // NOW: first info.samples/2 float's are the mono data
 
-    // TODO(#38): filter LPF1500
-    // // LOW PASS FILTER IT, TO ELIMINATE THE CHUCK of BOOM-CHUCK -------------------------------------
-    // biquad_params<float> bq[1];
-    // bq[0] = biquad_lowpass(1500.0 / 44100.0, 0.5); // Q = 0.5
-    // biquad_filter<float> *filter = new biquad_filter<float>(bq);  // init the filter
-
-    // filter->apply(monoBuffer, framesInSong);   // NOTE: applies IN PLACE
-
-    // delete filter;
+    // LOW PASS FILTER IT, TO ELIMINATE THE CHUCK of BOOM-CHUCK, if the user wants that
+    //   (Preferences > Advanced; read once in processFiles(), this runs in a worker thread)
+    if (sectionDetectionLowPass && info.hz > 0) {
+        lowPass1500InPlace(info.buffer, info.samples / 2, info.hz);
+    }
 
     // WRITE TO TEMP WAV FILE -----------
 
@@ -300,15 +296,10 @@ int MainWindow::processOneFile(const QString &fn) {
             // if we are Quitting SquareDesk, OR if Vamp has already taken 300 seconds (give up)
             vampSegment.kill(); // then kill our QProcess
 
-            // wait until it's dead (well, up to 3 seconds)
-            // TODO(#38): we still get the warning, even when we wait for 10 seconds:
-            //     QProcess: Destroyed while process ("/Users/mpogue/clean3/SquareDesk/build-SquareDesk-Qt_6_5_3_for_macOS-Release/test123/SquareDesk.app/Contents/MacOS/vamp-simple-host") is still running.
-            for (int j = 0; j < 3; j++) {
-                sleep(1); // check status once per second
-                if (vampSegment.state() != QProcess::Running) {
-                    break;
-                }
-            }
+            // Wait until it's dead (up to 3 seconds).  This must be waitForFinished(): this thread
+            //   has no event loop, so state() never learns that the process ended, and polling it
+            //   used to end with "QProcess: Destroyed while process ... is still running."
+            vampSegment.waitForFinished(3000);
 
             free(info.buffer);
             return(0);  // and break out of here, SquareDesk is going down!
@@ -364,6 +355,7 @@ void MainWindow::processFiles(QStringList &files) {
     QThreadPool::globalInstance()->setExpiryTimeout(5*60000); // 2 minutes max, then *POOF*
 
     killAllVamps = false; // don't kill anything
+    sectionDetectionLowPass = prefsManager.GetsectionDetectionLowPass(); // the workers must not read QSettings
 
     // start them all up!  vampFuture.cancel() will clear out any unstarted jobs
     vampFuture = QtConcurrent::mapped(files,

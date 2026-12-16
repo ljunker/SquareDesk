@@ -30,6 +30,7 @@
 #pragma clang diagnostic push
 #pragma clang diagnostic ignored "-Welaborated-enum-base"
 #include "mainwindow.h"
+#include "sdcommentsplitter.h"
 #pragma clang diagnostic pop
 
 #include "ui_mainwindow.h"
@@ -121,18 +122,16 @@ void MainWindow::paste_to_tableWidgetCurrentSequence() {
         return;
     }
 
-    static QRegularExpression comments("\\(.*\\)", QRegularExpression::InvertedGreedinessOption); // (...) anywhere in the line
     static QRegularExpression singleLineComments("^\\(.*\\)$", QRegularExpression::InvertedGreedinessOption); // ^(...)$
     static QRegularExpression EOLs("[\r\n]");    // CR or NL or CR/NL
     static QRegularExpression nonNullStrings("^.+$");    // one or more characters
 
     QStringList theNewCalls =
-            theText
-            .replace(",", "\n")                     // commas become NLs
+        SDCommentSplitter::removeCommasOutsideComments(theText, "\n") // commas become NLs (not in comments)
             .split(EOLs, Qt::SkipEmptyParts)
-            .replaceInStrings(singleLineComments, "")   // ^(...)$ are reduced to null strings
-            .filter(nonNullStrings)                     // null strings (single line comments) removed
-            ;
+            .replaceInStrings(singleLineComments, "") // ^(...)$ are reduced to null strings
+            .filter(nonNullStrings) // null strings (single line comments) removed
+        ;
 
 
     // get all existing calls -----
@@ -145,9 +144,8 @@ void MainWindow::paste_to_tableWidgetCurrentSequence() {
 
     QStringList allTheCalls = theExistingCalls + theNewCalls;
 
-    // TODO(#35): right now, we can't deal with ANY comments on the first line, so just delete them for now, for safety
-    //   and greater chance of success in pasting
-    allTheCalls[0] = allTheCalls[0].replace(comments, ""); // just the first line!
+    // Comments on the first line are fine: the sequence is started ("heads start") before the comment
+    //   is inserted (see submit_lineEditSDInput_contents_to_sd()).
 
 
     // reset the SD engine, and load in the new concatenated list -----
@@ -692,8 +690,9 @@ void MainWindow::on_actionLoad_Sequence_triggered()
             QTextStream in(&file);
             QString entireSequence = in.readAll();
 
-            // TODO(#35): I think the toLower is handled elsewhere and is not needed here FIX FIX FIX?
-            QStringList theCalls = entireSequence.toLower().split(QRegularExpression("[\r\n]"), Qt::SkipEmptyParts); // listify, and remove blank lines
+            // not lower-cased here: submit_lineEditSDInput_contents_to_sd() lower-cases the call, and
+            //   comments keep the user's capitalization
+            QStringList theCalls = entireSequence.split(QRegularExpression("[\r\n]"), Qt::SkipEmptyParts); // listify, and remove blank lines
 
             //            callsToLoad = theCalls; // load these AFTER we restart the SD engine
 
@@ -755,7 +754,7 @@ void MainWindow::on_actionSave_Current_Dance_As_HTML_triggered()
     RecursionGuard dialog_guard(inPreferencesDialog);
 
     QString nowISO8601 = QDateTime::currentDateTime().toString(Qt::ISODate).replace("-","").replace(":","");
-    QString pathToDefaultHTMLOutputFile = (musicRootPath + "/sd/dances/" + frameName + "/" + frameName + "_" + nowISO8601 + "Z.html"); // frameName here is really "dance name"
+    QString pathToDefaultHTMLOutputFile = (DancePaths::danceDir(musicRootPath, currentDanceName) + "/" + currentDanceName + "_" + nowISO8601 + "Z.html"); // currentDanceName here is really "dance name"
 
     QString outputFilename = QFileDialog::getSaveFileName(this,
                                                             tr("Save Dance As HTML"),
@@ -764,7 +763,7 @@ void MainWindow::on_actionSave_Current_Dance_As_HTML_triggered()
     if (!outputFilename.isNull())
     {
         // ====== get the list of filenames to output
-        QDirIterator dirIt(musicRootPath + "/sd/dances/" + frameName);
+        QDirIterator dirIt(DancePaths::danceDir(musicRootPath, currentDanceName));
         QStringList files;
         while (dirIt.hasNext()) {
             dirIt.next();
@@ -791,7 +790,7 @@ void MainWindow::on_actionSave_Current_Dance_As_HTML_triggered()
         stream << "<!DOCTYPE html>\n\n";
         stream << "<HTML>\n";
         stream << "    <HEAD> " + newVersionString + "\n";
-        stream << "    <TITLE> " + frameName + "</TITLE>\n";
+        stream << "    <TITLE> " + currentDanceName + "</TITLE>\n";
         stream << "        <STYLE>\n";
         stream << "            body, p, font { font-family: Verdana; font-size: 3.0em; font-weight: Normal; color: #000000; background: #FFFFFF; margin-top: 0px; margin-bottom: 0px;}\n";
         stream << "            .dance        { font-size: 2.0em;     font-weight: 699;    color: #000000;}\n";
@@ -799,7 +798,7 @@ void MainWindow::on_actionSave_Current_Dance_As_HTML_triggered()
         stream << "        </STYLE>\n";
         stream << "    </HEAD>\n";
         stream << "    <BODY>\n";
-        stream << "        <SPAN class=\"dance\">" << frameName << "</SPAN>\n";
+        stream << "        <SPAN class=\"dance\">" << currentDanceName << "</SPAN>\n";
 
         // ====== FOR EACH OF THE INPUT FILES
         for ( const auto& f : files )

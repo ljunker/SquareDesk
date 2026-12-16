@@ -115,6 +115,43 @@ void svgWaveformSlider::resizeEvent(QResizeEvent *re)
         view.setGeometry(0, 0, width(), height());
         scene.setSceneRect(0, 0, width(), height());
     }
+    placeMarkers();
+}
+
+void svgWaveformSlider::setMarkers(const QList<double> &fracs)
+{
+    markerFracs = fracs;
+    placeMarkers();
+}
+
+void svgWaveformSlider::placeMarkers()
+{
+    while (markerLines.size() > markerFracs.size()) {
+        delete markerLines.takeLast(); // deleting an item removes it from the scene
+    }
+    while (markerLines.size() < markerFracs.size()) {
+        QGraphicsLineItem *line = scene.addLine(0, 0, 0, 0, QPen(QColor("#E0C000"), 1, Qt::DashLine));
+        line->setZValue(1); // above the waveform and covers, below the current position
+        markerLines.append(line);
+    }
+    for (int i = 0; i < markerFracs.size(); ++i) {
+        const double x = markerFracs[i] * width();
+        markerLines[i]->setLine(x, 0, x, height());
+    }
+}
+
+// The | that marks the current position: its line and its triangles, in currentPositionColor()
+//   (which the theme can change at any time).
+void svgWaveformSlider::colorCurrentPositionMarker()
+{
+    const QList<QGraphicsItem *> items = currentPos->childItems();
+    for (QGraphicsItem *item : items) {
+        if (QGraphicsLineItem *line = qgraphicsitem_cast<QGraphicsLineItem *>(item)) {
+            line->setPen(QPen(currentPositionColor(), CURRENTPOSPENWIDTH));
+        } else if (QGraphicsPolygonItem *poly = qgraphicsitem_cast<QGraphicsPolygonItem *>(item)) {
+            poly->setBrush(QBrush(currentPositionColor()));
+        }
+    }
 }
 
 void svgWaveformSlider::setFloatValue(float val) {
@@ -129,22 +166,7 @@ void svgWaveformSlider::setFloatValue(float val) {
 
     currentPos->setPos(currentPositionX, 0);
 
-    // TODO(#38): factor this out *******************
-    // Iterate over the items in the group, set their pen to the new color
-    QList<QGraphicsItem *> items = currentPos->childItems();
-
-    for (QGraphicsItem* item : items) {
-        QGraphicsLineItem* line = qgraphicsitem_cast<QGraphicsLineItem*>(item);
-        if (line) {
-            QPen currentPosPen(currentPositionColor(), CURRENTPOSPENWIDTH);
-            line->setPen(currentPosPen);
-        } else {
-            QGraphicsPolygonItem* poly = qgraphicsitem_cast<QGraphicsPolygonItem*>(item);
-            QBrush currentPosBrush(currentPositionColor());
-            poly->setBrush(currentPosBrush);
-        }
-    }
-
+    colorCurrentPositionMarker();
 }
 
 void svgWaveformSlider::setValue(int val) {
@@ -158,22 +180,7 @@ void svgWaveformSlider::setValue(int val) {
 
     currentPos->setPos(currentPositionX, 0);
 
-    // TODO(#38): factor this out *******************
-    // Iterate over the items in the group, set their pen to the new color
-    QList<QGraphicsItem *> items = currentPos->childItems();
-
-    for (QGraphicsItem* item : items) {
-        QGraphicsLineItem* line = qgraphicsitem_cast<QGraphicsLineItem*>(item);
-        if (line) {
-            QPen currentPosPen(currentPositionColor(), CURRENTPOSPENWIDTH);
-            line->setPen(currentPosPen);
-        } else {
-            QGraphicsPolygonItem* poly = qgraphicsitem_cast<QGraphicsPolygonItem*>(item);
-            QBrush currentPosBrush(currentPositionColor());
-            poly->setBrush(currentPosBrush);
-        }
-    }
-
+    colorCurrentPositionMarker();
 };
 
 // MOUSE EVENTS ============
@@ -348,6 +355,7 @@ void svgWaveformSlider::finishInit() {
     scene.addItem(rightLoopCover);
     scene.addItem(rightLoopMarker);
     scene.addItem(currentPos);  // on TOP
+    currentPos->setZValue(2); // above the song markers too
 
     view.setScene(&scene);
     view.setParent(this);
@@ -463,12 +471,11 @@ void svgWaveformSlider::updateBgPixmap(float *f, size_t t) {
     if (f != nullptr && f != (float*)1) {
         cachedWaveform = f;  // squirrel this away (but we don't own it, so do NOT delete it in the destructor!)
     }
-    // Make pixmap fill the entire widget area
-    int waveformSliderWidth = fmin(width(), 784);
+    // The pixmap fills the widget as it is now; resizeEvent() redraws it at the new size.
+    int waveformSliderWidth = width();
     int waveformSliderHeight = height();
 
-
-    bgPixmap = new QPixmap(waveformSliderWidth, waveformSliderHeight); // TODO(#38): get size from current size of widget
+    bgPixmap = new QPixmap(waveformSliderWidth, waveformSliderHeight);
     QPainter *paint = new QPainter(bgPixmap);
 
 #ifndef DEBUG_LIGHT_MODE
@@ -496,6 +503,24 @@ void svgWaveformSlider::updateBgPixmap(float *f, size_t t) {
     paint->drawLine(0,30,waveformSliderWidth,30);
 
     const double fullScaleInPixels = 25.0;
+
+    // The height of column i (of width()) above and below the center line.  Each is a 3-point
+    //   gaussian of the peaks around it, much less sparkly when resizing.  With the stereo
+    //   waveform on, the left channel goes up and the right one down; otherwise both are the
+    //   peak of both channels.
+    auto smoothedHeight = [this, normalizationScaleFactor, fullScaleInPixels](const float *peaks, int i) {
+        float currentRatio = (float)WAVEFORMSAMPLES / (float)width();
+        int baseI = (int)(i * currentRatio); // truncates downward
+        int baseIminus1 = (baseI >= 1 ? baseI - 1 : baseI);
+        int baseIplus1 = (baseI <= WAVEFORMSAMPLES - 2 ? baseI + 1 : baseI);
+        return (float)(normalizationScaleFactor * fullScaleInPixels * (0.25 * peaks[baseIminus1] + 0.5 * peaks[baseI] + 0.25 * peaks[baseIplus1]));
+    };
+    auto drawColumn = [&](int i, const float *peaks) {
+        bool stereo = stereoWaveform && waveformLeft != nullptr && waveformRight != nullptr;
+        float up = smoothedHeight(stereo ? waveformLeft : peaks, i);
+        float down = smoothedHeight(stereo ? waveformRight : peaks, i);
+        paint->drawLine(i, 30.0 + down, i, 30.0 - up);
+    };
 
     if (f != nullptr) { // f == nullptr means "no waveform at all"
 
@@ -525,7 +550,6 @@ void svgWaveformSlider::updateBgPixmap(float *f, size_t t) {
             // Singing call ---------------------
             int whichColor = 0;
             int currentWidth = width();
-            float currentRatio = (float)WAVEFORMSAMPLES/(float)currentWidth;
 
             // single snapshot of these variables prevents intro/outro coloring from moving around when window resized
             int introP2 = (int)(introFrac * currentWidth);
@@ -546,16 +570,7 @@ void svgWaveformSlider::updateBgPixmap(float *f, size_t t) {
                 }
 
                 paint->setPen(colors[whichColor]);
-
-//                h = fullScaleInPixels * f[(int)(i * currentRatio)];  // truncates downward
-
-                // let's do some smoothing instead...much less sparkly when resizing!
-                int baseI = (int)(i*currentRatio); // truncates downward
-                int baseIminus1 = (baseI >= 1 ? baseI - 1 : baseI);
-                int baseIplus1  = (baseI <= WAVEFORMSAMPLES - 2 ? baseI + 1 : baseI);
-                float h = normalizationScaleFactor * fullScaleInPixels * (0.25 * f[baseIminus1] + 0.5 * f[baseI] + 0.25 * f[baseIplus1]); // simple 3-point gaussian
-
-               paint->drawLine(i,30.0 + h,i,30.0 - h);
+                drawColumn(i, f);
             }
 
             // singing calls don't show the loop markers, because intro/outro in a singing call are not loop start/end
@@ -566,9 +581,8 @@ void svgWaveformSlider::updateBgPixmap(float *f, size_t t) {
         } else {
             // Patter, etc. ----------------------
 
-            // TODO(#38): actually calculate the power by each 1/481 of the duration in seconds (1 pixel at a time)
-            //  by peeking at the actual data.
-            // TODO(#38): Make L and R go up and down respectively?  Or, should all samples go just UP?
+            // The peaks come from the audio itself, one per 1/WAVEFORMSAMPLES of the song
+            //   (AudioDecoder::updateWaveformMap()).
 
             // PATTER colors:
 #define SET 1
@@ -660,26 +674,14 @@ void svgWaveformSlider::updateBgPixmap(float *f, size_t t) {
                 double songLength_sec = sections.last().startTime_sec + sections.last().duration_sec;
                 bool firstLineInSection = true;
 
-                float currentRatio = (float)WAVEFORMSAMPLES/(float)width();
                 for (int i = 0; i < width(); i++) {
-
-                    // OLD:
-                    // h = normalizationScaleFactor * fullScaleInPixels * f[(int)(i * currentRatio)];  // truncates downward
-
-                    // NEW (smoothed):
-                    // let's do some smoothing instead...much less sparkly when resizing!
-                    int baseI = (int)(i*currentRatio); // truncates downward
-                    int baseIminus1 = (baseI >= 1 ? baseI - 1 : baseI);
-                    int baseIplus1  = (baseI <= WAVEFORMSAMPLES - 2 ? baseI + 1 : baseI);
-                    float h = normalizationScaleFactor * fullScaleInPixels * (0.25 * f[baseIminus1] + 0.5 * f[baseI] + 0.25 * f[baseIplus1]); // simple 3-point gaussian
-
                     if (firstLineInSection) {
                         paint->setPen(segmentColors[0]); // first line in a segment is always gray
                         firstLineInSection = false;
                     } else {
                         paint->setPen(sections[currentSegment].sectionColor);
                     }
-                    paint->drawLine(i,30.0 + h,i,30.0 - h);
+                    drawColumn(i, f);
 
                     if (currentSegment + 1 == sections.count()) {
                         // no change to currentSegment
@@ -691,20 +693,8 @@ void svgWaveformSlider::updateBgPixmap(float *f, size_t t) {
             } else {
                 // no valid section info, so just paint in the default color
                 paint->setPen(segmentColors[0]); // all the lines are gray for this song
-                float currentRatio = (float)WAVEFORMSAMPLES/(float)width();
                 for (int i = 0; i < width(); i++) {
-
-                    // OLD:
-                    // h = normalizationScaleFactor * fullScaleInPixels * f[(int)(i * currentRatio)];  // truncates downward
-
-                    // NEW (smoothed):
-                    // let's do some smoothing instead...much less sparkly when resizing!
-                    int baseI = (int)(i*currentRatio); // truncates downward
-                    int baseIminus1 = (baseI >= 1 ? baseI - 1 : baseI);
-                    int baseIplus1  = (baseI <= WAVEFORMSAMPLES - 2 ? baseI + 1 : baseI);
-                    float h = normalizationScaleFactor * fullScaleInPixels * (0.25 * f[baseIminus1] + 0.5 * f[baseI] + 0.25 * f[baseIplus1]); // simple 3-point gaussian
-
-                    paint->drawLine(i,30.0 + h,i,30.0 - h);
+                    drawColumn(i, f);
                 }
             }
         }
@@ -731,6 +721,13 @@ void svgWaveformSlider::updateBgPixmap(float *f, size_t t) {
 }
 
 // ----------------------
+void svgWaveformSlider::setStereoWaveform(bool stereo, float *left, float *right)
+{
+    stereoWaveform = stereo;
+    waveformLeft = left;
+    waveformRight = right;
+}
+
 void svgWaveformSlider::setSingingCall(bool b)
 {
     singingCall = b;

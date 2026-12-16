@@ -75,7 +75,8 @@ void MainWindow::on_actionPreferences_triggered()
     prefDialog->swallowSoundFX = false;  // OK to play soundFX now
 
     prefDialog->setClubInfoList(songSettings.getClubInfo());   // the first time, seeded from the sessions (issue #1721)
-    prefDialog->setSelectedClubId(prefsManager.GetprefsDialogLastClubId());   // the club selected last time
+    prefDialog->setSelectedClubId(prefsManager.GetprefsDialogLastClubId());
+    prefDialog->setAudioOutputDevice(prefsManager.GetaudioOutputDevice()); // issue #38   // the club selected last time
 
     // modal dialog
     int dialogCode = prefDialog->exec();
@@ -120,6 +121,11 @@ void MainWindow::on_actionPreferences_triggered()
 
         // Save the new value for musicPath --------
         prefsManager.extractValuesFromPreferencesDialog(prefDialog);
+        if (prefDialog->audioOutputDevice() != prefsManager.GetaudioOutputDevice()) {
+            prefsManager.SetaudioOutputDevice(prefDialog->audioOutputDevice());
+            cBass->setOutputDevice(prefDialog->audioOutputDevice()); // issue #38
+        }
+        cBass->setBeatsPerMeasure(prefsManager.GetbeatsPerMeasure());
         songSettings.setTagColors(prefsManager.getTagColors());
 
         // #1724: the auto-scroll default changes what EVERY non-overridden cuesheet does, and
@@ -169,8 +175,15 @@ void MainWindow::on_actionPreferences_triggered()
             maybeInstallSoundFX();
             maybeInstallReferencefiles();
 
-            // 3) TODO(#41): clear out the cuesheet from the UI
-            // 4) TODO(#41): clear out the reference tab from the UI and reload
+            // 3) the cuesheet shown belongs to a song in the OLD music directory
+            ui->comboBoxCuesheetSelector->clear();
+            ui->textBrowserCueSheet->setHtml("");
+            cuesheetIsTwoColumnRendered = false;
+            loadedCuesheetNameWithPath = "";
+            loadCuesheetSettings(loadedCuesheetNameWithPath);
+
+            // 4) the Reference tab shows the files in the OLD <musicDir>/reference
+            reloadReferenceTab();
         }
 
         // USER SAID "OK", SO HANDLE THE UPDATED PREFS ---------------
@@ -274,24 +287,12 @@ void MainWindow::on_actionPreferences_triggered()
         ui->tabWidget->setTabText(lyricsTabNumber, CUESHEET_TAB_NAME);
 
         // -----------------------------------------------------------------------
-        // Save the new settings for experimental break and patter timers --------
-        tipLengthTimerEnabled = prefsManager.GettipLengthTimerEnabled();  // save new settings in MainWindow, too
-        tipLength30secEnabled = prefsManager.GettipLength30secEnabled();
-        tipLengthTimerLength = prefsManager.GettipLengthTimerLength();
-        tipLengthAlarmAction = prefsManager.GettipLengthAlarmAction();
+        // Save the new settings for experimental break and patter timers, and tell the clock --------
+        applyTipAndBreakTimerSettings();
 
-        breakLengthTimerEnabled = prefsManager.GetbreakLengthTimerEnabled();
-        breakLengthTimerLength = prefsManager.GetbreakLengthTimerLength();
-        breakLengthAlarmAction = prefsManager.GetbreakLengthAlarmAction();
-
-        // and tell the clock, too.
-        ui->theSVGClock->tipLengthTimerEnabled = tipLengthTimerEnabled;
-        ui->theSVGClock->tipLength30secEnabled = tipLength30secEnabled;
-        ui->theSVGClock->tipLengthAlarmMinutes = tipLengthTimerLength;
-        ui->theSVGClock->tipLengthAlarm = tipLengthAlarmAction;
-
-        ui->theSVGClock->breakLengthTimerEnabled = breakLengthTimerEnabled;
-        ui->theSVGClock->breakLengthAlarmMinutes = breakLengthTimerLength;
+        // the waveform, mono or left up/right down (issue #38) -----
+        ui->seekBar->setStereoWaveform(prefsManager.GetwaveformStereo(), waveformLeft, waveformRight);
+        ui->seekBar->updateBgPixmap((float *)1, 1); // redraw from the cached waveform
 
         // ----------------------------------------------------------------
         // Save the new value for experimentalClockColoringEnabled --------

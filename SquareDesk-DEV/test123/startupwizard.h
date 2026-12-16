@@ -88,7 +88,6 @@ private:
 
 // GLOBALS
 int countMP3FilesInDir(QDir rootDir);
-void copyMP3FilesFromTo(QDir fromDir, QDir toDir);
 
 // --------------------------------------
 class CopyFilesPage : public QWizardPage

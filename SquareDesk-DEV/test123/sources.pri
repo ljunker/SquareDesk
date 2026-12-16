@@ -18,6 +18,7 @@ SOURCES += main.cpp\
     lyricsEditor_html.cpp \
     lyricsEditor_view.cpp \
     cuesheetconverter.cpp \
+    cuesheethtml.cpp \
     mainwindow.cpp \
     mainwindow_keyboard.cpp \
     mainwindow_playback.cpp \
@@ -70,6 +71,10 @@ SOURCES += main.cpp\
     playlists_applemusic.cpp \
     applemusicfilter.cpp \
     labelparser.cpp \
+    dancepaths.cpp \
+    flashcallpicker.cpp \
+    sdcommentsplitter.cpp \
+    songmarkers.cpp \
     preferencesdialog.cpp \
     preferencesdialog_applemusic.cpp \
     clubinfo.cpp \
@@ -165,6 +170,7 @@ HEADERS  += mainwindow.h \
     mainwindow_sd_internal.h \
     mainwindow_cuesheets_internal.h \
     cuesheetconverter.h \
+    cuesheethtml.h \
     addcommentdialog.h \
     audiodecoder.h \
     playerthread.h \
@@ -196,6 +202,10 @@ HEADERS  += mainwindow.h \
     songhistoryexportdialog.h \
     applemusicfilter.h \
     labelparser.h \
+    dancepaths.h \
+    flashcallpicker.h \
+    sdcommentsplitter.h \
+    songmarkers.h \
     preferencesdialog.h \
     choreosequencedialog.h \
     cuesheetmatchingdebugdialog.h \

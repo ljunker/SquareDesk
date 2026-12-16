@@ -445,13 +445,14 @@ void MainWindow::applyTipAndBreakTimerSettings()
     breakLengthTimerLength = prefsManager.GetbreakLengthTimerLength();
     breakLengthAlarmAction = prefsManager.GetbreakLengthAlarmAction();
 
-    ui->theSVGClock->tipLengthTimerEnabled = tipLengthTimerEnabled;
-    ui->theSVGClock->tipLength30secEnabled = tipLength30secEnabled;
+    ui->theSVGClock->patterLengthTimerEnabled = tipLengthTimerEnabled;
+    ui->theSVGClock->patterLength30secEnabled = tipLength30secEnabled;
 #ifdef DEBUGCLOCK
-    ui->theSVGClock->tipLengthAlarmMinutes = 10; // FIX FIX FIX
+    ui->theSVGClock->patterLengthAlarmMinutes = 10; // FIX FIX FIX
 #else
-    ui->theSVGClock->tipLengthAlarmMinutes = tipLengthTimerLength;
+    ui->theSVGClock->patterLengthAlarmMinutes = tipLengthTimerLength;
 #endif
+    ui->theSVGClock->setPatterPauseSeconds(prefsManager.GetpatterPauseSeconds());
     ui->theSVGClock->tipLengthAlarm = tipLengthAlarmAction;
 
     ui->theSVGClock->breakLengthTimerEnabled = breakLengthTimerEnabled;
@@ -583,8 +584,8 @@ void MainWindow::initializeUI() {
     breakLengthTimerLength = prefsManager.GetbreakLengthTimerLength();
     breakLengthAlarmAction = prefsManager.GetbreakLengthAlarmAction();
 
-    ui->theSVGClock->tipLengthTimerEnabled = tipLengthTimerEnabled;      // tell the clock whether the patter alarm is enabled
-    ui->theSVGClock->tipLength30secEnabled = tipLength30secEnabled;      // tell the clock whether the patter 30 sec warning is enabled
+    ui->theSVGClock->patterLengthTimerEnabled = tipLengthTimerEnabled; // tell the clock whether the patter alarm is enabled
+    ui->theSVGClock->patterLength30secEnabled = tipLength30secEnabled; // tell the clock whether the patter 30 sec warning is enabled
     ui->theSVGClock->breakLengthTimerEnabled = breakLengthTimerEnabled;  // tell the clock whether the break alarm is enabled
 
     songFilenameFormat = static_cast<SongFilenameMatchingType>(prefsManager.GetSongFilenameFormat());
@@ -703,6 +704,10 @@ void MainWindow::initializeAudioEngine() {
     connect(cBass, SIGNAL(haveDuration(QString)), this, SLOT(haveDuration2(QString)));  // when decode complete, we know MP3 duration
     connect(cBass, SIGNAL(beatMapReady()), this, SLOT(updateLoopAlignmentIndicators()));  // #1604: recolor loop brackets when beat detection results arrive
     cBass->Init();
+    if (!prefsManager.GetaudioOutputDevice().isEmpty()) {
+        cBass->setOutputDevice(prefsManager.GetaudioOutputDevice()); // Preferences > Advanced (issue #38)
+    }
+    cBass->setBeatsPerMeasure(prefsManager.GetbeatsPerMeasure());
 
     cBass->SetIntelBoostEnabled(prefsManager.GetintelBoostIsEnabled());
     cBass->SetIntelBoost(FREQ_KHZ, static_cast<float>(prefsManager.GetintelCenterFreq_KHz()/10.0)); // yes, we have to initialize these manually

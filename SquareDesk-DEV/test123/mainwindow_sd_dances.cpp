@@ -151,10 +151,9 @@ void MainWindow::writeMetadata(int userID, int nextSequenceID, QString authorID)
 
 // update the local cache with the status that was persisted in this sequencesUsed.csv
 void MainWindow::SDReadSequencesUsed() {
-
-    // TODO(#36): read sequencesUsed file for this frame
-    //       and update sequenceStatus[] hash table
-    QFile file((musicRootPath + "/sd/dances/" + frameName + "/sequenceUsed.csv"));
+    // the ratings of this dance's sequences; the last line for a sequence wins
+    const QString path = DancePaths::sequencesUsedPath(musicRootPath, currentDanceName);
+    QFile file(path);
 
     if (file.open(QIODevice::ReadOnly))
     {
@@ -163,37 +162,16 @@ void MainWindow::SDReadSequencesUsed() {
             QStringList fields = line.split(','); // should be exactly 5 fields
             if ((fields[0] != "datetime") && (fields.count() == 5)) {  // MUST have 5 fields, or ignore
                 // if not the header line: datetime,userID,sequenceID,status,reason
-//                QString datetime   = fields[0];
-//                QString userID     = fields[1];
-                QString sequenceID = fields[2];
-                QString status     = fields[3];
-//                QString reason     = fields[4];
-
-                int sequenceIDi = sequenceID.toInt();
-                if (status == "GOOD") {
-                    sequenceStatus[sequenceIDi] = 1; // TODO(#36): use named constants
-                } else if (status == "BAD") {
-                    sequenceStatus[sequenceIDi] = 2; // TODO(#36): use named constants
-                } else if (status == "UNRATED") {
-                    sequenceStatus[sequenceIDi] = 0; // TODO(#36): use named constants
+                bool ok = false;
+                const DancePaths::SequenceStatus status = DancePaths::statusFromString(fields[3], &ok);
+                if (ok) {
+                    sequenceStatus[fields[2].toInt()] = status;
                 }
             }
         }
         file.close();
-    } else {
-        // TODO(#36): This is duplicated code that could be factored into a single function.
-        QFileInfo info(file.fileName());
-
-        if (!info.exists()) {
-            if (file.open(QFile::WriteOnly | QFile::Append)) {
-                // file is created, and CSV header is written
-                QTextStream out(&file);
-                out << "datetime,userID,sequenceID,status,reason\n";
-                file.close();
-            } else {
-                qDebug() << "ERROR: could not make a new sequenceUsed file: " << file.fileName();
-            }
-        }
+    } else if (!DancePaths::ensureSequencesUsedFile(path)) {
+        qDebug() << "ERROR: could not make a new sequenceUsed file: " << path;
     }
 }
 
@@ -201,10 +179,10 @@ void MainWindow::SDReadSequencesUsed() {
 void MainWindow::SDMakeFrameFilesIfNeeded() { // also sets frameVisible based on F1 vs f1 on filename
 
     // let's scan for files of the format: "fn-framename.txt" located in /sd/dances/danceName
-    //   and populate the frameName variable with what we find.
+    //   and populate the currentDanceName variable with what we find.
 
     QStringList files;
-    QString pathToFrameFile = musicRootPath + "/sd/dances/" + frameName;
+    QString pathToFrameFile = DancePaths::danceDir(musicRootPath, currentDanceName);
     QDirIterator it(pathToFrameFile, {"*-*.txt"}, QDir::Files | QDir::NoSymLinks | QDir::NoDotAndDotDot);
     while (it.hasNext()) {
         files << it.next().replace(pathToFrameFile + "/", ""); // just the filename, not the path
@@ -242,11 +220,8 @@ void MainWindow::SDMakeFrameFilesIfNeeded() { // also sets frameVisible based on
             QString fileName = frameFiles[ff-1];                    // get the filename ('deleted' is invisible, so does not appear in frameFiles list
             QString pathToFrameFile;
 
-            if (frameVisible[ff-1] == "central") {
-                pathToFrameFile = (musicRootPath + "/sd/dances/" + frameName + "/F%1-%2.txt").arg(QString::number(ff), fileName); // NOTE: FILENAME STRUCTURE IS HERE, TOO (TODO(#36): FACTOR THIS)
-            } else {
-                pathToFrameFile = (musicRootPath + "/sd/dances/" + frameName + "/f%1-%2.txt").arg(QString::number(ff), fileName); // NOTE: FILENAME STRUCTURE IS HERE, TOO (TODO(#36): FACTOR THIS)
-            }
+            pathToFrameFile = DancePaths::frameFilePath(musicRootPath, currentDanceName, ff, fileName,
+                                                        frameVisible[ff - 1] == "central");
 
 
             // we already know that it doesn't exist yet
@@ -319,7 +294,7 @@ void MainWindow::SDMakeFrameFilesIfNeeded() { // also sets frameVisible based on
     }
 
     // special handling for "deleted.txt" file
-    QString pathToDeletedDotTxtFile = (musicRootPath + "/sd/dances/" + frameName + "/deleted.txt"); // NOTE: FILENAME STRUCTURE IS HERE, TOO (TODO(#36): FACTOR THIS)
+    QString pathToDeletedDotTxtFile = DancePaths::deletedFilePath(musicRootPath, currentDanceName);
     QFile file(pathToDeletedDotTxtFile);
     QFileInfo deletedDotTxtFileInfo(pathToDeletedDotTxtFile);
 
@@ -471,7 +446,7 @@ void MainWindow::sdLoadDance(QString danceName) {
         }
     } while (false);
 
-    frameName = danceName; // TODO(#36): "frameName" is a misnomer now.  This really should be fixed.
+    currentDanceName = danceName;
     microphoneStatusUpdate();  // force update of the Dance: name
 
     frameFiles.clear();
@@ -483,30 +458,51 @@ void MainWindow::sdLoadDance(QString danceName) {
     // NOTE: These are the default names for the files, if they don't already exist, e.g. f1-biggie, F2-easy, f3-medium, f4-sidebar
     frameFiles   << "biggie"           << "easy"           << "medium"            << "hard";
     frameVisible << "sidebar"          << "central"        << "sidebar"           << "sidebar";
-    frameCurSeq  << 1                  << 1                << 1                   << 1;          // These are persistent in /sd/<frameName>/.current.csv
+    frameCurSeq << 1 << 1 << 1 << 1; // These are persistent in /sd/<currentDanceName>/.current.csv
     frameMaxSeq  << 1                  << 1                << 1                   << 1;          // These are updated at init time by scanning.
     frameTotalCalls << 0               << 0                << 0                   << 0;          // These are updated by refreshSDframes(), by scanning.
 
 
     // Do these whenever a new dance is loaded...
-    SDMakeFrameFilesIfNeeded(); // if there aren't any files in <frameName>, make some
+    SDMakeFrameFilesIfNeeded(); // if there aren't any files in <currentDanceName>, make some
     SDGetCurrentSeqs();   // get the frameCurSeq's for each of the frameFiles (this must be
     SDScanFramesForMax(); // update the framMaxSeq's with real numbers (MUST BE DONE AFTER GETCURRENTSEQS)
     SDReadSequencesUsed();  // update the local cache with the status that was persisted in this sequencesUsed.csv
 
     refreshSDframes();
+    initializeSDMoveSequenceMenu(); // its items name this dance's frame files (issue #36)
+    SDUpdateEditButtonsForMissingFrames();
+}
+
+// Editing needs the frame files: if one of the visible ones (central or sidebar) is missing, the
+//   edit buttons are disabled, so that a save can't go to a file that isn't there (issue #36).
+void MainWindow::SDUpdateEditButtonsForMissingFrames()
+{
+    bool allThere = true;
+    for (int i = 0; i < frameFiles.size(); i++) {
+        if (frameVisible[i] == "central" || frameVisible[i] == "sidebar") {
+            allThere = allThere && QFileInfo::exists(DancePaths::frameFilePath(musicRootPath, currentDanceName, i + 1, frameFiles[i], frameVisible[i] == "central"));
+        }
+    }
+    ui->pushButtonSDUnlock->setEnabled(allThere);
+    ui->pushButtonSDNew->setEnabled(allThere);
+    ui->pushButtonSDSave->setEnabled(allThere);
+    ui->actionSave_Sequence->setEnabled(allThere && ui->pushButtonSDSave->isVisible());
+    if (!allThere) {
+        ui->statusBar->showMessage(tr("Some frame files of the dance '%1' are missing: editing is off.").arg(currentDanceName), 8000);
+    }
 }
 
 
 void MainWindow::sdActionTriggeredDances(QAction *action)
 {
 
-    //    if (frameName == action->text()) {
+    //    if (currentDanceName == action->text()) {
     //        // if the name did not change (i.e. don't retrigger)
     //        return;
     //    }
 
-    //    frameName = action->text();
+    //    currentDanceName = action->text();
 
     sdLoadDance(action->text());
 }

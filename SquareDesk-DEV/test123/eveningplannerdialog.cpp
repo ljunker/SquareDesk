@@ -53,9 +53,9 @@
 namespace {
 
 const qint64 kMinuteMS = 60 * 1000;
-const int kPathRole = Qt::UserRole;      // pool items: the song's path
-const int kTipRole = Qt::UserRole + 1;   // plan items and findings: the tip ...
-const int kSongRole = Qt::UserRole + 2;  // ... and the song in it, or -1
+const int kPathRole = Qt::UserRole; // pool items: the song's path
+const int kTipRole = Qt::UserRole + 1; // plan items and findings: the tip ...
+const int kSongRole = Qt::UserRole + 2; // ... and the song in it, or -1
 
 // The markers the planner makes itself; it renumbers them when tips move.  A marker that came
 //   with an opened playlist keeps its name.
@@ -88,12 +88,12 @@ QString timeText(int minutes)
 QString songDetail(const PlannedSong &song)
 {
     switch (song.kind) {
-    case PlannedSong::Patter:
-        return song.bpm > 0.0 ? QStringLiteral("%1 BPM").arg(qRound(song.bpm)) : QStringLiteral("BPM ?");
-    case PlannedSong::Singing:
-        return song.durationMS > 0 ? minutesAndSeconds(song.durationMS) : QStringLiteral("length ?");
-    case PlannedSong::Other:
-        break;
+        case PlannedSong::Patter:
+            return song.bpm > 0.0 ? QStringLiteral("%1 BPM").arg(qRound(song.bpm)) : QStringLiteral("BPM ?");
+        case PlannedSong::Singing:
+            return song.durationMS > 0 ? minutesAndSeconds(song.durationMS) : QStringLiteral("length ?");
+        case PlannedSong::Other:
+            break;
     }
     return QString();
 }
@@ -118,7 +118,10 @@ QString safeFileName(const QString &name)
 
 EveningPlannerDialog::EveningPlannerDialog(const QList<ClubInfo> &clubs, int clubID, const QString &playlistsDir,
                                            const QString &plannerTag, const Hooks &hooks, QWidget *parent)
-    : QDialog(parent), m_playlistsDir(playlistsDir), m_plannerTag(plannerTag), m_hooks(hooks)
+    : QDialog(parent)
+    , m_playlistsDir(playlistsDir)
+    , m_plannerTag(plannerTag)
+    , m_hooks(hooks)
 {
     for (const ClubInfo &club : clubs) {
         if (club.id > 0) {
@@ -395,8 +398,7 @@ void EveningPlannerDialog::takeWhatWasPlayed()
                               QStringLiteral("Replace the plan with the %1 songs played that evening?").arg(m_plays.size())) != QMessageBox::Yes) {
         return;
     }
-    m_tips = tipsFromPlays(m_plays, [this](const PlaylistCsvRow &row) { return m_songs.songFor(row); },
-                           [](int number) { return autoMarkerPath(number); });
+    m_tips = tipsFromPlays(m_plays, [this](const PlaylistCsvRow &row) { return m_songs.songFor(row); }, [](int number) { return autoMarkerPath(number); });
     m_dirty = true;
     m_status->setText(QStringLiteral("The plan is now what was played; save it to keep it."));
     recheck();
@@ -430,9 +432,9 @@ void EveningPlannerDialog::fillPool()
             continue;
         }
         const PlannedSong song = m_songs.byPath.value(path);
-        QTreeWidgetItem *parent = song.kind == PlannedSong::Patter    ? patter
-                                  : song.kind == PlannedSong::Singing ? singing
-                                                                      : other;
+        QTreeWidgetItem *parent = song.kind == PlannedSong::Patter ? patter
+            : song.kind == PlannedSong::Singing                    ? singing
+                                                                   : other;
         QTreeWidgetItem *item = new QTreeWidgetItem(parent, {title, songDetail(song), lastPlayedText(song.lastPlayedHere)});
         item->setData(0, kPathRole, path);
         item->setToolTip(0, path);
@@ -655,8 +657,8 @@ void EveningPlannerDialog::recheck()
         m_time->setRange(0, int(qMax(planned, m_budgetMS) / kMinuteMS));
         m_time->setValue(int(planned / kMinuteMS));
         m_timeLabel->setText(QStringLiteral("%1 planned of %2 (%3 tips fit)")
-                              .arg(hoursAndMinutes(planned), hoursAndMinutes(m_budgetMS))
-                              .arg(m_summary.tipsThatFit));
+                                 .arg(hoursAndMinutes(planned), hoursAndMinutes(m_budgetMS))
+                                 .arg(m_summary.tipsThatFit));
     } else {
         m_time->setRange(0, qMax(1, int(planned / kMinuteMS)));
         m_time->setValue(int(planned / kMinuteMS));
@@ -702,9 +704,7 @@ void EveningPlannerDialog::rebuildPlan()
         const QString name = tip.marker.path.isEmpty() ? QStringLiteral("(before the first tip)")
                                                        : songTitle(tip.marker.path);
         const qint64 content = tipContentMS(tip, m_params);
-        QTreeWidgetItem *tipItem = new QTreeWidgetItem(m_plan, {name, QStringLiteral("%1 of %2:00")
-                                                                         .arg(minutesAndSeconds(content))
-                                                                         .arg(m_params.tipMinutes)});
+        QTreeWidgetItem *tipItem = new QTreeWidgetItem(m_plan, {name, QStringLiteral("%1 of %2:00").arg(minutesAndSeconds(content)).arg(m_params.tipMinutes)});
         tipItem->setData(0, kTipRole, t);
         tipItem->setData(0, kSongRole, -1);
         QFont bold = tipItem->font(0);
@@ -715,8 +715,7 @@ void EveningPlannerDialog::rebuildPlan()
         for (int s = 0; s < tip.songs.size(); s++) {
             const PlannedSong &song = tip.songs[s];
             const bool played = t < m_comparison.played.size() && s < m_comparison.played[t].size() && m_comparison.played[t][s];
-            QTreeWidgetItem *songItem = new QTreeWidgetItem(tipItem, {songTitle(song.row.path), songDetail(song),
-                                                                      played ? QStringLiteral("✓") : QStringLiteral("–")});
+            QTreeWidgetItem *songItem = new QTreeWidgetItem(tipItem, {songTitle(song.row.path), songDetail(song), played ? QStringLiteral("✓") : QStringLiteral("–")});
             songItem->setTextAlignment(2, Qt::AlignCenter);
             songItem->setData(0, kTipRole, t);
             songItem->setData(0, kSongRole, s);
@@ -802,7 +801,7 @@ bool EveningPlannerDialog::savePlaylist()
         return false;
     }
     const QString name = (club != nullptr ? safeFileName(club->name) : QStringLiteral("Plan")) + QLatin1Char(' ') +
-                         m_date->date().toString(Qt::ISODate) + QStringLiteral(".csv");
+        m_date->date().toString(Qt::ISODate) + QStringLiteral(".csv");
     const QString path = dir + QLatin1Char('/') + name;
     if (QFileInfo::exists(path) && !m_dirty) {
         // saving the same plan again is fine without asking

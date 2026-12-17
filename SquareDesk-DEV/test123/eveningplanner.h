@@ -61,39 +61,42 @@
 #include "playlistcsv.h"
 
 struct PlannedSong {
-    enum Kind { Patter, Singing, Other };
+    enum Kind { Patter,
+                Singing,
+                Other };
 
-    PlaylistCsvRow row;       // path relative to the music folder, pitch, tempo
+    PlaylistCsvRow row; // path relative to the music folder, pitch, tempo
     Kind kind = Other;
-    qint64 durationMS = 0;    // 0 = unknown
-    double bpm = 0.0;         // 0 = unknown
+    qint64 durationMS = 0; // 0 = unknown
+    double bpm = 0.0; // 0 = unknown
     QDateTime lastPlayedHere; // last play at this club; invalid = never
     bool hasPlannerTag = false;
 };
 
 struct PlannedTip {
-    PlaylistCsvRow marker;    // the marker row that starts the tip; an empty path = none (songs
-                              //   before the first marker of a playlist)
-    int patterMinutes = 0;    // this tip's patter; 0 = PlannerParams::patterMinutes
+    PlaylistCsvRow marker; // the marker row that starts the tip; an empty path = none (songs
+        //   before the first marker of a playlist)
+    int patterMinutes = 0; // this tip's patter; 0 = PlannerParams::patterMinutes
     QList<PlannedSong> songs;
 };
 
 struct PlannerParams {
-    int recentDays = 28;            // a singing call played at this club fewer days ago is "recent"
-    int tipMinutes = 15;            // one tip slot: patter + singing call + break
-    int patterMinutes = 7;          // planned patter length
-    int assumedSingingMinutes = 4;  // for a singing call whose length is unknown
-    int minBreakMinutes = 2;        // a shorter break gets a note
-    double minBpmChange = 2.0;      // neighbouring tips closer than this are "the same tempo"
-    int sameTempoTips = 3;          // this many tips in a row at the same tempo get a note
+    int recentDays = 28; // a singing call played at this club fewer days ago is "recent"
+    int tipMinutes = 15; // one tip slot: patter + singing call + break
+    int patterMinutes = 7; // planned patter length
+    int assumedSingingMinutes = 4; // for a singing call whose length is unknown
+    int minBreakMinutes = 2; // a shorter break gets a note
+    double minBpmChange = 2.0; // neighbouring tips closer than this are "the same tempo"
+    int sameTempoTips = 3; // this many tips in a row at the same tempo get a note
 };
 
 struct PlanFinding {
-    enum Severity { Info, Warning };
+    enum Severity { Info,
+                    Warning };
 
     Severity severity = Info;
-    int tip = -1;   // index into the plan's tips; -1 = the whole evening
-    int song = -1;  // index into that tip's songs; -1 = the whole tip
+    int tip = -1; // index into the plan's tips; -1 = the whole evening
+    int song = -1; // index into that tip's songs; -1 = the whole tip
     QString text;
 
     bool operator==(const PlanFinding &other) const
@@ -103,11 +106,11 @@ struct PlanFinding {
 };
 
 struct PlanSummary {
-    qint64 plannedMS = 0;      // the tips' slots, each one longer if what is in it doesn't fit
-    qint64 budgetMS = 0;       // the evening's length; 0 = unknown
-    int tipsThatFit = -1;      // tips of tipMinutes in the budget; -1 = unknown
-    int assumedDurations = 0;  // singing calls counted at assumedSingingMinutes
-    int unknownBpm = 0;        // patter songs without a BPM (left out of the tempo check)
+    qint64 plannedMS = 0; // the tips' slots, each one longer if what is in it doesn't fit
+    qint64 budgetMS = 0; // the evening's length; 0 = unknown
+    int tipsThatFit = -1; // tips of tipMinutes in the budget; -1 = unknown
+    int assumedDurations = 0; // singing calls counted at assumedSingingMinutes
+    int unknownBpm = 0; // patter songs without a BPM (left out of the tempo check)
     QList<PlanFinding> findings;
 };
 
@@ -160,15 +163,15 @@ struct PlannerSongIndex {
 // --- Looking back: the plan against what was played --------------------------------------------
 
 struct PlayedSong {
-    QString path;   // relative to the music folder, as playlists write it
+    QString path; // relative to the music folder, as playlists write it
     QDateTime when;
 };
 
 struct PlanComparison {
-    QList<QList<bool>> played;       // per tip, per song: was it played that evening
-    QList<PlayedSong> unplanned;     // played, but not in the plan; in the order they were played
-    int plannedSongs = 0;            // songs in the plan (markers not counted)
-    int playedPlanned = 0;           // ...of which were played
+    QList<QList<bool>> played; // per tip, per song: was it played that evening
+    QList<PlayedSong> unplanned; // played, but not in the plan; in the order they were played
+    int plannedSongs = 0; // songs in the plan (markers not counted)
+    int playedPlanned = 0; // ...of which were played
 };
 
 // plays: the evening's plays, in the order they were played.  A song in the plan more than once

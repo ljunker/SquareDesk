@@ -357,9 +357,9 @@ void SongSettings::getSongAges(QHash<QString,QString> &ages, QHash<QString,QDate
 //
 // Only SquareDesk's own plays count, for now: imported Apple Music plays are left out.  They still
 //   show under All.
-QList<QPair<QString,QDateTime>> SongSettings::playsBetween(const QDateTime &from, const QDateTime &to)
+QList<QPair<QString, QDateTime>> SongSettings::playsBetween(const QDateTime &from, const QDateTime &to)
 {
-    QList<QPair<QString,QDateTime>> plays;
+    QList<QPair<QString, QDateTime>> plays;
     QSqlQuery q(m_db);
     q.setForwardOnly(true);
     q.prepare("SELECT songs.filename, song_plays.played_on FROM songs JOIN song_plays ON song_plays.song_rowid=songs.rowid"
@@ -378,15 +378,15 @@ QList<QPair<QString,QDateTime>> SongSettings::playsBetween(const QDateTime &from
     return plays;
 }
 
-QHash<QString,QDateTime> SongSettings::lastPlayedAtClub(int clubID)
+QHash<QString, QDateTime> SongSettings::lastPlayedAtClub(int clubID)
 {
-    QHash<QString,QString> ages;
-    QHash<QString,QDateTime> lastPlayed;
+    QHash<QString, QString> ages;
+    QHash<QString, QDateTime> lastPlayed;
     getSongAgesForClub(clubID, ages, &lastPlayed);
     return lastPlayed;
 }
 
-void SongSettings::getSongAgesForClub(int clubID, QHash<QString,QString> &ages, QHash<QString,QDateTime> *lastPlayed)
+void SongSettings::getSongAgesForClub(int clubID, QHash<QString, QString> &ages, QHash<QString, QDateTime> *lastPlayed)
 {
     const QDateTime nowUtc = QDateTime::currentDateTimeUtc();
     const ClubPlayMatcher matcher = clubPlayMatcher(getClubInfo(), clubID, QDate::currentDate());

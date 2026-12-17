@@ -326,9 +326,9 @@ void TestEveningPlanner::songsBeforeFirstMarker()
 void TestEveningPlanner::tags()
 {
     QVERIFY(tagsContain("planner fast", "planner"));
-    QVERIFY(tagsContain("fast  Planner", "planner"));   // case, double space
+    QVERIFY(tagsContain("fast  Planner", "planner")); // case, double space
     QVERIFY(tagsContain("planner", " planner "));
-    QVERIFY(!tagsContain("planners fast", "planner"));  // whole tags only
+    QVERIFY(!tagsContain("planners fast", "planner")); // whole tags only
     QVERIFY(!tagsContain("", "planner"));
     QVERIFY(!tagsContain("planner", ""));
 }
@@ -393,8 +393,7 @@ static QList<PlayedSong> plays(const QStringList &paths)
 void TestEveningPlanner::compareWithPlays()
 {
     const QList<PlannedTip> plan = {tip({patter("A"), singing("B")}, 1), tip({patter("C"), singing("D")}, 2)};
-    const PlanComparison c = comparePlanWithPlays(plan, plays({"/patter/A.mp3", "/singing/B.mp3", "/patter/X.mp3",
-                                                               "/singing/D.mp3", "/singing/Y.mp3"}));
+    const PlanComparison c = comparePlanWithPlays(plan, plays({"/patter/A.mp3", "/singing/B.mp3", "/patter/X.mp3", "/singing/D.mp3", "/singing/Y.mp3"}));
     QCOMPARE(c.played, (QList<QList<bool>>{{true, true}, {false, true}}));
     QCOMPARE(c.plannedSongs, 4);
     QCOMPARE(c.playedPlanned, 3);
@@ -431,9 +430,9 @@ void TestEveningPlanner::tipsFromWhatWasPlayed()
     const auto songFor = [](const PlaylistCsvRow &row) {
         PlannedSong song;
         song.row = {row.path, "1", "125"};
-        song.kind = row.path.startsWith("/patter/")    ? PlannedSong::Patter
-                    : row.path.startsWith("/singing/") ? PlannedSong::Singing
-                                                       : PlannedSong::Other;
+        song.kind = row.path.startsWith("/patter/") ? PlannedSong::Patter
+            : row.path.startsWith("/singing/")      ? PlannedSong::Singing
+                                                    : PlannedSong::Other;
         return song;
     };
     const auto marker = [](int n) { return QString("/xtras/--- Tip %1 ---.mp3").arg(n); };

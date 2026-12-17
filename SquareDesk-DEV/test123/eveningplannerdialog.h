@@ -58,8 +58,8 @@ class EveningPlannerDialog : public QDialog
 
 public:
     struct Hooks {
-        std::function<PlannerSongIndex(int clubID)> songsFor;     // see MainWindow::collectPlannerSongs()
-        std::function<PlannerParams(int clubID)> paramsFor;       // see MainWindow::plannerParams()
+        std::function<PlannerSongIndex(int clubID)> songsFor; // see MainWindow::collectPlannerSongs()
+        std::function<PlannerParams(int clubID)> paramsFor; // see MainWindow::plannerParams()
         std::function<void(int tipMinutes, int patterMinutes)> saveTimes;
         std::function<void(const QString &absolutePath)> playlistSaved;
         std::function<QList<PlayedSong>(const QDateTime &from, const QDateTime &to)> playsBetween; // local times
@@ -78,7 +78,7 @@ private:
     void dateChanged();
     void timesChanged();
     void fillPool();
-    void recheck();          // checks the plan and shows the result everywhere
+    void recheck(); // checks the plan and shows the result everywhere
     void rebuildPlan();
     void selectInPlan(int tip, int song);
 
@@ -89,10 +89,10 @@ private:
     void renumberMarkers();
     void selection(int &tip, int &song) const; // the plan's selected row; -1 for none
 
-    void loadPlays();        // the evening's plays, if it has begun
+    void loadPlays(); // the evening's plays, if it has begun
     void takeWhatWasPlayed();
     void openPlaylist();
-    bool savePlaylist();     // false if the user cancelled
+    bool savePlaylist(); // false if the user cancelled
 
     const ClubInfo *currentClub() const;
     QDate nextEventDate(const ClubInfo &club) const;
@@ -110,7 +110,7 @@ private:
     QDateTime m_evening;
     qint64 m_budgetMS = 0;
     bool m_dirty = false;
-    bool m_lookingBack = false;      // the evening has begun: show what was played
+    bool m_lookingBack = false; // the evening has begun: show what was played
     QList<PlayedSong> m_plays;
     PlanComparison m_comparison;
 
@@ -125,7 +125,7 @@ private:
     QTreeWidget *m_plan = nullptr;
     QListWidget *m_findings = nullptr;
     QProgressBar *m_time = nullptr;
-    QLabel *m_timeLabel = nullptr;     // the bar's text: macOS doesn't draw it on the bar
+    QLabel *m_timeLabel = nullptr; // the bar's text: macOS doesn't draw it on the bar
     QLabel *m_status = nullptr;
     QPushButton *m_takePlayed = nullptr;
 };

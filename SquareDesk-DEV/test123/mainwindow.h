@@ -188,7 +188,7 @@ class RemoteControlServer;
 // Precomputed song/cuesheet info for Levels-column fuzzy matching (defined in mainwindow_cuesheets_internal.h)
 struct LeveledCuesheet;
 struct SongMatchInfo;
-struct PlannerSongIndex;   // eveningplanner.h
+struct PlannerSongIndex; // eveningplanner.h
 struct PlannerParams;
 
 #include "sdwebview.h"    // SDWebView: WKWebView on macOS, QWebEngineView with USE_QWEBENGINE (#1791)
@@ -996,7 +996,7 @@ private slots:
     void on_actionItalic_triggered();
     void on_actionClear_Recent_triggered();
     void on_actionSuggest_Clubs_from_Play_History_triggered();
-    void on_actionPlan_Evening_triggered();   // issue #47, mainwindow_eveningplanner.cpp
+    void on_actionPlan_Evening_triggered(); // issue #47, mainwindow_eveningplanner.cpp
     void on_actionExport_Play_History_for_AI_triggered();
     void on_actionImport_Club_Rules_triggered();
     void on_actionSD_Output_triggered();

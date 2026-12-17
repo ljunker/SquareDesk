@@ -94,7 +94,7 @@ private:
     QWidget *m_detail;
     QLineEdit *m_nameEdit;
     QToolButton *m_colorButton;
-    QSpinBox *m_recentWeeks;            // ClubInfo::recent_days, shown in weeks
+    QSpinBox *m_recentWeeks; // ClubInfo::recent_days, shown in weeks
     QTabWidget *m_subTabs;
     QScrollArea *m_rulesScroll;
     QVBoxLayout *m_rulesLayout;

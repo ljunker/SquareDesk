@@ -121,10 +121,10 @@ public:
     void getSongAges(QHash<QString,QString> &ages, QHash<QString,QDateTime> *lastPlayed = nullptr);
     // When each song was last played at this club (local time), counted as Age is; keyed like
     //   getSongAges().  Any club, not just the one Age is shown for (evening planner, issue #47).
-    QHash<QString,QDateTime> lastPlayedAtClub(int clubID);
+    QHash<QString, QDateTime> lastPlayedAtClub(int clubID);
     // SquareDesk's own plays in [from, to), in the order they were played: each song's key (as
     //   getSongAges() keys it) and when (local time).  For looking back at an evening (issue #47).
-    QList<QPair<QString,QDateTime>> playsBetween(const QDateTime &from, const QDateTime &to);
+    QList<QPair<QString, QDateTime>> playsBetween(const QDateTime &from, const QDateTime &to);
     QString getSongAge(const QString &filename, const QString &filenameWithPath, bool show_all_sessions);
     void markSongPlayed(const QString &filename, const QString &filenameWithPath);
 
@@ -215,7 +215,7 @@ private:
     void exec(const char *where, QSqlQuery &q, const QString &str);
     void seedClubsFromSessionsIfNeeded();
     void retireEmptyPracticeClub();
-    void getSongAgesForClub(int clubID, QHash<QString,QString> &ages, QHash<QString,QDateTime> *lastPlayed);
+    void getSongAgesForClub(int clubID, QHash<QString, QString> &ages, QHash<QString, QDateTime> *lastPlayed);
     QString tagsBackgroundColorString;
     QString tagsForegroundColorString;
     bool databaseOpened;

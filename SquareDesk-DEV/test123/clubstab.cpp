@@ -683,7 +683,8 @@ void ClubsTab::buildUi()
     });
     connect(m_recentWeeks, &QSpinBox::valueChanged, this, [this](int weeks) {
         m_recentWeeks->setSuffix(weeks == 1 ? " week" : " weeks");
-        if (m_current < 0) return;
+        if (m_current < 0)
+            return;
         m_clubs[m_current].recent_days = weeks * 7;
     });
     connect(addButton,    &QToolButton::clicked, this, [this]() { addClub(); });

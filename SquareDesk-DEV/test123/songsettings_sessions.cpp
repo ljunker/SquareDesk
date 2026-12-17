@@ -236,7 +236,7 @@ QList<ClubInfo> SongSettings::getClubInfo()
             club.color = q.value(2).toString();
             club.order_number = q.value(3).toInt();
             club.session_rowid = q.value(4).isNull() ? -1 : q.value(4).toInt();
-            const int recentDays = q.value(5).toInt();   // 0 for NULL
+            const int recentDays = q.value(5).toInt(); // 0 for NULL
             club.recent_days = recentDays > 0 ? recentDays : kDefaultClubRecentDays;
             indexById[club.id] = clubs.size();
             clubs.append(club);

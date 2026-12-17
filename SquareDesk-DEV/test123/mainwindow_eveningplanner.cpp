@@ -91,8 +91,8 @@ PlannerSongIndex MainWindow::collectPlannerSongs(int clubID)
     const QHash<QString, QDateTime> lastPlayed = songSettings.lastPlayedAtClub(clubID);
 
     QList<PlannedSong> songs;
-    QStringList absolutePaths;      // parallel to songs
-    QStringList poolSingingCalls;   // the ones whose lengths the planner needs
+    QStringList absolutePaths; // parallel to songs
+    QStringList poolSingingCalls; // the ones whose lengths the planner needs
 
     for (const QString &entry : std::as_const(*pathStack)) {
         const QStringList parts = entry.split(PATH_SEPARATOR); // "type#!#<absolute path>"

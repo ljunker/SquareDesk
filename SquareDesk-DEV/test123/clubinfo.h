@@ -86,10 +86,18 @@ public:
     int id;              // rowid in the clubs table, or -1 for a club that hasn't been saved yet
     int order_number;
     int session_rowid;   // the session this club was seeded from, or -1 (see retireEmptyPracticeClub())
-    int recent_days;     // see kDefaultClubRecentDays; a club that dances less often wants more
+    int recent_days; // see kDefaultClubRecentDays; a club that dances less often wants more
     QList<ClubRule> rules;
 
-    ClubInfo() : name(), color(), id(-1), order_number(0), session_rowid(-1), recent_days(kDefaultClubRecentDays) {}
+    ClubInfo()
+        : name()
+        , color()
+        , id(-1)
+        , order_number(0)
+        , session_rowid(-1)
+        , recent_days(kDefaultClubRecentDays)
+    {
+    }
 };
 
 // One event that a club's rules produce, for the agenda under the rules

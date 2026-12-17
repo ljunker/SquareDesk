@@ -300,3 +300,8 @@ CONFIG_ATTRIBUTE_BOOLEAN(checkBoxPatterMatchesCuesheets, patterMatchesCuesheets,
 CONFIG_ATTRIBUTE_BOOLEAN(checkBoxRemoteControl, remoteControlEnabled, false)
 CONFIG_ATTRIBUTE_STRING_NO_PREFS(remoteControlToken, "") // the pairing token, made on first use
 CONFIG_ATTRIBUTE_INT_NO_PREFS(remoteControlPort, 0) // the last port, so the phone's bookmark keeps working
+// Evening planner (issue #47): only songs with this tag are planned; a tip is a slot of
+//   plannerTipMinutes, of which the patter takes plannerPatterMinutes
+CONFIG_ATTRIBUTE_STRING_NO_PREFS(plannerTag, "planner")
+CONFIG_ATTRIBUTE_INT_NO_PREFS(plannerTipMinutes, 15)
+CONFIG_ATTRIBUTE_INT_NO_PREFS(plannerPatterMinutes, 7)

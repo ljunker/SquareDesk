@@ -350,13 +350,14 @@ TableDefinition song_duration_table("song_durations", song_duration_rows);
 // Clubs, and the schedule rules that say when each meets (issue #1721) ----------------
 //   Edited in Preferences > Clubs.  Nothing reads them yet: Sessions still decide Recent / Age.
 RowDefinition club_rows[] =
-{
-    RowDefinition("name", "TEXT"),
-    RowDefinition("color", "TEXT"),                       // "#rrggbb"
-    RowDefinition("order_number", "INTEGER DEFAULT 0"),
-    RowDefinition("deleted", "INTEGER DEFAULT 0"),
-    RowDefinition("session_rowid", "INTEGER"),            // the session this club was seeded from, or NULL
-    RowDefinition(nullptr, nullptr),
+    {
+        RowDefinition("name", "TEXT"),
+        RowDefinition("color", "TEXT"), // "#rrggbb"
+        RowDefinition("order_number", "INTEGER DEFAULT 0"),
+        RowDefinition("deleted", "INTEGER DEFAULT 0"),
+        RowDefinition("session_rowid", "INTEGER"), // the session this club was seeded from, or NULL
+        RowDefinition("recent_days", "INTEGER DEFAULT 28"), // see kDefaultClubRecentDays (issue #47)
+        RowDefinition(nullptr, nullptr),
 };
 TableDefinition club_table("clubs", club_rows);
 

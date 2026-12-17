@@ -227,7 +227,7 @@ QList<ClubInfo> SongSettings::getClubInfo()
     QHash<int, int> indexById;
     {
         QSqlQuery q(m_db);
-        q.prepare("SELECT rowid, name, color, order_number, session_rowid FROM clubs WHERE NOT deleted ORDER BY order_number, rowid");
+        q.prepare("SELECT rowid, name, color, order_number, session_rowid, recent_days FROM clubs WHERE NOT deleted ORDER BY order_number, rowid");
         exec("getClubInfo", q);
         while (q.next()) {
             ClubInfo club;
@@ -236,6 +236,8 @@ QList<ClubInfo> SongSettings::getClubInfo()
             club.color = q.value(2).toString();
             club.order_number = q.value(3).toInt();
             club.session_rowid = q.value(4).isNull() ? -1 : q.value(4).toInt();
+            const int recentDays = q.value(5).toInt(); // 0 for NULL
+            club.recent_days = recentDays > 0 ? recentDays : kDefaultClubRecentDays;
             indexById[club.id] = clubs.size();
             clubs.append(club);
         }
@@ -286,10 +288,10 @@ void SongSettings::setClubInfo(const QList<ClubInfo> &clubs)
         QSqlQuery q_insert(m_db);
         QSqlQuery q_update(m_db);
         QSqlQuery q_rule(m_db);
-        q_insert.prepare("INSERT INTO clubs(deleted, name, color, order_number, session_rowid) "
-                         " VALUES (0, :name, :color, :order_number, :session_rowid)");
+        q_insert.prepare("INSERT INTO clubs(deleted, name, color, order_number, session_rowid, recent_days) "
+                         " VALUES (0, :name, :color, :order_number, :session_rowid, :recent_days)");
         q_update.prepare("UPDATE clubs SET deleted=0, name=:name, color=:color, order_number=:order_number, "
-                         " session_rowid=:session_rowid WHERE rowid=:id");
+                         " session_rowid=:session_rowid, recent_days=:recent_days WHERE rowid=:id");
         q_rule.prepare("INSERT INTO club_rules(club_rowid, order_number, kind, weekday, nth, start_minutes, end_minutes, since_date, until_date, label) "
                        " VALUES (:club_rowid, :order_number, :kind, :weekday, :nth, :start_minutes, :end_minutes, :since_date, :until_date, :label)");
 
@@ -303,6 +305,7 @@ void SongSettings::setClubInfo(const QList<ClubInfo> &clubs)
             pq->bindValue(":color", club.color);
             pq->bindValue(":order_number", i);
             pq->bindValue(":session_rowid", club.session_rowid > 0 ? QVariant(club.session_rowid) : QVariant(QMetaType(QMetaType::Int)));
+            pq->bindValue(":recent_days", club.recent_days > 0 ? club.recent_days : kDefaultClubRecentDays);
             exec("ClubInfo UPDATE/INSERT", *pq);
 
             int clubId = (club.id > 0) ? club.id : pq->lastInsertId().toInt();

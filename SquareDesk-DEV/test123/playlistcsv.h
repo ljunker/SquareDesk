@@ -68,4 +68,8 @@ void writePlaylistCsv(QTextStream &out, const QList<PlaylistCsvRow> &rows);
 //   skipped too.
 QList<PlaylistCsvRow> readPlaylistCsv(QTextStream &in);
 
+// A marker (separator) row of a playlist, which starts a new tip (issue #1547): its file name,
+//   without folder and audio extension, holds 3 or more of = - _ + in a row.
+bool isPlaylistMarkerPath(const QString &path);
+
 #endif // PLAYLISTCSV_H

@@ -30,6 +30,7 @@ SOURCES += main.cpp\
     mainwindow_tags.cpp \
     mainwindow_songload.cpp \
     mainwindow_sessions.cpp \
+    mainwindow_eveningplanner.cpp \
     mainwindow_calllist.cpp \
     mainwindow_treewidget.cpp \
     mainwindow_palette.cpp \
@@ -85,6 +86,8 @@ SOURCES += main.cpp\
     clubsuggester.cpp \
     cuesheetmatcher.cpp \
     playlistcsv.cpp \
+    eveningplanner.cpp \
+    eveningplannerdialog.cpp \
     sdoutputparser.cpp \
     clubsai.cpp \
     suggestclubsdialog.cpp \
@@ -202,6 +205,8 @@ HEADERS  += mainwindow.h \
     clubsuggester.h \
     cuesheetmatcher.h \
     playlistcsv.h \
+    eveningplanner.h \
+    eveningplannerdialog.h \
     sdoutputparser.h \
     clubsai.h \
     suggestclubsdialog.h \

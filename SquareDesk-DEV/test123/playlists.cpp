@@ -217,17 +217,9 @@ void MainWindow::addPlaylistEditActions(QMenu *menu, const QString &plural) {
 }
 
 // ============================================================================================================
-// Detect if a filename is a playlist marker/separator (issue #1547)
-// Returns true if filename contains 3+ consecutive separator chars (=, -, _, or +)
+// Detect if a filename is a playlist marker/separator (issue #1547); see isPlaylistMarkerPath()
 bool MainWindow::isPlaylistMarker(const QString &filename) {
-    // Extract short title (filename without path/extension)
-    static QRegularExpression dotMusicSuffix(SUPPORTED_AUDIO_EXTENSIONS_REGEX,
-                                              QRegularExpression::CaseInsensitiveOption);
-    QString shortTitle = filename.split('/').last().replace(dotMusicSuffix, "");
-
-    // Check for 3+ consecutive separator characters
-    static QRegularExpression markerPattern("[=\\-_+]{3,}");
-    return markerPattern.match(shortTitle).hasMatch();
+    return isPlaylistMarkerPath(filename);
 }
 
 // ============================================================================================================

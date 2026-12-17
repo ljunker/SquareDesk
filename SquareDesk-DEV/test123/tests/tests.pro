@@ -14,6 +14,7 @@ SUBDIRS = \
     tst_cuesheethtml \
     tst_clubsuggester \
     tst_embeddedserver \
+    tst_eveningplanner \
     tst_remotecontrolserver \
     tst_cuesheetmatcher \
     tst_labelparser \

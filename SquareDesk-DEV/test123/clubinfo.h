@@ -75,6 +75,10 @@ bool clubHasRule(const QList<ClubRule> &rules, const ClubRule &rule);
 //   then the one-off events by date
 void sortClubRules(QList<ClubRule> &rules);
 
+// A singing call played at a club fewer days ago than this is "recent" for the evening planner
+//   (issue #47), unless the club sets its own value
+const int kDefaultClubRecentDays = 28;
+
 class ClubInfo {
 public:
     QString name;
@@ -82,9 +86,18 @@ public:
     int id;              // rowid in the clubs table, or -1 for a club that hasn't been saved yet
     int order_number;
     int session_rowid;   // the session this club was seeded from, or -1 (see retireEmptyPracticeClub())
+    int recent_days; // see kDefaultClubRecentDays; a club that dances less often wants more
     QList<ClubRule> rules;
 
-    ClubInfo() : name(), color(), id(-1), order_number(0), session_rowid(-1) {}
+    ClubInfo()
+        : name()
+        , color()
+        , id(-1)
+        , order_number(0)
+        , session_rowid(-1)
+        , recent_days(kDefaultClubRecentDays)
+    {
+    }
 };
 
 // One event that a club's rules produce, for the agenda under the rules

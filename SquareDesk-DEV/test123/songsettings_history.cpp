@@ -318,7 +318,7 @@ void SongSettings::getSongPlayHistory(SongPlayEvent &event,
 void SongSettings::getSongAges(QHash<QString,QString> &ages, QHash<QString,QDateTime> *lastPlayed)
 {
     if (club_for_ages_id != kClubAll) {
-        getSongAgesForClub(ages, lastPlayed);
+        getSongAgesForClub(club_for_ages_id, ages, lastPlayed);
         return;
     }
 
@@ -357,10 +357,39 @@ void SongSettings::getSongAges(QHash<QString,QString> &ages, QHash<QString,QDate
 //
 // Only SquareDesk's own plays count, for now: imported Apple Music plays are left out.  They still
 //   show under All.
-void SongSettings::getSongAgesForClub(QHash<QString,QString> &ages, QHash<QString,QDateTime> *lastPlayed)
+QList<QPair<QString, QDateTime>> SongSettings::playsBetween(const QDateTime &from, const QDateTime &to)
+{
+    QList<QPair<QString, QDateTime>> plays;
+    QSqlQuery q(m_db);
+    q.setForwardOnly(true);
+    q.prepare("SELECT songs.filename, song_plays.played_on FROM songs JOIN song_plays ON song_plays.song_rowid=songs.rowid"
+              " WHERE COALESCE(song_plays.origin,'squaredesk') = 'squaredesk'"
+              " AND song_plays.played_on >= :from AND song_plays.played_on < :to"
+              " ORDER BY song_plays.played_on, song_plays.rowid");
+    q.bindValue(":from", from.toUTC().toString("yyyy-MM-dd HH:mm:ss"));
+    q.bindValue(":to", to.toUTC().toString("yyyy-MM-dd HH:mm:ss"));
+    exec("playsBetween", q);
+    while (q.next()) {
+        const QDateTime when = playedOnUtc(q.value(1).toString());
+        if (when.isValid()) {
+            plays.append({q.value(0).toString(), when.toLocalTime()});
+        }
+    }
+    return plays;
+}
+
+QHash<QString, QDateTime> SongSettings::lastPlayedAtClub(int clubID)
+{
+    QHash<QString, QString> ages;
+    QHash<QString, QDateTime> lastPlayed;
+    getSongAgesForClub(clubID, ages, &lastPlayed);
+    return lastPlayed;
+}
+
+void SongSettings::getSongAgesForClub(int clubID, QHash<QString, QString> &ages, QHash<QString, QDateTime> *lastPlayed)
 {
     const QDateTime nowUtc = QDateTime::currentDateTimeUtc();
-    const ClubPlayMatcher matcher = clubPlayMatcher(getClubInfo(), club_for_ages_id, QDate::currentDate());
+    const ClubPlayMatcher matcher = clubPlayMatcher(getClubInfo(), clubID, QDate::currentDate());
     if (matcher.inside && matcher.windows.isEmpty()) {
         return;   // a club with no events: nothing can count
     }

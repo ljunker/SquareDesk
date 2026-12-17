@@ -357,6 +357,27 @@ void SongSettings::getSongAges(QHash<QString,QString> &ages, QHash<QString,QDate
 //
 // Only SquareDesk's own plays count, for now: imported Apple Music plays are left out.  They still
 //   show under All.
+QList<QPair<QString,QDateTime>> SongSettings::playsBetween(const QDateTime &from, const QDateTime &to)
+{
+    QList<QPair<QString,QDateTime>> plays;
+    QSqlQuery q(m_db);
+    q.setForwardOnly(true);
+    q.prepare("SELECT songs.filename, song_plays.played_on FROM songs JOIN song_plays ON song_plays.song_rowid=songs.rowid"
+              " WHERE COALESCE(song_plays.origin,'squaredesk') = 'squaredesk'"
+              " AND song_plays.played_on >= :from AND song_plays.played_on < :to"
+              " ORDER BY song_plays.played_on, song_plays.rowid");
+    q.bindValue(":from", from.toUTC().toString("yyyy-MM-dd HH:mm:ss"));
+    q.bindValue(":to", to.toUTC().toString("yyyy-MM-dd HH:mm:ss"));
+    exec("playsBetween", q);
+    while (q.next()) {
+        const QDateTime when = playedOnUtc(q.value(1).toString());
+        if (when.isValid()) {
+            plays.append({q.value(0).toString(), when.toLocalTime()});
+        }
+    }
+    return plays;
+}
+
 QHash<QString,QDateTime> SongSettings::lastPlayedAtClub(int clubID)
 {
     QHash<QString,QString> ages;

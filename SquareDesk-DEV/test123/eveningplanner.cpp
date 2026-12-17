@@ -356,3 +356,95 @@ void PlannerSongIndex::sortPool()
         return a.compare(b, Qt::CaseInsensitive) < 0;
     });
 }
+
+QList<PlayedSong> withoutRepeats(const QList<PlayedSong> &plays)
+{
+    QList<PlayedSong> result;
+    for (const PlayedSong &play : plays) {
+        if (result.isEmpty() || result.last().path != play.path) {
+            result.append(play);
+        }
+    }
+    return result;
+}
+
+PlanComparison comparePlanWithPlays(const QList<PlannedTip> &tips, const QList<PlayedSong> &allPlays)
+{
+    const QList<PlayedSong> plays = withoutRepeats(allPlays);
+    PlanComparison result;
+    QHash<QString, int> timesPlayed;
+    for (const PlayedSong &play : plays) {
+        timesPlayed[play.path]++;
+    }
+
+    QHash<QString, int> left = timesPlayed; // plays not yet matched to a song in the plan
+    for (const PlannedTip &tip : tips) {
+        QList<bool> playedHere;
+        for (const PlannedSong &song : tip.songs) {
+            auto it = left.find(song.row.path);
+            const bool played = it != left.end() && it.value() > 0;
+            if (played) {
+                it.value()--;
+                result.playedPlanned++;
+            }
+            playedHere.append(played);
+            result.plannedSongs++;
+        }
+        result.played.append(playedHere);
+    }
+
+    // The plan used the first plays of each song; the ones after those are unplanned.
+    QHash<QString, int> usedByPlan;
+    for (auto it = timesPlayed.cbegin(); it != timesPlayed.cend(); ++it) {
+        usedByPlan.insert(it.key(), it.value() - left.value(it.key()));
+    }
+    for (const PlayedSong &play : plays) {
+        int &used = usedByPlan[play.path];
+        if (used > 0) {
+            used--;
+            continue;
+        }
+        result.unplanned.append(play);
+    }
+    return result;
+}
+
+QList<PlannedTip> tipsFromPlays(const QList<PlayedSong> &plays,
+                                const std::function<PlannedSong(const PlaylistCsvRow &)> &songFor,
+                                const std::function<QString(int)> &markerFor)
+{
+    QList<PlannedTip> tips;
+    bool tipHasSinging = false;
+    const QList<PlayedSong> played = withoutRepeats(plays);
+    for (const PlayedSong &play : played) {
+        const PlaylistCsvRow row = {play.path, QStringLiteral("0"), QStringLiteral("0")};
+        PlannedSong song = songFor ? songFor(row) : PlannedSong();
+        if (song.row.path != play.path) {
+            song.row = row;
+        }
+
+        if (tips.isEmpty() || (song.kind == PlannedSong::Patter && tipHasSinging)) {
+            PlannedTip tip;
+            const int number = int(tips.size()) + 1;
+            tip.marker = {markerFor ? markerFor(number) : QString(), QStringLiteral("0"), QStringLiteral("0")};
+            tips.append(tip);
+            tipHasSinging = false;
+        }
+        if (song.kind == PlannedSong::Singing) {
+            tipHasSinging = true;
+        }
+        tips.last().songs.append(song);
+    }
+    return tips;
+}
+
+void playWindow(const QDateTime &evening, qint64 budgetMS, QDateTime &from, QDateTime &to)
+{
+    if (budgetMS > 0) {
+        from = evening.addSecs(-60 * 60);
+        to = evening.addMSecs(budgetMS).addSecs(2 * 60 * 60);
+    } else {
+        from = QDateTime(evening.date(), QTime(0, 0));
+        to = QDateTime(evening.date().addDays(1), QTime(0, 0));
+    }
+}

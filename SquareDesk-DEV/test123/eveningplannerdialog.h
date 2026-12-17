@@ -62,6 +62,7 @@ public:
         std::function<PlannerParams(int clubID)> paramsFor;       // see MainWindow::plannerParams()
         std::function<void(int tipMinutes, int patterMinutes)> saveTimes;
         std::function<void(const QString &absolutePath)> playlistSaved;
+        std::function<QList<PlayedSong>(const QDateTime &from, const QDateTime &to)> playsBetween; // local times
     };
 
     // clubs: the user's clubs (only real ones are offered); clubID: the one to start with, if it
@@ -88,6 +89,8 @@ private:
     void renumberMarkers();
     void selection(int &tip, int &song) const; // the plan's selected row; -1 for none
 
+    void loadPlays();        // the evening's plays, if it has begun
+    void takeWhatWasPlayed();
     void openPlaylist();
     bool savePlaylist();     // false if the user cancelled
 
@@ -107,6 +110,9 @@ private:
     QDateTime m_evening;
     qint64 m_budgetMS = 0;
     bool m_dirty = false;
+    bool m_lookingBack = false;      // the evening has begun: show what was played
+    QList<PlayedSong> m_plays;
+    PlanComparison m_comparison;
 
     QComboBox *m_club = nullptr;
     QDateEdit *m_date = nullptr;
@@ -121,6 +127,7 @@ private:
     QProgressBar *m_time = nullptr;
     QLabel *m_timeLabel = nullptr;     // the bar's text: macOS doesn't draw it on the bar
     QLabel *m_status = nullptr;
+    QPushButton *m_takePlayed = nullptr;
 };
 
 #endif // EVENINGPLANNERDIALOG_H

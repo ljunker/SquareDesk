@@ -211,7 +211,7 @@ void EveningPlannerDialog::buildUi()
 
     // MIDDLE: the plan --------------------------------------------------------------------------
     m_plan = new QTreeWidget();
-    m_plan->setHeaderLabels({QStringLiteral("Plan"), QString()});
+    m_plan->setHeaderLabels({QStringLiteral("Plan"), QString(), QStringLiteral("Played")});
     m_plan->setSelectionMode(QAbstractItemView::SingleSelection);
     m_plan->header()->setSectionResizeMode(0, QHeaderView::Stretch);
     m_plan->header()->setStretchLastSection(false);
@@ -259,6 +259,8 @@ void EveningPlannerDialog::buildUi()
     // BOTTOM ------------------------------------------------------------------------------------
     m_status = new QLabel();
     QDialogButtonBox *buttons = new QDialogButtonBox();
+    m_takePlayed = buttons->addButton(QStringLiteral("Take What Was Played"), QDialogButtonBox::ActionRole);
+    m_takePlayed->setToolTip(QStringLiteral("Makes the plan what was played that evening, a tip from each patter on"));
     QPushButton *open = buttons->addButton(QStringLiteral("Open Playlist..."), QDialogButtonBox::ActionRole);
     QPushButton *save = buttons->addButton(QStringLiteral("Save as Playlist"), QDialogButtonBox::ActionRole);
     buttons->addButton(QDialogButtonBox::Close);
@@ -287,6 +289,7 @@ void EveningPlannerDialog::buildUi()
     connect(m_findings, &QListWidget::itemClicked, this, [this](QListWidgetItem *item) {
         selectInPlan(item->data(kTipRole).toInt(), item->data(kSongRole).toInt());
     });
+    connect(m_takePlayed, &QPushButton::clicked, this, [this]() { takeWhatWasPlayed(); });
     connect(open, &QPushButton::clicked, this, [this]() { openPlaylist(); });
     connect(save, &QPushButton::clicked, this, [this]() { savePlaylist(); });
     connect(buttons, &QDialogButtonBox::rejected, this, &EveningPlannerDialog::reject);
@@ -365,6 +368,37 @@ void EveningPlannerDialog::dateChanged()
                                        hoursAndMinutes(m_budgetMS)));
     }
     fillPool(); // "recently played" depends on the evening
+    loadPlays();
+    recheck();
+}
+
+void EveningPlannerDialog::loadPlays()
+{
+    m_lookingBack = m_evening.isValid() && m_evening <= QDateTime::currentDateTime();
+    m_plays.clear();
+    if (m_lookingBack && m_hooks.playsBetween) {
+        QDateTime from, to;
+        playWindow(m_evening, m_budgetMS, from, to);
+        m_plays = m_hooks.playsBetween(from, to);
+    }
+    m_takePlayed->setEnabled(!m_plays.isEmpty());
+    m_plan->setColumnHidden(2, !m_lookingBack);
+}
+
+void EveningPlannerDialog::takeWhatWasPlayed()
+{
+    if (m_plays.isEmpty()) {
+        return;
+    }
+    if (!m_tips.isEmpty() &&
+        QMessageBox::question(this, windowTitle(),
+                              QStringLiteral("Replace the plan with the %1 songs played that evening?").arg(m_plays.size())) != QMessageBox::Yes) {
+        return;
+    }
+    m_tips = tipsFromPlays(m_plays, [this](const PlaylistCsvRow &row) { return m_songs.songFor(row); },
+                           [](int number) { return autoMarkerPath(number); });
+    m_dirty = true;
+    m_status->setText(QStringLiteral("The plan is now what was played; save it to keep it."));
     recheck();
 }
 
@@ -574,9 +608,30 @@ void EveningPlannerDialog::recheck()
     m_params.tipMinutes = m_tipMinutes->value();
     m_params.patterMinutes = m_patterMinutes->value();
     m_summary = checkEveningPlan(m_tips, m_budgetMS, m_evening, m_params);
+    m_comparison = comparePlanWithPlays(m_tips, m_plays);
     rebuildPlan();
 
     m_findings->clear();
+    if (m_lookingBack) {
+        QListWidgetItem *head = new QListWidgetItem(
+            m_plays.isEmpty() ? QStringLiteral("Nothing was played that evening (yet).")
+                              : QStringLiteral("Played: %1 of %2 planned songs.").arg(m_comparison.playedPlanned).arg(m_comparison.plannedSongs));
+        QFont bold = head->font();
+        bold.setBold(true);
+        head->setFont(bold);
+        head->setData(kTipRole, -1);
+        head->setData(kSongRole, -1);
+        m_findings->addItem(head);
+        for (const PlayedSong &play : std::as_const(m_comparison.unplanned)) {
+            QListWidgetItem *item = new QListWidgetItem(QStringLiteral("Played, not planned: %1 (%2)")
+                                                            .arg(songTitle(play.path),
+                                                                 QLocale().toString(play.when.time(), QLocale::ShortFormat)));
+            item->setData(kTipRole, -1);
+            item->setData(kSongRole, -1);
+            item->setToolTip(play.path);
+            m_findings->addItem(item);
+        }
+    }
     for (const PlanFinding &f : std::as_const(m_summary.findings)) {
         QString where;
         if (f.tip >= 0) {
@@ -591,7 +646,7 @@ void EveningPlannerDialog::recheck()
         item->setData(kSongRole, f.song);
         m_findings->addItem(item);
     }
-    if (m_summary.findings.isEmpty() && !m_tips.isEmpty()) {
+    if (m_summary.findings.isEmpty() && !m_tips.isEmpty() && !m_lookingBack) {
         m_findings->addItem(QStringLiteral("Nothing to look at."));
     }
 
@@ -659,7 +714,10 @@ void EveningPlannerDialog::rebuildPlan()
 
         for (int s = 0; s < tip.songs.size(); s++) {
             const PlannedSong &song = tip.songs[s];
-            QTreeWidgetItem *songItem = new QTreeWidgetItem(tipItem, {songTitle(song.row.path), songDetail(song)});
+            const bool played = t < m_comparison.played.size() && s < m_comparison.played[t].size() && m_comparison.played[t][s];
+            QTreeWidgetItem *songItem = new QTreeWidgetItem(tipItem, {songTitle(song.row.path), songDetail(song),
+                                                                      played ? QStringLiteral("✓") : QStringLiteral("–")});
+            songItem->setTextAlignment(2, Qt::AlignCenter);
             songItem->setData(0, kTipRole, t);
             songItem->setData(0, kSongRole, s);
             mark(songItem, t, s);
@@ -667,6 +725,7 @@ void EveningPlannerDialog::rebuildPlan()
     }
     m_plan->expandAll();
     m_plan->resizeColumnToContents(1);
+    m_plan->resizeColumnToContents(2);
     selectInPlan(selTip, selSong);
 }
 
@@ -727,7 +786,7 @@ void EveningPlannerDialog::openPlaylist()
     }
     m_dirty = false;
     m_status->setText(QStringLiteral("Opened %1").arg(QFileInfo(path).fileName()));
-    dateChanged();
+    dateChanged(); // also loads what was played, for a plan of an evening that is over
 }
 
 bool EveningPlannerDialog::savePlaylist()

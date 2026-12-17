@@ -157,4 +157,38 @@ struct PlannerSongIndex {
     void sortPool();
 };
 
+// --- Looking back: the plan against what was played --------------------------------------------
+
+struct PlayedSong {
+    QString path;   // relative to the music folder, as playlists write it
+    QDateTime when;
+};
+
+struct PlanComparison {
+    QList<QList<bool>> played;       // per tip, per song: was it played that evening
+    QList<PlayedSong> unplanned;     // played, but not in the plan; in the order they were played
+    int plannedSongs = 0;            // songs in the plan (markers not counted)
+    int playedPlanned = 0;           // ...of which were played
+};
+
+// plays: the evening's plays, in the order they were played.  A song in the plan more than once
+//   counts as played as often as it was played (the first ones in the plan first).  The same song
+//   played again right after itself (loaded twice) counts once, as in tipsFromPlays().
+PlanComparison comparePlanWithPlays(const QList<PlannedTip> &tips, const QList<PlayedSong> &plays);
+
+// The evening as it was played, as a plan: a new tip starts with a patter that comes after a
+//   singing call (or with the first song).  The same song played again right after itself (loaded
+//   twice) counts once.  New tips get markers made by markerFor(tip number, from 1).
+QList<PlannedTip> tipsFromPlays(const QList<PlayedSong> &plays,
+                                const std::function<PlannedSong(const PlaylistCsvRow &)> &songFor,
+                                const std::function<QString(int)> &markerFor);
+
+// The plays without a song's repeats right after itself
+QList<PlayedSong> withoutRepeats(const QList<PlayedSong> &plays);
+
+// The time to look for an evening's plays in: from an hour before the event to two hours after it
+//   (dances start early and run late; plays outside the club's times are kept as Other, so the
+//   club's own count would miss them).  Without an event, the whole day.
+void playWindow(const QDateTime &evening, qint64 budgetMS, QDateTime &from, QDateTime &to);
+
 #endif // EVENINGPLANNER_H

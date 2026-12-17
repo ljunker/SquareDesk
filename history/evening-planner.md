@@ -1,7 +1,7 @@
 # Evening planner per club (#47) — plan
 
-Status: steps 1 (logic + tests), 2 (per-club "recent" setting), 3 (song data) and 4 (dialog)
-done on `feature/evening-planner`; steps 5-6 open.
+Status: steps 1-5 (logic, per-club "recent" setting, song data, dialog, plan vs. played) done
+on `feature/evening-planner`; step 6 (docs) open.
 
 Step 2 as built: `ClubInfo::recent_days` (default `kDefaultClubRecentDays` = 28), column
 `clubs.recent_days INTEGER DEFAULT 28` (added to existing databases on open), read and written
@@ -36,6 +36,16 @@ Differences from the plan above: no dragging from the main song table (songs com
 pool, which is the planner-tag rule anyway); per-tip patter minutes are not in the UI.
 Checked with a probe (made-up clubs and songs, screenshots), not in the running app with real
 music.
+
+Step 5 as built: once the evening has begun, the dialog loads its plays
+(`SongSettings::playsBetween()`, SquareDesk's own plays only) from an hour before the event to two
+hours after it, or the whole day without an event (`playWindow()`), whatever club the plays
+were counted for. `comparePlanWithPlays()` marks each planned song ✓/– in a *Played* column and
+lists the songs played but not planned on the right, with the time; the same song loaded twice
+in a row counts once. *Take What Was Played* (`tipsFromPlays()`) replaces the plan with the
+evening as played, a new tip at each patter after a singing call; saving it keeps it. Nothing
+is written to the history: the plays are recorded already when songs are played. Checked with
+the probe and unit tests, not with real plays.
 
 Step 1 as built: `eveningplanner.{h,cpp}` with `checkEveningPlan()`, `tipContentMS()`,
 `tipsFromPlaylistRows()`/`playlistRowsFromTips()`; `isPlaylistMarkerPath()` in

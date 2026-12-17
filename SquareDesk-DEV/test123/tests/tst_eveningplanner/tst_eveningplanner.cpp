@@ -102,6 +102,11 @@ private slots:
     void kindForType();
     void bpmFromTempo();
     void songIndex();
+
+    void compareWithPlays();
+    void compareSongTwice();
+    void tipsFromWhatWasPlayed();
+    void windowForPlays();
 };
 
 void TestEveningPlanner::markerPath_data()
@@ -372,6 +377,95 @@ void TestEveningPlanner::songIndex()
     QCOMPARE(gone.kind, PlannedSong::Other);
     QVERIFY(!gone.hasPlannerTag);
     QCOMPARE(gone.row.path, QString("/singing/gone.mp3"));
+}
+
+static QList<PlayedSong> plays(const QStringList &paths)
+{
+    QList<PlayedSong> result;
+    QDateTime when = evening();
+    for (const QString &path : paths) {
+        result.append({path, when});
+        when = when.addSecs(300);
+    }
+    return result;
+}
+
+void TestEveningPlanner::compareWithPlays()
+{
+    const QList<PlannedTip> plan = {tip({patter("A"), singing("B")}, 1), tip({patter("C"), singing("D")}, 2)};
+    const PlanComparison c = comparePlanWithPlays(plan, plays({"/patter/A.mp3", "/singing/B.mp3", "/patter/X.mp3",
+                                                               "/singing/D.mp3", "/singing/Y.mp3"}));
+    QCOMPARE(c.played, (QList<QList<bool>>{{true, true}, {false, true}}));
+    QCOMPARE(c.plannedSongs, 4);
+    QCOMPARE(c.playedPlanned, 3);
+    QCOMPARE(c.unplanned.size(), 2);
+    QCOMPARE(c.unplanned[0].path, QString("/patter/X.mp3"));
+    QCOMPARE(c.unplanned[1].path, QString("/singing/Y.mp3"));
+
+    QCOMPARE(comparePlanWithPlays(plan, {}).playedPlanned, 0); // nothing played (yet)
+}
+
+void TestEveningPlanner::compareSongTwice()
+{
+    // planned once, played twice: the second play is unplanned
+    PlanComparison c = comparePlanWithPlays({tip({patter("A")}, 1)}, plays({"/patter/A.mp3", "/singing/B.mp3", "/patter/A.mp3"}));
+    QCOMPARE(c.played, (QList<QList<bool>>{{true}}));
+    QCOMPARE(c.unplanned.size(), 2);
+    QCOMPARE(c.unplanned[0].path, QString("/singing/B.mp3"));
+    QCOMPARE(c.unplanned[1].path, QString("/patter/A.mp3"));
+    QCOMPARE(c.unplanned[1].when, evening().addSecs(600));
+
+    // loaded twice in a row: one play
+    c = comparePlanWithPlays({tip({patter("A")}, 1)}, plays({"/patter/A.mp3", "/patter/A.mp3"}));
+    QCOMPARE(c.played, (QList<QList<bool>>{{true}}));
+    QVERIFY(c.unplanned.isEmpty());
+
+    // planned twice, played once: the first one in the plan counts
+    c = comparePlanWithPlays({tip({patter("A")}, 1), tip({patter("A")}, 2)}, plays({"/patter/A.mp3"}));
+    QCOMPARE(c.played, (QList<QList<bool>>{{true}, {false}}));
+    QVERIFY(c.unplanned.isEmpty());
+}
+
+void TestEveningPlanner::tipsFromWhatWasPlayed()
+{
+    const auto songFor = [](const PlaylistCsvRow &row) {
+        PlannedSong song;
+        song.row = {row.path, "1", "125"};
+        song.kind = row.path.startsWith("/patter/")    ? PlannedSong::Patter
+                    : row.path.startsWith("/singing/") ? PlannedSong::Singing
+                                                       : PlannedSong::Other;
+        return song;
+    };
+    const auto marker = [](int n) { return QString("/xtras/--- Tip %1 ---.mp3").arg(n); };
+
+    const QList<PlannedTip> tips = tipsFromPlays(plays({"/xtras/Warmup.mp3", "/patter/A.mp3", "/patter/A.mp3",
+                                                        "/patter/B.mp3", "/singing/C.mp3", "/patter/D.mp3",
+                                                        "/singing/E.mp3", "/singing/F.mp3", "/patter/G.mp3"}),
+                                                 songFor, marker);
+    QStringList shape;
+    for (const PlannedTip &t : tips) {
+        QStringList names;
+        for (const PlannedSong &s : t.songs) {
+            names.append(QFileInfo(s.row.path).completeBaseName());
+        }
+        shape.append(QFileInfo(t.marker.path).completeBaseName() + ": " + names.join(" "));
+    }
+    QCOMPARE(shape, QStringList({"--- Tip 1 ---: Warmup A B C", "--- Tip 2 ---: D E F", "--- Tip 3 ---: G"}));
+    QCOMPARE(tips[0].songs[1].row, PlaylistCsvRow({"/patter/A.mp3", "1", "125"})); // pitch and tempo from songFor
+
+    QVERIFY(tipsFromPlays({}, songFor, marker).isEmpty());
+}
+
+void TestEveningPlanner::windowForPlays()
+{
+    QDateTime from, to;
+    playWindow(evening(), 150 * kMinute, from, to);
+    QCOMPARE(from, QDateTime(QDate(2026, 12, 17), QTime(18, 0)));
+    QCOMPARE(to, QDateTime(QDate(2026, 12, 17), QTime(23, 30)));
+
+    playWindow(QDateTime(QDate(2026, 12, 17), QTime(0, 0)), 0, from, to);
+    QCOMPARE(from, QDateTime(QDate(2026, 12, 17), QTime(0, 0)));
+    QCOMPARE(to, QDateTime(QDate(2026, 12, 18), QTime(0, 0)));
 }
 
 QTEST_GUILESS_MAIN(TestEveningPlanner)

@@ -60,6 +60,16 @@ void MainWindow::on_actionPlan_Evening_triggered()
     hooks.playlistSaved = [this](const QString &) {
         updateTreeWidget(); // the new playlist shows up under Playlists > Plans
     };
+    hooks.playsBetween = [this](const QDateTime &from, const QDateTime &to) {
+        // A song's key is its path relative to the music folder, as playlists write it (an Apple
+        //   Music track's key is its persistentID, which no plan names, so it shows as unplanned).
+        QList<PlayedSong> plays;
+        const QList<QPair<QString, QDateTime>> rows = songSettings.playsBetween(from, to);
+        for (const auto &row : rows) {
+            plays.append({row.first, row.second});
+        }
+        return plays;
+    };
 
     EveningPlannerDialog dialog(clubs, clubForAges.effective(), musicRootPath + "/playlists",
                                 prefsManager.GetplannerTag(), hooks, this);

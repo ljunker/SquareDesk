@@ -457,7 +457,7 @@ void EveningPlannerDialog::fillPool()
 
     if (m_songs.pool.isEmpty()) {
         m_poolHint->setText(QStringLiteral("No song has the tag \"%1\" yet.  Give it to the songs you want to plan with"
-                                           " (Edit Tags in the song table), then open the planner again.")
+                                           " (right-click them in the song table, Edit Tags...), then open the planner again.")
                                 .arg(m_plannerTag));
         m_poolHint->show();
     } else {

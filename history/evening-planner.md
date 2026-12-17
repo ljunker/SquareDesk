@@ -1,7 +1,17 @@
 # Evening planner per club (#47) — plan
 
-Status: steps 1-5 (logic, per-club "recent" setting, song data, dialog, plan vs. played) done
-on `feature/evening-planner`; step 6 (docs) open.
+Status: all six steps done on `feature/evening-planner`; the user docs are the *Evening planner*
+section in README.md.
+
+Still open, not done in this branch:
+- Checked only with unit tests and a probe (made-up clubs, songs and plays); not yet in the
+  running app with real music, clubs and play history.
+- Per-tip patter minutes: the logic has them (`PlannedTip::patterMinutes`), the dialog and the
+  playlist file do not.
+- Songs cannot be dragged in from the main song table; they come from the pool only.
+- The planner tag has no field in Preferences (hidden preference `plannerTag`).
+- BPM only from a song's saved tempo in BPM; no ID3 TBPM or beat detection.
+- Apple Music tracks are keyed by persistentID, so their plays always show as unplanned.
 
 Step 2 as built: `ClubInfo::recent_days` (default `kDefaultClubRecentDays` = 28), column
 `clubs.recent_days INTEGER DEFAULT 28` (added to existing databases on open), read and written

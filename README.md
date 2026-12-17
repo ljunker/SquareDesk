@@ -67,6 +67,31 @@ time left and the patter timer on screen. Turn it on in *Preferences > Advanced*
 have to be on the same network; on a club night, put the Mac on the iPhone's Personal
 Hotspot. In Safari, *Share > Add to Home Screen* keeps the remote one tap away.
 
+## Evening planner
+*Clubs > Plan Evening...* plans a dance at one of your clubs as a list of tips (this fork,
+issue #47). It needs clubs with a schedule (*Preferences > Clubs*): the club's event on the
+chosen day gives the time the evening has.
+
+- **The pool.** Only songs with the tag `planner` can be planned; give it to them with *Edit
+  Tags...* (right-click a song in the song table), and search for `#planner` to see the pool. The planner lists them
+  as patter (with BPM, from the tempo you saved for the song) and singing calls (with their
+  length), each with when it was last played at this club.
+- **The plan.** Double-click a song, or choose *Add to Tip*, to put it into the selected tip;
+  *New Tip*, *Remove*, *Up* and *Down* arrange the evening.
+- **The checks.** As you plan, the list on the right shows what to look at: singing calls
+  played at this club too recently (*Preferences > Clubs* sets how long that is for each club,
+  4 weeks by default), a song twice, a tip without patter or singing call, three or more tips
+  in a row at about the same patter tempo, songs without the tag, and the time.
+- **The time.** A tip is a slot of 15 minutes: 7 minutes of patter (the patter file's length
+  doesn't count, since patter is looped), then the singing call, and the break fills the rest.
+  Both numbers can be changed at the top. The bar shows the planned time against the evening.
+- **As a playlist.** *Save as Playlist* saves the plan as `playlists/Plans/<Club> <date>.csv`,
+  one marker row per tip, so it loads into a palette slot like any other playlist. *Open
+  Playlist...* opens one as a plan again.
+- **Afterwards.** Open the plan of an evening that is over, and the planner marks each song as
+  played or not, and lists what was played but not planned. *Take What Was Played* turns the
+  plan into the evening as it was played, a new tip at each patter after a singing call.
+
 # Cuesheet editor tab
 A built-in cuesheet editor provides a super-simple way to edit lyrics.
 Singing calls are automatically matched with cuesheets by name, so no more

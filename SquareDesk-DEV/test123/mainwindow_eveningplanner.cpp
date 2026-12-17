@@ -30,7 +30,41 @@
 #include "mainwindow.h"
 
 #include "eveningplanner.h"
+#include "eveningplannerdialog.h"
 #include "playlist_constants.h"
+
+#include <QMessageBox>
+
+// Clubs > Plan Evening...
+void MainWindow::on_actionPlan_Evening_triggered()
+{
+    const QList<ClubInfo> clubs = songSettings.getClubInfo();
+    bool anyClub = false;
+    for (const ClubInfo &club : clubs) {
+        anyClub = anyClub || club.id > 0;
+    }
+    if (!anyClub) {
+        QMessageBox::information(this, "Plan Evening",
+                                 "An evening is planned for a club.  Set up your clubs first, in Preferences > Clubs"
+                                 " (or with Clubs > Suggest Clubs from Play History...).");
+        return;
+    }
+
+    EveningPlannerDialog::Hooks hooks;
+    hooks.songsFor = [this](int clubID) { return collectPlannerSongs(clubID); };
+    hooks.paramsFor = [this](int clubID) { return plannerParams(clubID); };
+    hooks.saveTimes = [this](int tipMinutes, int patterMinutes) {
+        prefsManager.SetplannerTipMinutes(tipMinutes);
+        prefsManager.SetplannerPatterMinutes(patterMinutes);
+    };
+    hooks.playlistSaved = [this](const QString &) {
+        updateTreeWidget(); // the new playlist shows up under Playlists > Plans
+    };
+
+    EveningPlannerDialog dialog(clubs, clubForAges.effective(), musicRootPath + "/playlists",
+                                prefsManager.GetplannerTag(), hooks, this);
+    dialog.exec();
+}
 
 PlannerSongIndex MainWindow::collectPlannerSongs(int clubID)
 {

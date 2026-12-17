@@ -1,7 +1,7 @@
 # Evening planner per club (#47) — plan
 
-Status: steps 1 (logic + tests), 2 (per-club "recent" setting) and 3 (song data) done on
-`feature/evening-planner`; steps 4-6 open.
+Status: steps 1 (logic + tests), 2 (per-club "recent" setting), 3 (song data) and 4 (dialog)
+done on `feature/evening-planner`; steps 5-6 open.
 
 Step 2 as built: `ClubInfo::recent_days` (default `kDefaultClubRecentDays` = 28), column
 `clubs.recent_days INTEGER DEFAULT 28` (added to existing databases on open), read and written
@@ -17,8 +17,25 @@ from the duration cache (the pool's unmeasured ones are measured, once ever), la
 club from the new `SongSettings::lastPlayedAtClub()`. `plannerParams(clubID)` gives the
 settings with the club's `recent_days`. The planner tag and the tip and patter minutes are
 hidden preferences for now (`plannerTag` = "planner", `plannerTipMinutes` = 15,
-`plannerPatterMinutes` = 7); the dialog decides where they are shown. Nothing calls
-`collectPlannerSongs()` yet.
+`plannerPatterMinutes` = 7).
+
+Step 4 as built: *Clubs > Plan Evening...* opens `EveningPlannerDialog` (built in code; data
+only through `Hooks`). Club and date at the top (the club Age is shown for, else the club that
+dances next; its next event's date; the event's times give the budget), Tip and Patter minutes
+there too (saved to the hidden preferences, so these are where they are shown). Left the pool
+(patter / singing calls, BPM or length, last played here; too recent ones in gray, filter box),
+songs added with double-click or *Add to Tip* into the selected tip. Middle the plan as a tree
+(New Tip, Remove, Up/Down; a song moves on into the next tip at the end), each tip with its
+time, warnings red with ⚠, hints with ⓘ, the texts as tooltips; a time bar with its text in a
+label (macOS draws no text on a progress bar). Right the findings; clicking one selects its row.
+*Save as Playlist* writes `playlists/Plans/<Club> <yyyy-MM-dd>.csv` and refreshes the tree;
+*Open Playlist...* reads any playlist as a plan and takes club and date from such a name.
+Closing with an unsaved plan asks to save. New tips get markers `/xtras/--- Tip N ---.mp3`,
+renumbered when tips move; markers from an opened playlist keep their names.
+Differences from the plan above: no dragging from the main song table (songs come only from the
+pool, which is the planner-tag rule anyway); per-tip patter minutes are not in the UI.
+Checked with a probe (made-up clubs and songs, screenshots), not in the running app with real
+music.
 
 Step 1 as built: `eveningplanner.{h,cpp}` with `checkEveningPlan()`, `tipContentMS()`,
 `tipsFromPlaylistRows()`/`playlistRowsFromTips()`; `isPlaylistMarkerPath()` in

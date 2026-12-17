@@ -55,7 +55,7 @@
 //   mainwindow_treewidget.cpp      the tree on the left (Tracks, Playlists, Apple Music)
 //   mainwindow_palette.cpp         the three palette slots (playlists below the song table)
 //   mainwindow_sessions.cpp        sessions and clubs, song ages
-//   mainwindow_eveningplanner.cpp  the evening planner's song data (issue #47)
+//   mainwindow_eveningplanner.cpp  the evening planner: Clubs > Plan Evening..., its song data (issue #47)
 //   mainwindow_audition.cpp        auditioning (preview playback)
 //   mainwindow_soundfx.cpp         sound effects
 //   mainwindow_metadata.cpp        ID3 tags, durations, BPM
@@ -996,6 +996,7 @@ private slots:
     void on_actionItalic_triggered();
     void on_actionClear_Recent_triggered();
     void on_actionSuggest_Clubs_from_Play_History_triggered();
+    void on_actionPlan_Evening_triggered();   // issue #47, mainwindow_eveningplanner.cpp
     void on_actionExport_Play_History_for_AI_triggered();
     void on_actionImport_Club_Rules_triggered();
     void on_actionSD_Output_triggered();

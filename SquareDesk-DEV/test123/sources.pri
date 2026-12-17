@@ -87,6 +87,7 @@ SOURCES += main.cpp\
     cuesheetmatcher.cpp \
     playlistcsv.cpp \
     eveningplanner.cpp \
+    eveningplannerdialog.cpp \
     sdoutputparser.cpp \
     clubsai.cpp \
     suggestclubsdialog.cpp \
@@ -205,6 +206,7 @@ HEADERS  += mainwindow.h \
     cuesheetmatcher.h \
     playlistcsv.h \
     eveningplanner.h \
+    eveningplannerdialog.h \
     sdoutputparser.h \
     clubsai.h \
     suggestclubsdialog.h \

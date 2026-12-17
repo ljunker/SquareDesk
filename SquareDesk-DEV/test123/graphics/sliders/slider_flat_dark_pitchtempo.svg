@@ -1,0 +1,17 @@
+<svg width="42" height="107" viewBox="0 0 42 107" version="1.1" xmlns="http://www.w3.org/2000/svg">
+  <!-- flat slider track (2026-12 refresh); the vein (value) is drawn on top by svgSlider at x=21 -->
+  <rect x="10" y="7.5" width="22" height="1" rx="0.5" fill="#2c343e"/>
+  <rect x="12" y="16.5" width="5" height="1" rx="0.5" fill="#2c343e"/><rect x="25" y="16.5" width="5" height="1" rx="0.5" fill="#2c343e"/>
+  <rect x="12" y="25.5" width="5" height="1" rx="0.5" fill="#2c343e"/><rect x="25" y="25.5" width="5" height="1" rx="0.5" fill="#2c343e"/>
+  <rect x="12" y="34.5" width="5" height="1" rx="0.5" fill="#2c343e"/><rect x="25" y="34.5" width="5" height="1" rx="0.5" fill="#2c343e"/>
+  <rect x="12" y="43.5" width="5" height="1" rx="0.5" fill="#2c343e"/><rect x="25" y="43.5" width="5" height="1" rx="0.5" fill="#2c343e"/>
+  <rect x="8" y="52.5" width="26" height="1" rx="0.5" fill="#56616d"/>
+  <rect x="12" y="61.5" width="5" height="1" rx="0.5" fill="#2c343e"/><rect x="25" y="61.5" width="5" height="1" rx="0.5" fill="#2c343e"/>
+  <rect x="12" y="70.5" width="5" height="1" rx="0.5" fill="#2c343e"/><rect x="25" y="70.5" width="5" height="1" rx="0.5" fill="#2c343e"/>
+  <rect x="12" y="79.5" width="5" height="1" rx="0.5" fill="#2c343e"/><rect x="25" y="79.5" width="5" height="1" rx="0.5" fill="#2c343e"/>
+  <rect x="12" y="88.5" width="5" height="1" rx="0.5" fill="#2c343e"/><rect x="25" y="88.5" width="5" height="1" rx="0.5" fill="#2c343e"/>
+  <rect x="10" y="97.5" width="22" height="1" rx="0.5" fill="#2c343e"/>
+  <rect x="19" y="7" width="4" height="93" rx="2" fill="#262d36"/>
+  <text x="2" y="12" font-family="Helvetica" font-size="10" fill="#56616d">+</text>
+  <text x="3" y="101" font-family="Helvetica" font-size="10" fill="#56616d">&#8211;</text>
+</svg>

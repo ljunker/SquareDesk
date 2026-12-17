@@ -125,6 +125,24 @@ void MainWindow::saveTreeWidgetExpandedPaths() {
     prefsManager.SettreeWidgetExpandedPaths(sortedPaths.join("\n") + "\n"); // trailing newline: "all collapsed" must not look unset
 }
 
+
+// The top-level items (Tracks, Playlists, Apple Music) are section headings, not things to pick:
+//   small, spaced-out capitals in a muted gray that reads in both themes.  Only the LOOK changes;
+//   their text, which the code matches on, stays as it is.
+static void styleTreeSection(QTreeWidgetItem *item)
+{
+    QFont f = item->font(0);
+    f.setCapitalization(QFont::AllUppercase);
+    f.setLetterSpacing(QFont::AbsoluteSpacing, 0.8);
+    f.setWeight(QFont::DemiBold);
+    if (f.pointSizeF() > 0) {
+        f.setPointSizeF(f.pointSizeF() - 1.5);
+    }
+    item->setFont(0, f);
+    item->setForeground(0, QBrush(QColor("#808890")));
+    item->setIcon(0, QIcon()); // a heading needs no picture; the old colored icons were the loudest thing in the sidebar
+}
+
 void MainWindow::updateTreeWidget() {
 
     // updateTreeWidget() throws the whole tree away and rebuilds it, so the items the user had
@@ -179,6 +197,7 @@ void MainWindow::updateTreeWidget() {
 
     ui->treeWidget->clear();
     ui->treeWidget->insertTopLevelItem(0, tracksItem);
+    styleTreeSection(tracksItem);
 
     // --------------------------------------------------------------------
     // GET LIST OF LOCAL PLAYLISTS AND POPULATE TREEWIDGET > PLAYLISTS ----------
@@ -212,6 +231,7 @@ void MainWindow::updateTreeWidget() {
 //    playlistsItem->setIcon(0, QIcon(":/graphics/darkPlaylists.png"));
     playlistsItem->setIcon(0, QIcon(":/graphics/icons8-menu-64.png"));
     ui->treeWidget->addTopLevelItem(playlistsItem);  // add this one to the tree
+    styleTreeSection(playlistsItem);
 
     // insert filenames
     for (const auto &fileName : std::as_const(playlists))
@@ -295,6 +315,7 @@ void MainWindow::updateTreeWidget() {
             appleMusicItem->setText(0, kCharStarStringAppleMusic);
             appleMusicItem->setIcon(0, QIcon(":/graphics/icons8-apple-48.png"));
             ui->treeWidget->addTopLevelItem(appleMusicItem);
+            styleTreeSection(appleMusicItem);
 
             for (const auto &hierName : std::as_const(appleMusicPlaylists)) {
                 QTreeWidgetItem *leafItem = addPlaylistToTree(appleMusicItem, hierName);

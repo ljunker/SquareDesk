@@ -476,6 +476,8 @@ void MainWindow::on_actionResetCuesheetFontSize_triggered() {
 // called whenever a different cuesheet is displayed (including "no cuesheet", where
 //   cuesheetFilename is empty and everything goes back to its default)
 void MainWindow::loadCuesheetSettings(const QString &cuesheetFilename) {
+    updateMusicCuesheetPanelHeader(cuesheetFilename);
+
     cuesheetFontOffset = songSettings.getCuesheetFontOffset(cuesheetFilename);
     applyCuesheetZoom();
 

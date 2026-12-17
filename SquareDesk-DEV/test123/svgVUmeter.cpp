@@ -132,6 +132,23 @@ svgVUmeter::svgVUmeter(QWidget *parent) :
 
     valueL = valueR = 0.0;
 
+    // The theme's background (qproperty-bgColor) is applied the moment it is set, and the unlit
+    //   segments follow it: dark segments on a light card were a black block (2026-12 refresh).
+    connect(this, &svgVUmeter::bgColorChanged, this, [this](QColor c) {
+        view.setBackgroundBrush(QBrush(c));
+        const bool light = c.lightness() > 128;
+        for (QGraphicsLineItem *bar : {grayBarL, grayBarR}) {
+            QPen p = bar->pen();
+            p.setColor(QColor(light ? "#d4d4d8" : "#2c343e"));
+            bar->setPen(p);
+        }
+        for (QGraphicsLineItem *bar : {darkRedBarL, darkRedBarR}) {
+            QPen p = bar->pen();
+            p.setColor(QColor(light ? "#f5c2c7" : "#4a1a22"));
+            bar->setPen(p);
+        }
+    });
+
     connect(&this->VUmeterTimer, &QTimer::timeout,
             this, [this]() {
                 updateMeter();

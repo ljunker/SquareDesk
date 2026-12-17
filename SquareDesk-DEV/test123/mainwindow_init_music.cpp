@@ -265,29 +265,13 @@ void MainWindow::initializeMusicPlaybackControls() {
     QString toolButtonIconColor = "#A0A0A0";
 
     QStyle* style = QApplication::style();
-    QPixmap pixmap = style->standardPixmap(QStyle::SP_MediaPlay);
+    playIcon = nullptr;
+    pauseIcon = nullptr;
+    makePlayPauseIcons(prefsManager.GetactiveTheme()); // remade on every theme change, see themeTriggered()
+
+    QPixmap pixmap = style->standardPixmap(QStyle::SP_MediaStop);
     //#ifndef DEBUG_LIGHT_MODE
     QBitmap mask = pixmap.createMaskFromColor(QColor("transparent"), Qt::MaskInColor);
-    pixmap.fill((QColor(toolButtonIconColor)));
-    pixmap.setMask(mask);
-    //#endif
-    //    pixmap.save("darkPlay.png");
-
-    playIcon = new QIcon(pixmap);
-
-    pixmap = style->standardPixmap(QStyle::SP_MediaPause);
-    //#ifndef DEBUG_LIGHT_MODE
-    mask = pixmap.createMaskFromColor(QColor("transparent"), Qt::MaskInColor);
-    pixmap.fill((QColor(toolButtonIconColor)));
-    pixmap.setMask(mask);
-    //#endif
-    //    pixmap.save("darkPause.png");
-
-    pauseIcon = new QIcon(pixmap);
-
-    pixmap = style->standardPixmap(QStyle::SP_MediaStop);
-    //#ifndef DEBUG_LIGHT_MODE
-    mask = pixmap.createMaskFromColor(QColor("transparent"), Qt::MaskInColor);
     pixmap.fill((QColor(toolButtonIconColor)));
     pixmap.setMask(mask);
     //#endif
@@ -780,6 +764,7 @@ void MainWindow::initializeMusicSongTable() {
 
     QHeaderView *verticalHeader = ui->songTable->verticalHeader();
     verticalHeader->setSectionResizeMode(QHeaderView::ResizeToContents);
+    verticalHeader->setMinimumSectionSize(28); // a little air between the rows, with every cell centered in it
 
     ui->songTable->setAlternatingRowColors(true);
 
@@ -802,4 +787,22 @@ void MainWindow::initializeMusicSongTable() {
 
     stopLongSongTableOperation("MainWindow");
 
+}
+
+// The Play button is filled with the theme's accent color (Themes.qss): near black in Light,
+//   amber in Dark.  The icons are tinted to stand out on it.
+void MainWindow::makePlayPauseIcons(const QString &theme)
+{
+    const QColor iconColor(theme == "Dark" ? "#111111" : "#fafafa");
+    auto tinted = [&](QStyle::StandardPixmap which) {
+        QPixmap pixmap = QApplication::style()->standardPixmap(which);
+        QBitmap mask = pixmap.createMaskFromColor(QColor("transparent"), Qt::MaskInColor);
+        pixmap.fill(iconColor);
+        pixmap.setMask(mask);
+        return new QIcon(pixmap);
+    };
+    delete playIcon;
+    delete pauseIcon;
+    playIcon = tinted(QStyle::SP_MediaPlay);
+    pauseIcon = tinted(QStyle::SP_MediaPause);
 }

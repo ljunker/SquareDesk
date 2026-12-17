@@ -26,10 +26,28 @@
 /* This is the stylesheet for both Light and Dark themes,
 as selected from the Theme menu */
 
+/* COLOR TOKENS (2026-12 refresh, see history/look-redesign-plan.md) ======
+   QSS has no variables, so these are the colors to use, by hand:
+
+   Light ("A", calm and modern)        Dark ("B", stage-ready)
+     window      #ffffff                 window      #0b0d10
+     chrome      #fafafa                 chrome      #111418
+     panel       #ffffff                 panel       #14181d
+     input       #ffffff                 input       #0f1216
+     line        #e4e4e7                 line        #232a32
+     row line    #f4f4f5                 row line    #1a2027
+     text        #09090b                 text        #e8edf2
+     muted text  #71717a                 muted text  #7d8894
+     accent      #18181b (near black)    accent      #f5a524 (amber)
+     on accent   #fafafa                 on accent   #111111
+     selection   #e4e4e7                 selection   #3a2c14 / text #ffe2ad
+     hover       #f4f4f5                 hover       #1f252d
+*/
+
 /* COMBO BOXES, PULLDOWN MENUS =============== */
 QMenu[theme="Dark"] {
-    background-color: #3c3c3c;
-    color: #ccc;
+    background-color: #14181d;
+    color: #e8edf2;
 }
 
 /* QT BUG: can't put qualifier [theme="Dark"]
@@ -40,46 +58,58 @@ because the QAbstractItemView is ignored */
 selector stuff has to be exactly this way */
 #comboBoxCallListProgram[theme="Dark"],
 QComboBox[theme="Dark"] {
-    background-color: #3c3c3c;
-    alternate-background-color: #2d2d2d;
-    color: #ccc;
-    selection-background-color: #8012507b;
+    background-color: #0f1216;
+    alternate-background-color: #14181d;
+    color: #e8edf2;
+    selection-background-color: #3a2c14;
 }
 
 QAbstractItemView[theme="Dark"] {
-    background-color: #3c3c3c;
-    alternate-background-color: #2d2d2d;
-    color: #ccc;
+    background-color: #14181d;
+    alternate-background-color: #111418;
+    color: #e8edf2;
 }
 
 /* QLINEEDIT =========================== */
 QLineEdit[theme="Dark"] {
-    background-color: #3c3c3c;
-    color: #C0C0C0;
-    border: 1px solid #202020;    
+    background-color: #0f1216;
+    color: #e8edf2;
+    border: 1px solid #2a323c;
+    border-radius: 6px;
+    padding: 2px 6px;
 }
 
 QLineEdit[theme="Light"] {
-    color: #000;
-    border: 1px solid #202020;   /* This is weird, but this must be here, or the bgcolor set manually doesn't work */
+    color: #09090b;
+    border: 1px solid #e4e4e7;   /* This is weird, but this must be here, or the bgcolor set manually doesn't work */
+    border-radius: 6px;
+    padding: 2px 6px;
+}
+
+QLineEdit:focus[theme="Dark"] {
+    border: 1px solid #f5a524;
+}
+
+QLineEdit:focus[theme="Light"] {
+    border: 1px solid #a1a1aa;
 }
 
 /* QLINEEDIT =========================== */
 QSpinBox[theme="Dark"] {
-    background-color: #3c3c3c;
-    color: #C0C0C0;
-    border: 1px solid #202020;    
+    background-color: #0f1216;
+    color: #e8edf2;
+    border: 1px solid #2a323c;
 }
 
 QSpinBox[theme="Light"] {
-    color: #000;
+    color: #09090b;
 }
 
 /* QTIMEEDIT =========================== */
 QTimeEdit[theme="Dark"] {
-    background-color: #3c3c3c;
-    color: #C0C0C0;
-    border: 1px solid #202020;    
+    background-color: #0f1216;
+    color: #e8edf2;
+    border: 1px solid #2a323c;
 }
 
 QSpinBox[theme="Light"] {
@@ -88,11 +118,11 @@ QSpinBox[theme="Light"] {
 
 /* LABELS =========================== */
 QLabel[theme="Dark"] {
-    color: #C0C0C0;
+    color: #e8edf2;
 }
 
 QLabel[theme="Light"] {
-    color: #000;
+    color: #09090b;
 }
 
 #volumeLabel[volumeIsMin="true"] {
@@ -101,13 +131,32 @@ QLabel[theme="Light"] {
 }
 
 QLabel#title[flashcall="false"][theme="Light"] {
-    color: #000;
+    color: #09090b;
     font-style: normal;
+    font-weight: 700;
 }
 
 QLabel#title[flashcall="false"][theme="Dark"] {
-    color: #c0c0c0;
+    color: #ffffff;
     font-style: normal;
+    font-weight: 700;
+}
+
+/* elapsed and total time next to the title: the accent color in Dark, so it reads from the stage */
+QLabel#currentLocLabel3[theme="Dark"],
+QLabel#timeSlash[theme="Dark"],
+QLabel#songLengthLabel2[theme="Dark"] {
+    color: #f5a524;
+    font-weight: 600;
+}
+
+QLabel#currentLocLabel3[theme="Light"],
+QLabel#songLengthLabel2[theme="Light"] {
+    font-weight: 600;
+}
+
+QLabel#timeSlash[theme="Light"] {
+    color: #71717a;
 }
 
 QLabel#title[flashcall="true"] {
@@ -126,7 +175,7 @@ QLabel#warningLabelCuesheet[state="IN_PATTER"][theme="Light"] {
 QLabel#warningLabel[state="IN_PATTER"][theme="Dark"],
 QLabel#warningLabelSD[state="IN_PATTER"][theme="Dark"],
 QLabel#warningLabelCuesheet[state="IN_PATTER"][theme="Dark"] {
-    color: #C0C0C0;
+    color: #e8edf2;
     font-style: normal;
 }
 
@@ -169,46 +218,56 @@ QLabel#warningLabelCuesheet[state="BREAK_OVER"] {
 #playlist1Table QLabel,
 #playlist2Table QLabel,
 #playlist3Table QLabel {
-    padding-top: 4px;
-    padding-bottom: 4px;
+    padding-top: 3px;
+    padding-bottom: 3px;
 }
 
 QLabel#playlist1Label[theme="Dark"],
 QLabel#playlist2Label[theme="Dark"],
 QLabel#playlist3Label[theme="Dark"] {
-    color: #CCC;
-    border: 1px solid #383838;
-    background-color: #404040;
+    color: #9aa4ae;
+    background-color: #111418;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 4px 8px;
 }
 
 QLabel#playlist1Label[theme="Light"],
 QLabel#playlist2Label[theme="Light"],
 QLabel#playlist3Label[theme="Light"] {
-    color: #000;
+    color: #52525b;
+    background-color: #fafafa;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 4px 8px;
 }
 
 /* LINES ========================== */
 /* reddish line just under the song title */
-QFrame#line_3 {
-    background-color: #800;
+QFrame#line_3[theme="Light"] {
+    background-color: #e4e4e7;
+}
+
+QFrame#line_3[theme="Dark"] {
+    background-color: #232a32; /* a quiet hairline: amber is kept for what is playing */
 }
 
 /* line dividing top 1/3 from bottom 2/3 */
 QFrame#line_4[theme="Dark"] {
-    background-color: #202020;
+    background-color: #232a32;
 }
 
 QFrame#line_4[theme="Light"] {
-    background-color: #CCC;
+    background-color: #e4e4e7;
 }
 
 /* TOOL BUTTONS ==================== */
 QToolButton[theme="Dark"] {
     /* all types of tool button */
-    background-color: qlineargradient(x1:0 y1:1, x2:0 y2:0, stop:0 #363636, stop:1 #404040);
-    border: 1px solid #1a1a1a;
-    border-radius: 3px;
-    color: #CCC;
+    background-color: #1a1f26;
+    border: 1px solid #2a323c;
+    border-radius: 6px;
+    color: #e8edf2;
 }
 
 QToolButton#loopToggleButton[theme="Dark"] {
@@ -220,42 +279,69 @@ QToolButton#loopToggleButton[theme="Light"] {
 
 QToolButton:hover:!disabled[theme="Dark"]
 {
-    background-color: qlineargradient(x1:0 y1:1, x2:0 y2:0, stop:0 #3F3F3F, stop:1 #484848);
+    background-color: #1f252d;
+    border: 1px solid #3a4450;
 }
 
 QToolButton:pressed:!disabled[theme="Dark"]
 {
-    background-color: qlineargradient(x1:0 y1:1, x2:0 y2:0, stop:0 #262626, stop:1 #363636);
+    background-color: #111418;
 }
 
 /* ----- */
 QToolButton[theme="Light"] {
     /* all types of tool button */
-    background-color: #f2f2f5;
-    border: 1px solid #000;
-    border-radius: 3px;
+    background-color: #ffffff;
+    border: 1px solid #e4e4e7;
+    border-radius: 6px;
+    color: #09090b;
 }
 
 QToolButton:hover:!disabled[theme="Light"]
 {
-    background-color: #ffffff;
+    background-color: #f4f4f5;
 }
 
 QToolButton:pressed:!disabled[theme="Light"]
 {
-    background-color: #E0E0E0;
+    background-color: #e4e4e7;
+}
+
+/* Play is the one button that matters most: it carries the accent color */
+QToolButton#playButton[theme="Light"] {
+    background-color: #18181b;
+    border: 1px solid #18181b;
+}
+QToolButton#playButton:hover:!disabled[theme="Light"] {
+    background-color: #3f3f46;
+}
+QToolButton#playButton[theme="Dark"] {
+    background-color: #f5a524;
+    border: 1px solid #f5a524;
+}
+QToolButton#playButton:hover:!disabled[theme="Dark"] {
+    background-color: #ffb840;
+}
+/* nothing loaded yet: Play is just an ordinary (greyed) button */
+QToolButton#playButton:disabled[theme="Light"] {
+    background-color: #ffffff;
+    border: 1px solid #e4e4e7;
+}
+QToolButton#playButton:disabled[theme="Dark"] {
+    background-color: #1a1f26;
+    border: 1px solid #2a323c;
 }
 
 /* Loop Toggle Button - checked state */
 QToolButton#loopToggleButton:checked[theme="Dark"] {
-    background-color: qlineargradient(x1:0 y1:1, x2:0 y2:0, stop:0 #2a5a2a, stop:1 #3a7a3a);
-    border: 2px solid #4a9a4a;
+    background-color: #3a2c14;
+    border: 1px solid #f5a524;
     qproperty-icon: url(:/graphics/arrow-loop-C-white.png);
 }
 
 QToolButton#loopToggleButton:checked[theme="Light"] {
-    background-color: #c8e6c8;
-    border: 2px solid #4a9a4a;
+    background-color: #e4e4e7;
+    border: 1px solid #18181b;
     qproperty-icon: url(:/graphics/arrow-loop.png);
 }
 
@@ -275,13 +361,13 @@ QToolButton#toolButtonCuesheet2Col[theme="Light"] {
 
 QToolButton#toolButtonCuesheet1Col:checked[theme="Dark"],
 QToolButton#toolButtonCuesheet2Col:checked[theme="Dark"] {
-    background-color: qlineargradient(x1:0 y1:1, x2:0 y2:0, stop:0 #2a5a2a, stop:1 #3a7a3a);
-    border: 2px solid #4a9a4a;
+    background-color: #3a2c14;
+    border: 1px solid #f5a524;
 }
 QToolButton#toolButtonCuesheet1Col:checked[theme="Light"],
 QToolButton#toolButtonCuesheet2Col:checked[theme="Light"] {
-    background-color: #c8e6c8;
-    border: 2px solid #4a9a4a;
+    background-color: #e4e4e7;
+    border: 1px solid #18181b;
 }
 
 /* Cuesheet temporary font size buttons (#1650) */
@@ -309,10 +395,11 @@ QPushButton#pushButtonCueSheetMagicClean[theme="Light"] {
 /* PUSH BUTTONS ===================== */
 QPushButton[theme="Dark"] {
     /* all types of push button */
-    background-color: #3d3d3d;
-    border: 1px solid #000;
-    border-radius: 3px;
-    color: #d2d2d2;
+    background-color: #1a1f26;
+    border: 1px solid #2a323c;
+    border-radius: 6px;
+    color: #e8edf2;
+    padding: 2px 8px;
 }
 
 /* OK/Cancel buttons in dialogs: give them more native-looking proportions
@@ -327,25 +414,46 @@ QDialogButtonBox QPushButton[theme="Dark"] {
 
 QPushButton[theme="Light"] {
     /* all types of push button */
-    background-color: #f2f2f5;
-    border: 1px solid #8f8f91;
-    border-radius: 3px;
+    background-color: #ffffff;
+    border: 1px solid #e4e4e7;
+    border-radius: 6px;
+    color: #09090b;
+    padding: 2px 8px;
+}
+
+/* a checked push button (e.g. Edit Lyrics, Show Palette Tables) carries the accent */
+QPushButton:checked[theme="Light"] {
+    background-color: #18181b;
+    border: 1px solid #18181b;
+    color: #fafafa;
+}
+QPushButton:checked[theme="Dark"] {
+    background-color: #3a2c14;
+    border: 1px solid #f5a524;
+    color: #ffe2ad;
 }
 
 /* hover and pressed looks for all push buttons, the same colors as the tool buttons, so that pointing
    at a push button, and clicking it, visibly registers (the stylesheet replaces the native look, which
    otherwise did this).  Buttons with their own background-color rule (e.g. Lyrics) keep that color. */
 QPushButton:hover:!disabled[theme="Dark"] {
-    background-color: qlineargradient(x1:0 y1:1, x2:0 y2:0, stop:0 #3F3F3F, stop:1 #484848);
+    background-color: #1f252d;
+    border: 1px solid #3a4450;
 }
 QPushButton:pressed:!disabled[theme="Dark"] {
-    background-color: qlineargradient(x1:0 y1:1, x2:0 y2:0, stop:0 #262626, stop:1 #363636);
+    background-color: #111418;
 }
 QPushButton:hover:!disabled[theme="Light"] {
-    background-color: #ffffff;
+    background-color: #f4f4f5;
 }
 QPushButton:pressed:!disabled[theme="Light"] {
-    background-color: #E0E0E0;
+    background-color: #e4e4e7;
+}
+QPushButton:disabled[theme="Light"] {
+    color: #a1a1aa;
+}
+QPushButton:disabled[theme="Dark"] {
+    color: #4b5560;
 }
 
 QPushButton#pushButtonCueSheetEditTitle,
@@ -466,50 +574,55 @@ QPushButton#FXbutton:checked {
 
 /* CLOCK =========================== */
 QLabel#theSVGClock[theme="Light"] {
-    background-color: #e8e8e8;
-    qproperty-hourHandColor: #225;
-    qproperty-minuteHandColor: #444;
-    qproperty-secondHandColor: #A00;
-    qproperty-digitalTimeColor: #7070E0;
-    qproperty-tickColor: #000;
-    qproperty-numberColor: #000;
+    background-color: #ffffff;
+    qproperty-faceColor: #ffffff;
+    qproperty-hourHandColor: #18181b;
+    qproperty-minuteHandColor: #3f3f46;
+    qproperty-secondHandColor: #dc2626;
+    qproperty-digitalTimeColor: #3f3f46;
+    qproperty-tickColor: #a1a1aa;
+    qproperty-numberColor: #71717a;
 }
 
 QLabel#theSVGClock[theme="Dark"] {
-    background-color: #393939;
-    qproperty-hourHandColor: #a0a0a0;
-    qproperty-minuteHandColor: #ddd;
-    qproperty-secondHandColor: #fdfdfd;
-    qproperty-digitalTimeColor: #7070E0;
-    qproperty-tickColor: #989898;
-    qproperty-numberColor: #a0a0a0;
+    background-color: #14181d;
+    qproperty-faceColor: #14181d;
+    qproperty-hourHandColor: #e8edf2;
+    qproperty-minuteHandColor: #c0c8d0;
+    qproperty-secondHandColor: #f5a524;
+    qproperty-digitalTimeColor: #c0c8d0;
+    qproperty-tickColor: #56616d;
+    qproperty-numberColor: #7d8894;
 }
 
 /* STATUS BAR ======================== */
 QStatusBar[theme="Dark"] {
-    background-color: #252525;
-    color: #ccc;
+    background-color: #111418;
+    border-top: 1px solid #232a32;
+    color: #7d8894;
 }
 
 QStatusBar[theme="Light"] {
-    background-color: #e5e5e5;
+    background-color: #fafafa;
+    border-top: 1px solid #e4e4e7;
+    color: #71717a;
 }
 
 /* right side of the status bar */
 QStatusBar QLabel[theme="Dark"] {
-    color: #ccc;
+    color: #7d8894;
 }
 
 QStatusBar QLabel[theme="Light"] {
-    color: #000;
+    color: #71717a;
 }
 
 QWidget#vuMeter[theme="Dark"] {
-    qproperty-bgColor: #212121;
+    qproperty-bgColor: #14181d;
 }
 
 QWidget#vuMeter[theme="Light"] {
-    qproperty-bgColor: #dadada;
+    qproperty-bgColor: #ffffff;
 }
 
 QLabel#pitchLabel {
@@ -517,17 +630,21 @@ QLabel#pitchLabel {
 }
 
 QMainWindow[theme="Dark"] {
-    background-color: #252525;
+    background-color: #0b0d10;
+}
+
+QMainWindow[theme="Light"] {
+    background-color: #fafafa;
 }
 
 /* DIALOGs ==================== */
 QDialog[theme="Dark"] {
-    background-color: #252525;
+    background-color: #0b0d10;
 }
 
 QDialog[theme="Dark"] QCheckBox:unchecked,
 QDialog[theme="Dark"] QCheckBox:checked {
-    color: #ccc;
+    color: #e8edf2;
 }
 
 /* Radio buttons need the same treatment as the check boxes above, or their labels stay black
@@ -535,7 +652,7 @@ QDialog[theme="Dark"] QCheckBox:checked {
    button at all, which is why this rule was never needed before (issue #1740). */
 QDialog[theme="Dark"] QRadioButton:unchecked,
 QDialog[theme="Dark"] QRadioButton:checked {
-    color: #ccc;
+    color: #e8edf2;
 }
 
 /* The Apple Music tab's settings sit in a QScrollArea so the live preview below them always
@@ -844,25 +961,41 @@ QKeySequenceEdit[theme="Dark"] {
 }
 
 #search[theme="Dark"] {
-    background-color: #3c3c3c;
-    color: #ccc;
-    border: 1px solid #1a1a1a;
+    background-color: #0f1216;
+    color: #e8edf2;
+    border: 1px solid #2a323c;
+    border-radius: 6px;
+    padding: 3px 8px;
+}
+
+#search[theme="Light"] {
+    background-color: #ffffff;
+    border: 1px solid #e4e4e7;
+    border-radius: 6px;
+    padding: 3px 8px;
 }
 
 /* TABLE HEADERS ==================== */
 QHeaderView::section[theme="Dark"] {
-    background-color: qlineargradient(x1:0, y1:0, x2:0, y2:1,
-        stop:0 #464646, stop:1 #424242);
-    color: #aaaaaa;
-    padding-left: 4px;
-    border: 1px solid #353535;
-    font: bold 12px;
-    height: 18px;
+    background-color: #111418;
+    color: #7d8894;
+    padding-left: 6px;
+    border: none;
+    border-bottom: 1px solid #232a32;
+    border-right: 1px solid #1a2027;
+    font: bold 11px;
+    height: 22px;
 }
 
 QHeaderView::section[theme="Light"] {
-    font: bold 12px;
-    height: 18px;
+    background-color: #fafafa;
+    color: #71717a;
+    padding-left: 6px;
+    border: none;
+    border-bottom: 1px solid #e4e4e7;
+    border-right: 1px solid #f4f4f5;
+    font: bold 11px;
+    height: 22px;
 }
 
 /* The song table's column-visibility hamburger, which lives on the header viewport rather than
@@ -881,12 +1014,11 @@ QToolButton#songTableCornerMenuButton {
 }
 
 QToolButton#songTableCornerMenuButton[overHiddenColumn="true"][theme="Dark"] {
-    background-color: qlineargradient(x1:0, y1:0, x2:0, y2:1,
-        stop:0 #464646, stop:1 #424242);
+    background-color: #111418;
 }
 
 QToolButton#songTableCornerMenuButton[overHiddenColumn="true"][theme="Light"] {
-    background-color: palette(button);
+    background-color: #fafafa;
 }
 
 /* TABLES and LISTS ==================== */
@@ -901,17 +1033,30 @@ QTreeWidget#treeWidget[theme="Dark"],
 #tableWidgetCurrentSequence[theme="Dark"],
 #tableWidgetCallList[theme="Dark"],
 #sdCurrentSequenceTitle[theme="Dark"] {
-    background-color: #3c3c3c;
-    alternate-background-color: #2d2d2d;
-    color: #ccc;
-    selection-background-color: #12507b;
+    background-color: #14181d;
+    alternate-background-color: #111418;
+    color: #e8edf2;
+    selection-background-color: #3a2c14;
+    selection-color: #ffe2ad;
+    gridline-color: #1a2027;
+}
+
+QTreeWidget#treeWidget[theme="Light"],
+#playlist1Table[theme="Light"],
+#playlist2Table[theme="Light"],
+#playlist3Table[theme="Light"],
+#songTable[theme="Light"] {
+    background-color: #ffffff;
+    alternate-background-color: #fafafa;
+    color: #09090b;
+    gridline-color: #f4f4f5;
 }
 
 /* DATETIME widgets ==================== */
 QDateTimeEdit[theme="Dark"] {
-    background-color: #3c3c3c;
-    color: #ccc;
-    border: 1px solid #1a1a1a;
+    background-color: #0f1216;
+    color: #e8edf2;
+    border: 1px solid #2a323c;
     padding: 1px;
     margin: 1px;
 }
@@ -951,70 +1096,58 @@ QDateTimeEdit::down-arrow[theme="Dark"] {
 
 /* SCROLLBARS ============================ */
 /* https://stackoverflow.com/questions/77769147/how-to-customize-a-qscrollbar */
-QScrollBar:vertical[theme="Dark"] {
-    background: green;
-    margin: 6px 0 6px 0;
+/* slim, flat scroll bars for both themes: a rounded handle on a plain track, no arrow buttons */
+QScrollBar:vertical[theme="Dark"],
+QScrollBar:vertical[theme="Light"] {
+    background: transparent;
+    width: 10px;
+    margin: 2px 1px 2px 1px;
 }
 
-QScrollBar::handle:vertical[theme="Dark"] {
-    background: qlineargradient(x1:0, y1:0, x2:1, y2:0,
-        stop:0 #3f3f3f, stop:1 #383838);
-    min-height: 8px;
-    border: 1px solid;
-    border-left-color: #464646;
-    border-top-color: #444444;
-    border-right-color: #434343;
-    border-bottom-color: #444444;
+QScrollBar:horizontal[theme="Dark"],
+QScrollBar:horizontal[theme="Light"] {
+    background: transparent;
+    height: 10px;
+    margin: 1px 2px 1px 2px;
 }
 
-QScrollBar::add-line:vertical[theme="Dark"],
-QScrollBar::sub-line:vertical[theme="Dark"] {
+QScrollBar::handle:vertical[theme="Dark"],
+QScrollBar::handle:horizontal[theme="Dark"] {
+    background: #2f3842;
+    border-radius: 4px;
+    min-height: 24px;
+    min-width: 24px;
+}
+
+QScrollBar::handle:vertical:hover[theme="Dark"],
+QScrollBar::handle:horizontal:hover[theme="Dark"] {
+    background: #46525e;
+}
+
+QScrollBar::handle:vertical[theme="Light"],
+QScrollBar::handle:horizontal[theme="Light"] {
+    background: #d4d4d8;
+    border-radius: 4px;
+    min-height: 24px;
+    min-width: 24px;
+}
+
+QScrollBar::handle:vertical:hover[theme="Light"],
+QScrollBar::handle:horizontal:hover[theme="Light"] {
+    background: #a1a1aa;
+}
+
+QScrollBar::add-line[theme="Dark"], QScrollBar::sub-line[theme="Dark"],
+QScrollBar::add-line[theme="Light"], QScrollBar::sub-line[theme="Light"] {
     border: none;
-    background: #3e3e3e;
-    subcontrol-origin: margin;
-    height: 6px;
-}
-
-QScrollBar::add-line:vertical[theme="Dark"] {
-    subcontrol-position: bottom;
-}
-
-QScrollBar::sub-line:vertical[theme="Dark"] {
-    subcontrol-position: top;
-}
-
-QScrollBar::up-arrow:vertical[theme="Dark"],
-QScrollBar::down-arrow:vertical[theme="Dark"] {
-    border: 4px solid #434343;
+    background: none;
     width: 0px;
     height: 0px;
 }
 
-QScrollBar::up-arrow:vertical[theme="Dark"] {
-    top: -2px;
-    border-bottom-color: gray;
-}
-
-QScrollBar::down-arrow:vertical[theme="Dark"] {
-    bottom: -2px;
-    border-top-color: gray;
-}
-
-QScrollBar::up-arrow:vertical:hover[theme="Dark"] {
-    border-bottom-color: lightgray;
-}
-
-QScrollBar::down-arrow:vertical:hover[theme="Dark"] {
-    border-top-color: lightgray
-}
-
-QScrollBar::add-page:vertical[theme="Dark"],
-QScrollBar::sub-page:vertical[theme="Dark"] {
-    background: #343434;
-}
-
-QScrollBar::add-page:vertical[theme="Dark"] {
-    background-position: bottom;
+QScrollBar::add-page[theme="Dark"], QScrollBar::sub-page[theme="Dark"],
+QScrollBar::add-page[theme="Light"], QScrollBar::sub-page[theme="Light"] {
+    background: none;
 }
 
 /* SEEK BAR ============================ */
@@ -1024,18 +1157,18 @@ QGraphicsView {
 }
 
 QSlider#seekBar[theme="Dark"] {
-    qproperty-bgColor: #1a1a1a;
-    qproperty-darkeningColor: #80000000;
-    qProperty-loopColor: #00a7f4;
-    qProperty-currentPositionColor: #00f700;
+    qproperty-bgColor: #0f1216;
+    qproperty-darkeningColor: #a0000000;
+    qProperty-loopColor: #7ab8ff;
+    qProperty-currentPositionColor: #f5a524;
     /* TODO: add colors for singers, and for sections */
 }
 
 QSlider#seekBar[theme="Light"] {
-    qproperty-bgColor: #d5d5d5;
-    qproperty-darkeningColor: #30000000;
-    qProperty-loopColor: #00a7f4;
-    qProperty-currentPositionColor: #00f700;
+    qproperty-bgColor: #f4f4f5;
+    qproperty-darkeningColor: #28000000;
+    qProperty-loopColor: #2563eb;
+    qProperty-currentPositionColor: #18181b;
     /* TODO: add colors for singers, and for sections */
 }
 
@@ -1053,9 +1186,19 @@ QSlider#seekBar[theme="Light"] {
 #playlist3Label[theme="Light"],
 #playlist3Table[theme="Light"],
 #songTable[theme="Light"] {
-    border: 1px solid #bababa;
-    /* bababa */
-    selection-background-color: #A0D2FF;
+    border: 1px solid #e4e4e7;
+    selection-background-color: #e4e4e7;
+    selection-color: #09090b;
+}
+
+/* the control panels in the top third are cards: white, rounded, a hairline border */
+#tempoPitchFrame[theme="Light"],
+#VUvolumeFrame[theme="Light"],
+#EQframe[theme="Light"],
+#clockFrame[theme="Light"],
+#musicCuesheetPanel[theme="Light"] {
+    background-color: #ffffff;
+    border-radius: 8px;
 }
 
 #tempoPitchFrame[theme="Dark"],
@@ -1071,7 +1214,38 @@ QSlider#seekBar[theme="Light"] {
 #playlist3Label[theme="Dark"],
 #playlist3Table[theme="Dark"],
 #songTable[theme="Dark"] {
-    border: 1px solid #2b2b2b;
+    border: 1px solid #232a32;
+}
+
+#tempoPitchFrame[theme="Dark"],
+#VUvolumeFrame[theme="Dark"],
+#EQframe[theme="Dark"],
+#clockFrame[theme="Dark"],
+#musicCuesheetPanel[theme="Dark"] {
+    background-color: #14181d;
+    border-radius: 10px;
+}
+
+/* the player (title, waveform, transport) is a card like its neighbours */
+#blobFrame[theme="Light"] {
+    background-color: #ffffff;
+    border: 1px solid #e4e4e7;
+    border-radius: 8px;
+}
+#blobFrame[theme="Dark"] {
+    background-color: #14181d;
+    border: 1px solid #232a32;
+    border-radius: 10px;
+}
+
+/* the lists get the same rounded hairline frame as the cards */
+#treeWidget[theme="Light"], #songTable[theme="Light"],
+#playlist1Table[theme="Light"], #playlist2Table[theme="Light"], #playlist3Table[theme="Light"] {
+    border-radius: 8px;
+}
+#treeWidget[theme="Dark"], #songTable[theme="Dark"],
+#playlist1Table[theme="Dark"], #playlist2Table[theme="Dark"], #playlist3Table[theme="Dark"] {
+    border-radius: 10px;
 }
 
 /* TAB BAR ============================ */
@@ -1080,39 +1254,28 @@ QTabWidget::tab-bar[theme="Dark"] {
 }
 
 QTabWidget::pane[theme="Dark"] {
-    border-left: 1px solid #444444;
-    border-right: 1px solid #444444;
-    border-bottom: 1px solid #444444;
-    border-top: 1px solid 525252;
+    border: none;
+    border-top: 1px solid #232a32;
     top: -1px;
-    background: #393939;
+    background: #0b0d10;
 }
 
 QTabBar::tab[theme="Dark"] {
-    background: #303030;
-    border-left: 1px solid #4d4d4d;
-    border-right: 1px solid #4d4d4d;
-    border-top: 1px solid #4d4d4d;
-    border-bottom: 1px solid #272727;
-    border-top-left-radius: 3px;
-    border-top-right-radius: 3px;
-    padding-left: 8px;
-    padding-right: 8px;
-    padding-top: 3px;
-    padding-bottom: 3px;
-    color: #d4d4d4;
-    margin-left: 0.5px;
-    margin-right: 0.5px;
+    background: transparent;
+    border: none;
+    border-radius: 8px;
+    padding: 4px 14px;
+    margin: 4px 2px 6px 2px;
+    color: #7d8894;
+}
+
+QTabBar::tab:hover:!selected[theme="Dark"] {
+    color: #e8edf2;
 }
 
 QTabBar::tab:selected[theme="Dark"] {
-    background: #393939;
-    border-left: 1px solid #525252;
-    border-right: 1px solid #525252;
-    border-top: 1px solid #525252;
-    border-bottom: 1px solid #393939;
-    /*	 margin-bottom: -1px;  */
-    padding-top: 1px;
+    background: #1f252d;
+    color: #ffffff;
 }
 
 /* ----- */
@@ -1121,39 +1284,28 @@ QTabWidget::tab-bar[theme="Light"] {
 }
 
 QTabWidget::pane[theme="Light"] {
-    border-left: 1px solid #444444;
-    border-right: 1px solid #444444;
-    border-bottom: 1px solid #444444;
-    border-top: 1px solid 525252;
+    border: none;
+    border-top: 1px solid #e4e4e7;
     top: -1px;
-    background: #e5e5e5;
+    background: #fafafa;
 }
 
 QTabBar::tab[theme="Light"] {
-    background: #d5d5d5;
-    border-left: 1px solid #4d4d4d;
-    border-right: 1px solid #4d4d4d;
-    border-top: 1px solid #4d4d4d;
-    border-bottom: 1px solid #272727;
-    border-top-left-radius: 3px;
-    border-top-right-radius: 3px;
-    padding-left: 8px;
-    padding-right: 8px;
-    padding-top: 3px;
-    padding-bottom: 3px;
-    color: #000;
-    margin-left: 0.5px;
-    margin-right: 0.5px;
+    background: transparent;
+    border: none;
+    border-radius: 6px;
+    padding: 4px 14px;
+    margin: 4px 2px 6px 2px;
+    color: #71717a;
+}
+
+QTabBar::tab:hover:!selected[theme="Light"] {
+    color: #09090b;
 }
 
 QTabBar::tab:selected[theme="Light"] {
-    background: #e5e5e5;
-    border-left: 1px solid #525252;
-    border-right: 1px solid #525252;
-    border-top: 1px solid #525252;
-    border-bottom: 1px solid #e5e5e5;
-    /*	 margin-bottom: -1px;  */
-    padding-top: 1px;
+    background: #e4e4e7;
+    color: #09090b;
 }
 
 
@@ -1161,8 +1313,8 @@ QTabBar::tab:selected[theme="Light"] {
 #auditionButton {
     background-color: transparent;
     border: none;
-    border-radius: 0px;
-    qproperty-iconSize: 26px;
+    border-radius: 4px;
+    qproperty-iconSize: 18px;
 }
 
 #auditionButton:hover:!disabled[theme="Dark"]
@@ -1192,66 +1344,66 @@ QToolTip {
 #midKnob[theme="Light"], 
 #bassKnob[theme="Light"]
 {
-	qproperty-knobFile: "knobs/knob_bg_light.svg";
-	qproperty-needleFile: "knobs/knob_indicator_light.svg";
-	qproperty-arcColor: "#009CFF";
+	qproperty-knobFile: "knobs/knob_flat_light.svg";
+	qproperty-needleFile: "knobs/knob_needle_flat_light.svg";
+	qproperty-arcColor: "#18181b";
 }
 
 #trebleKnob[theme="Dark"],
 #midKnob[theme="Dark"], 
 #bassKnob[theme="Dark"]
 {
-	qproperty-knobFile: "knobs/knob_bg_dark.svg";
-	qproperty-needleFile: "knobs/knob_indicator_dark.svg";
-	qproperty-arcColor: "#808080";
+	qproperty-knobFile: "knobs/knob_flat_dark.svg";
+	qproperty-needleFile: "knobs/knob_needle_flat_dark.svg";
+	qproperty-arcColor: "#f5a524";
 }
 
 /* Pitch, Tempo, Volume sliders ============= */	
 #pitchSlider[theme="Light"]
 {
-	qproperty-bgFile: "sliders/slider_light_pitchtempo.svg";
-	qproperty-handleFile: "sliders/knob_light.svg";
-	qproperty-veinColor: "#009CFF";
+	qproperty-bgFile: "sliders/slider_flat_light_pitchtempo.svg";
+	qproperty-handleFile: "sliders/handle_flat_light.svg";
+	qproperty-veinColor: "#18181b";
 	qproperty-centerVeinType: true;
 }
 
 #tempoSlider[theme="Light"]
 {
-	qproperty-bgFile: "sliders/slider_light_pitchtempo.svg";
-	qproperty-handleFile: "sliders/knob_light.svg";
-	qproperty-veinColor: "#009CFF";
+	qproperty-bgFile: "sliders/slider_flat_light_pitchtempo.svg";
+	qproperty-handleFile: "sliders/handle_flat_light.svg";
+	qproperty-veinColor: "#18181b";
 	qproperty-centerVeinType: true;
 }
 
 #volumeSlider[theme="Light"]
 {
-	qproperty-bgFile: "sliders/slider_light_volume.svg";
-	qproperty-handleFile: "sliders/knob_light.svg";
-	qproperty-veinColor: "#009CFF";
+	qproperty-bgFile: "sliders/slider_flat_light_volume.svg";
+	qproperty-handleFile: "sliders/handle_flat_light.svg";
+	qproperty-veinColor: "#18181b";
 	qproperty-centerVeinType: false;
 }
 
 #pitchSlider[theme="Dark"]
 {
-	qproperty-bgFile: "sliders/slider_dark_pitchtempo.svg";
-	qproperty-handleFile: "sliders/knob_dark.svg";
-	qproperty-veinColor: "#177D0F";
+	qproperty-bgFile: "sliders/slider_flat_dark_pitchtempo.svg";
+	qproperty-handleFile: "sliders/handle_flat_dark.svg";
+	qproperty-veinColor: "#f5a524";
 	qproperty-centerVeinType: true;
 }
 
 #tempoSlider[theme="Dark"]
 {
-	qproperty-bgFile: "sliders/slider_dark_pitchtempo.svg";
-	qproperty-handleFile: "sliders/knob_dark.svg";
-	qproperty-veinColor: "#CA4E09";
+	qproperty-bgFile: "sliders/slider_flat_dark_pitchtempo.svg";
+	qproperty-handleFile: "sliders/handle_flat_dark.svg";
+	qproperty-veinColor: "#f5a524";
 	qproperty-centerVeinType: true;
 }
 
 #volumeSlider[theme="Dark"]
 {
-	qproperty-bgFile: "sliders/slider_dark_volume.svg";
-	qproperty-handleFile: "sliders/knob_dark.svg";
-	qproperty-veinColor: "#00797B";
+	qproperty-bgFile: "sliders/slider_flat_dark_volume.svg";
+	qproperty-handleFile: "sliders/handle_flat_dark.svg";
+	qproperty-veinColor: "#f5a524";
 	qproperty-centerVeinType: false;
 }
 
@@ -1286,10 +1438,78 @@ QToolButton#toolButtonCuesheetAutoScroll[autoScrollIcon="never"][theme="Light"] 
 }
 
 QToolButton#toolButtonCuesheetAutoScroll:checked[theme="Dark"] {
-    background-color: qlineargradient(x1:0 y1:1, x2:0 y2:0, stop:0 #2a5a2a, stop:1 #3a7a3a);
-    border: 2px solid #4a9a4a;
+    background-color: #3a2c14;
+    border: 1px solid #f5a524;
 }
 QToolButton#toolButtonCuesheetAutoScroll:checked[theme="Light"] {
-    background-color: #c8e6c8;
-    border: 2px solid #4a9a4a;
+    background-color: #e4e4e7;
+    border: 1px solid #18181b;
+}
+
+/* CUESHEET PANEL NEXT TO THE MUSIC TAB (mainwindow_cuesheetpanel.cpp) ========= */
+#musicCuesheetHeader[theme="Light"] {
+    background-color: #fafafa;
+    border-bottom: 1px solid #e4e4e7;
+    border-top-left-radius: 8px;
+    border-top-right-radius: 8px;
+}
+#musicCuesheetHeader[theme="Dark"] {
+    background-color: #111418;
+    border-bottom: 1px solid #232a32;
+    border-top-left-radius: 10px;
+    border-top-right-radius: 10px;
+}
+QLabel#musicCuesheetTitle[theme="Light"] {
+    color: #71717a;
+    font-weight: 600;
+}
+QLabel#musicCuesheetTitle[theme="Dark"] {
+    color: #7d8894;
+    font-weight: 600;
+}
+#musicCuesheetPanel #textBrowserCueSheet {
+    border: none;
+}
+#musicCuesheetHeader QToolButton {
+    padding: 3px 9px;
+    border-radius: 6px;
+}
+#musicCuesheetHeader QToolButton[theme="Dark"] {
+    background-color: #1a1f25;
+    border: 1px solid #2c343e;
+    color: #d5dbe1;
+}
+#musicCuesheetHeader QToolButton[theme="Light"] {
+    background-color: #ffffff;
+    border: 1px solid #e4e4e7;
+    color: #27272a;
+}
+/* an empty cuesheet view (no song, or no cuesheet) must not glow white on a dark stage; a loaded
+   cuesheet paints its own page color from cuesheet2.css on top of this */
+#textBrowserCueSheet[theme="Dark"] {
+    background-color: #0f1216;
+}
+
+/* ROOMIER LISTS (2026-12 refresh) ===============================================
+   (the song table's row height has a floor in code: setMinimumSectionSize in mainwindow_init_music.cpp) */
+QTreeWidget#treeWidget::item {
+    padding-top: 2px;
+    padding-bottom: 2px;
+    border-radius: 4px;
+}
+QTreeWidget#treeWidget::item:selected[theme="Light"] {
+    background-color: #e4e4e7;
+    color: #09090b;
+}
+QTreeWidget#treeWidget::item:selected[theme="Dark"] {
+    background-color: #3a2c14;
+    color: #ffe2ad;
+}
+
+/* the part of the song already played: a veil in the accent color */
+QSlider#seekBar[theme="Dark"] {
+    qproperty-playedColor: #38f5a524;
+}
+QSlider#seekBar[theme="Light"] {
+    qproperty-playedColor: #1c18181b;
 }

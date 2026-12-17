@@ -30,6 +30,7 @@ SOURCES += main.cpp\
     mainwindow_tags.cpp \
     mainwindow_songload.cpp \
     mainwindow_sessions.cpp \
+    mainwindow_eveningplanner.cpp \
     mainwindow_calllist.cpp \
     mainwindow_treewidget.cpp \
     mainwindow_palette.cpp \

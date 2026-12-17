@@ -318,7 +318,7 @@ void SongSettings::getSongPlayHistory(SongPlayEvent &event,
 void SongSettings::getSongAges(QHash<QString,QString> &ages, QHash<QString,QDateTime> *lastPlayed)
 {
     if (club_for_ages_id != kClubAll) {
-        getSongAgesForClub(ages, lastPlayed);
+        getSongAgesForClub(club_for_ages_id, ages, lastPlayed);
         return;
     }
 
@@ -357,10 +357,18 @@ void SongSettings::getSongAges(QHash<QString,QString> &ages, QHash<QString,QDate
 //
 // Only SquareDesk's own plays count, for now: imported Apple Music plays are left out.  They still
 //   show under All.
-void SongSettings::getSongAgesForClub(QHash<QString,QString> &ages, QHash<QString,QDateTime> *lastPlayed)
+QHash<QString,QDateTime> SongSettings::lastPlayedAtClub(int clubID)
+{
+    QHash<QString,QString> ages;
+    QHash<QString,QDateTime> lastPlayed;
+    getSongAgesForClub(clubID, ages, &lastPlayed);
+    return lastPlayed;
+}
+
+void SongSettings::getSongAgesForClub(int clubID, QHash<QString,QString> &ages, QHash<QString,QDateTime> *lastPlayed)
 {
     const QDateTime nowUtc = QDateTime::currentDateTimeUtc();
-    const ClubPlayMatcher matcher = clubPlayMatcher(getClubInfo(), club_for_ages_id, QDate::currentDate());
+    const ClubPlayMatcher matcher = clubPlayMatcher(getClubInfo(), clubID, QDate::currentDate());
     if (matcher.inside && matcher.windows.isEmpty()) {
         return;   // a club with no events: nothing can count
     }

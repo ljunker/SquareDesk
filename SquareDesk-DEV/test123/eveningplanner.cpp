@@ -28,6 +28,8 @@
 #include <QHash>
 #include <QtGlobal>
 
+#include <algorithm>
+
 namespace {
 
 const qint64 kMinuteMS = 60 * 1000;
@@ -290,4 +292,67 @@ QList<PlaylistCsvRow> playlistRowsFromTips(const QList<PlannedTip> &tips)
         }
     }
     return rows;
+}
+
+bool tagsContain(const QString &tags, const QString &tag)
+{
+    const QString wanted = tag.trimmed();
+    if (wanted.isEmpty()) {
+        return false;
+    }
+    const QStringList list = tags.split(QLatin1Char(' '), Qt::SkipEmptyParts);
+    for (const QString &t : list) {
+        if (t.compare(wanted, Qt::CaseInsensitive) == 0) {
+            return true;
+        }
+    }
+    return false;
+}
+
+PlannedSong::Kind plannedKindForType(const QString &type, const QStringList &patterTypes,
+                                     const QStringList &singingTypes)
+{
+    const QString t = type.trimmed();
+    if (t.isEmpty()) {
+        return PlannedSong::Other;
+    }
+    if (patterTypes.contains(t, Qt::CaseInsensitive)) {
+        return PlannedSong::Patter;
+    }
+    if (singingTypes.contains(t, Qt::CaseInsensitive)) {
+        return PlannedSong::Singing;
+    }
+    return PlannedSong::Other;
+}
+
+double plannedBpm(int tempo, bool tempoIsPercent)
+{
+    return (tempo > 0 && !tempoIsPercent) ? double(tempo) : 0.0;
+}
+
+PlannedSong PlannerSongIndex::songFor(const PlaylistCsvRow &row) const
+{
+    PlannedSong song = byPath.value(row.path);
+    song.row = row;
+    return song;
+}
+
+void PlannerSongIndex::add(const PlannedSong &song)
+{
+    byPath.insert(song.row.path, song);
+    if (song.hasPlannerTag) {
+        pool.append(song.row.path);
+    }
+}
+
+void PlannerSongIndex::sortPool()
+{
+    std::sort(pool.begin(), pool.end(), [this](const QString &a, const QString &b) {
+        const int kindA = int(byPath.value(a).kind);
+        const int kindB = int(byPath.value(b).kind);
+        if (kindA != kindB) {
+            return kindA < kindB; // Patter, Singing, Other
+        }
+        return a.compare(b, Qt::CaseInsensitive) < 0;
+    });
 }

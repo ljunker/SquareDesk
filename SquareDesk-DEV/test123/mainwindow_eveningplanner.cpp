@@ -1,0 +1,111 @@
+/****************************************************************************
+**
+** Copyright (C) 2016-2026 Mike Pogue, Dan Lyke
+** Contact: mpogue @ zenstarstudio.com
+**
+** This file is part of the SquareDesk application.
+**
+** $SQUAREDESK_BEGIN_LICENSE$
+**
+** Commercial License Usage
+** For commercial licensing terms and conditions, contact the authors via the
+** email address above.
+**
+** GNU General Public License Usage
+** This file may be used under the terms of the GNU
+** General Public License version 2.0 or (at your option) the GNU General
+** Public license version 3 or any later version approved by the KDE Free
+** Qt Foundation. The licenses are as published by the Free Software
+** Foundation and appear in the file LICENSE.GPL2 and LICENSE.GPL3
+** included in the packaging of this file.
+**
+** $SQUAREDESK_END_LICENSE$
+**
+****************************************************************************/
+
+// The evening planner's view of the music folder (issue #47): for one club, what each song is
+//   (patter, singing call, ...), its length, BPM, when it was last played at this club, and
+//   whether it has the planner tag.  The checks themselves are in eveningplanner.cpp.
+
+#include "mainwindow.h"
+
+#include "eveningplanner.h"
+#include "playlist_constants.h"
+
+PlannerSongIndex MainWindow::collectPlannerSongs(int clubID)
+{
+    PlannerSongIndex index;
+    if (pathStack == nullptr) {
+        return index;
+    }
+
+    const QString plannerTag = prefsManager.GetplannerTag();
+
+    // two queries for all songs, as loadMusicList() does
+    QHash<QString, SongSetting> settingsByKey;
+    songSettings.loadSettingsForAllSongs(settingsByKey);
+    const QHash<QString, QDateTime> lastPlayed = songSettings.lastPlayedAtClub(clubID);
+
+    QList<PlannedSong> songs;
+    QStringList absolutePaths;      // parallel to songs
+    QStringList poolSingingCalls;   // the ones whose lengths the planner needs
+
+    for (const QString &entry : std::as_const(*pathStack)) {
+        const QStringList parts = entry.split(PATH_SEPARATOR); // "type#!#<absolute path>"
+        if (parts.size() < 2) {
+            continue;
+        }
+        const QString &type = parts[0];
+        const QString &absolutePath = parts[1];
+        const QString key = songSettings.songKeyFor(absolutePath);
+        const SongSetting settings = settingsByKey.value(key);
+
+        PlannedSong song;
+        QString relativePath = absolutePath;
+        relativePath.replace(musicRootPath, ""); // as playlists_save.cpp writes it
+
+        const int pitch = settings.isSetPitch() ? settings.getPitch() : 0;
+        const int tempo = settings.isSetTempo() ? settings.getTempo() : 0;
+        const bool tempoIsPercent = settings.isSetTempoIsPercent() && settings.getTempoIsPercent();
+        song.row = {relativePath, QString::number(pitch), QString::number(tempo) + (tempoIsPercent ? "%" : "")};
+
+        song.kind = plannedKindForType(type, songTypeNamesForPatter, songTypeNamesForSinging);
+        song.bpm = plannedBpm(tempo, tempoIsPercent);
+        song.lastPlayedHere = lastPlayed.value(key);
+        song.hasPlannerTag = settings.isSetTags() && tagsContain(settings.getTags(), plannerTag);
+
+        if (song.kind == PlannedSong::Singing && song.hasPlannerTag) {
+            poolSingingCalls.append(absolutePath);
+        }
+        songs.append(song);
+        absolutePaths.append(absolutePath);
+    }
+
+    // Lengths: everything measured before comes from the DB; the pool's singing calls that were
+    //   never measured are measured now, once ever (patter length doesn't matter: it is looped).
+    warmDurationCache(poolSingingCalls);
+    for (int i = 0; i < songs.size(); i++) {
+        if (songs[i].kind == PlannedSong::Singing) {
+            songs[i].durationMS = cachedSongDurationMS(absolutePaths[i]);
+        }
+        index.add(songs[i]);
+    }
+    index.sortPool();
+    return index;
+}
+
+// The planner's settings, with the evening's club
+PlannerParams MainWindow::plannerParams(int clubID)
+{
+    PlannerParams params;
+    params.tipMinutes = qMax(1, prefsManager.GetplannerTipMinutes());
+    params.patterMinutes = qMax(0, prefsManager.GetplannerPatterMinutes());
+    const QList<ClubInfo> clubs = songSettings.getClubInfo();
+    for (const ClubInfo &club : clubs) {
+        if (club.id == clubID) {
+            params.recentDays = club.recent_days;
+            break;
+        }
+    }
+    return params;
+}

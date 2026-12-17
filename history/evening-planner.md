@@ -1,13 +1,24 @@
 # Evening planner per club (#47) — plan
 
-Status: steps 1 (logic + tests) and 2 (per-club "recent" setting) done on
-`feature/evening-planner`; steps 3-6 open.
+Status: steps 1 (logic + tests), 2 (per-club "recent" setting) and 3 (song data) done on
+`feature/evening-planner`; steps 4-6 open.
 
 Step 2 as built: `ClubInfo::recent_days` (default `kDefaultClubRecentDays` = 28), column
 `clubs.recent_days INTEGER DEFAULT 28` (added to existing databases on open), read and written
 by `getClubInfo()`/`setClubInfo()`, and a spin box in weeks in Preferences > Clubs below the
 name. A value that is not whole weeks is shown rounded and only changed when edited. Not
 checked in the running app yet.
+
+Step 3 as built: `MainWindow::collectPlannerSongs(clubID)` (`mainwindow_eveningplanner.cpp`)
+returns a `PlannerSongIndex`: every song of `pathStack` by its playlist path, and the pool
+(songs with the planner tag, patter first). Kind from the folder type, BPM from the song's
+saved tempo when it is in BPM (not percent; no ID3/beat detection), length of singing calls
+from the duration cache (the pool's unmeasured ones are measured, once ever), last play at the
+club from the new `SongSettings::lastPlayedAtClub()`. `plannerParams(clubID)` gives the
+settings with the club's `recent_days`. The planner tag and the tip and patter minutes are
+hidden preferences for now (`plannerTag` = "planner", `plannerTipMinutes` = 15,
+`plannerPatterMinutes` = 7); the dialog decides where they are shown. Nothing calls
+`collectPlannerSongs()` yet.
 
 Step 1 as built: `eveningplanner.{h,cpp}` with `checkEveningPlan()`, `tipContentMS()`,
 `tipsFromPlaylistRows()`/`playlistRowsFromTips()`; `isPlaylistMarkerPath()` in

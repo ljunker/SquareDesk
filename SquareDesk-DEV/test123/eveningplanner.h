@@ -51,8 +51,10 @@
 #define EVENINGPLANNER_H
 
 #include <QDateTime>
+#include <QHash>
 #include <QList>
 #include <QString>
+#include <QStringList>
 
 #include <functional>
 
@@ -124,5 +126,35 @@ qint64 tipContentMS(const PlannedTip &tip, const PlannerParams &params = Planner
 QList<PlannedTip> tipsFromPlaylistRows(const QList<PlaylistCsvRow> &rows,
                                        const std::function<PlannedSong(const PlaylistCsvRow &)> &songFor);
 QList<PlaylistCsvRow> playlistRowsFromTips(const QList<PlannedTip> &tips);
+
+// --- What the planner knows about songs -----------------------------------------------------
+
+// Whether a song's tags, as SongSetting keeps them (separated by spaces), hold this tag.
+//   Case is ignored; an empty tag is in no song.
+bool tagsContain(const QString &tags, const QString &tag);
+
+// A song's kind from its type (the music folder it is in), with the type names from
+//   Preferences > Music.  Case is ignored.  Vocals ("called") and extras are Other.
+PlannedSong::Kind plannedKindForType(const QString &type, const QStringList &patterTypes,
+                                     const QStringList &singingTypes);
+
+// The BPM a song's saved tempo gives: the tempo itself, if it is in BPM; 0 (unknown) if it is in
+//   percent or not set (tempo <= 0).
+double plannedBpm(int tempo, bool tempoIsPercent);
+
+// Every song the planner can know about, for one club, by its path relative to the music
+//   folder (as playlists write it), and the pool: the songs with the planner tag.
+struct PlannerSongIndex {
+    QHash<QString, PlannedSong> byPath;
+    QStringList pool; // patter first, then singing calls, then the rest; each by path
+
+    // The song a playlist row names, with the row's pitch and tempo; a song that is not in the
+    //   music folder (any more) comes back as Other, without the planner tag.
+    PlannedSong songFor(const PlaylistCsvRow &row) const;
+
+    // Adds a song; it goes into the pool if it has the planner tag.  Call sortPool() when done.
+    void add(const PlannedSong &song);
+    void sortPool();
+};
 
 #endif // EVENINGPLANNER_H

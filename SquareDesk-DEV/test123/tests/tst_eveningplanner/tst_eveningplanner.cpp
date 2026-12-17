@@ -97,6 +97,11 @@ private slots:
 
     void playlistRoundTrip();
     void songsBeforeFirstMarker();
+
+    void tags();
+    void kindForType();
+    void bpmFromTempo();
+    void songIndex();
 };
 
 void TestEveningPlanner::markerPath_data()
@@ -311,6 +316,62 @@ void TestEveningPlanner::songsBeforeFirstMarker()
     QCOMPARE(tips[0].songs.size(), 1);
     QCOMPARE(tips[0].songs[0].kind, PlannedSong::Other); // no songFor: nothing known
     QCOMPARE(playlistRowsFromTips(tips), rows);
+}
+
+void TestEveningPlanner::tags()
+{
+    QVERIFY(tagsContain("planner fast", "planner"));
+    QVERIFY(tagsContain("fast  Planner", "planner"));   // case, double space
+    QVERIFY(tagsContain("planner", " planner "));
+    QVERIFY(!tagsContain("planners fast", "planner"));  // whole tags only
+    QVERIFY(!tagsContain("", "planner"));
+    QVERIFY(!tagsContain("planner", ""));
+}
+
+void TestEveningPlanner::kindForType()
+{
+    const QStringList patter = {"patter"};
+    const QStringList singing = {"singing", "singing calls"};
+    QCOMPARE(plannedKindForType("patter", patter, singing), PlannedSong::Patter);
+    QCOMPARE(plannedKindForType("Singing", patter, singing), PlannedSong::Singing);
+    QCOMPARE(plannedKindForType("singing calls", patter, singing), PlannedSong::Singing);
+    QCOMPARE(plannedKindForType("vocals", patter, singing), PlannedSong::Other);
+    QCOMPARE(plannedKindForType("", patter, {""}), PlannedSong::Other); // an empty type name matches nothing
+}
+
+void TestEveningPlanner::bpmFromTempo()
+{
+    QCOMPARE(plannedBpm(126, false), 126.0);
+    QCOMPARE(plannedBpm(100, true), 0.0);
+    QCOMPARE(plannedBpm(0, false), 0.0);
+}
+
+void TestEveningPlanner::songIndex()
+{
+    PlannerSongIndex index;
+    PlannedSong untagged = singing("Z");
+    untagged.hasPlannerTag = false;
+    PlannedSong vocal = singing("V");
+    vocal.kind = PlannedSong::Other;
+    index.add(singing("b"));
+    index.add(untagged);
+    index.add(vocal);
+    index.add(patter("C"));
+    index.add(singing("A"));
+    index.sortPool();
+
+    QCOMPARE(index.pool, QStringList({"/patter/C.mp3", "/singing/A.mp3", "/singing/b.mp3", "/singing/V.mp3"}));
+
+    // a playlist row keeps its own pitch and tempo
+    const PlannedSong a = index.songFor({"/singing/A.mp3", "-2", "98%"});
+    QCOMPARE(a.kind, PlannedSong::Singing);
+    QVERIFY(a.hasPlannerTag);
+    QCOMPARE(a.row, PlaylistCsvRow({"/singing/A.mp3", "-2", "98%"}));
+
+    const PlannedSong gone = index.songFor({"/singing/gone.mp3", "0", "0"});
+    QCOMPARE(gone.kind, PlannedSong::Other);
+    QVERIFY(!gone.hasPlannerTag);
+    QCOMPARE(gone.row.path, QString("/singing/gone.mp3"));
 }
 
 QTEST_GUILESS_MAIN(TestEveningPlanner)

@@ -55,6 +55,7 @@
 //   mainwindow_treewidget.cpp      the tree on the left (Tracks, Playlists, Apple Music)
 //   mainwindow_palette.cpp         the three palette slots (playlists below the song table)
 //   mainwindow_sessions.cpp        sessions and clubs, song ages
+//   mainwindow_eveningplanner.cpp  the evening planner's song data (issue #47)
 //   mainwindow_audition.cpp        auditioning (preview playback)
 //   mainwindow_soundfx.cpp         sound effects
 //   mainwindow_metadata.cpp        ID3 tags, durations, BPM
@@ -187,6 +188,8 @@ class RemoteControlServer;
 // Precomputed song/cuesheet info for Levels-column fuzzy matching (defined in mainwindow_cuesheets_internal.h)
 struct LeveledCuesheet;
 struct SongMatchInfo;
+struct PlannerSongIndex;   // eveningplanner.h
+struct PlannerParams;
 
 #include "sdwebview.h"    // SDWebView: WKWebView on macOS, QWebEngineView with USE_QWEBENGINE (#1791)
 
@@ -1390,6 +1393,11 @@ private:
     qint64 getSongDurationMS(const QString &pathname);     // 0, if the file can't be read
     qint64 cachedSongDurationMS(const QString &pathname);  // 0, if not in the cache
     void   warmDurationCache(const QStringList &pathnames);
+
+    // Evening planner (issue #47): every song in the music folder as the planner sees it, for
+    //   one club, and the planner's settings for that club; see mainwindow_eveningplanner.cpp
+    PlannerSongIndex collectPlannerSongs(int clubID);
+    PlannerParams plannerParams(int clubID);
     void   fillDurationColumn();   // catch up the cells, when the column is revealed
 
     // Measuring a duration is expensive enough that it is worth never doing twice: an MP3 with

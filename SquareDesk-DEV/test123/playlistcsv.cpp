@@ -27,6 +27,8 @@
 
 #include "playlist_constants.h"
 
+#include <QRegularExpression>
+
 // Adapted from: https://github.com/hnaohiro/qt-csv/blob/master/csv.cpp
 // Adapted from: https://github.com/hnaohiro/qt-csv/blob/master/csv.cpp
 QStringList parseCsvLine(const QString &string)
@@ -122,4 +124,15 @@ QList<PlaylistCsvRow> readPlaylistCsv(QTextStream &in)
         rows.append({fields[0], fields[1], fields[2]});
     }
     return rows;
+}
+
+bool isPlaylistMarkerPath(const QString &path)
+{
+    static const QRegularExpression dotMusicSuffix(SUPPORTED_AUDIO_EXTENSIONS_REGEX,
+                                                   QRegularExpression::CaseInsensitiveOption);
+    QString shortTitle = path.split('/').last();
+    shortTitle.replace(dotMusicSuffix, "");
+
+    static const QRegularExpression markerPattern("[=\\-_+]{3,}");
+    return markerPattern.match(shortTitle).hasMatch();
 }

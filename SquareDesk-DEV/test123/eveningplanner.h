@@ -1,0 +1,128 @@
+/****************************************************************************
+**
+** Copyright (C) 2016-2026 Mike Pogue, Dan Lyke
+** Contact: mpogue @ zenstarstudio.com
+**
+** This file is part of the SquareDesk application.
+**
+** $SQUAREDESK_BEGIN_LICENSE$
+**
+** Commercial License Usage
+** For commercial licensing terms and conditions, contact the authors via the
+** email address above.
+**
+** GNU General Public License Usage
+** This file may be used under the terms of the GNU
+** General Public License version 2.0 or (at your option) the GNU General
+** Public license version 3 or any later version approved by the KDE Free
+** Qt Foundation. The licenses are as published by the Free Software
+** Foundation and appear in the file LICENSE.GPL2 and LICENSE.GPL3
+** included in the packaging of this file.
+**
+** $SQUAREDESK_END_LICENSE$
+**
+****************************************************************************/
+
+// The evening planner (issue #47), without the dialog that shows it, so that it can be unit tested.
+//
+// A plan is a playlist with a marker row (see isPlaylistMarkerPath()) at the start of each tip:
+//
+//   "/xtras/--- Tip 1 ---.mp3",0,0
+//   "/patter/RIV 307 - Going to Ceili.mp3",0,125
+//   "/singing/ESP 1041 - All Of Me.mp3",-1,100%
+//   "/xtras/--- Tip 2 ---.mp3",0,0
+//   ...
+//
+// checkEveningPlan() looks at a plan for one evening at one club and says what to look at:
+//   songs that are not in the planner pool (they lack the planner tag), singing calls played at
+//   this club too recently, the same song twice, tips without patter or singing call, several
+//   tips in a row at the same patter tempo, and whether the tips fit the evening.
+//
+// Time model: a tip is a slot of tipMinutes (15).  The patter takes patterMinutes (7, or the
+//   tip's own value), not the length of the patter file, because patter is looped and stopped
+//   when the caller wants.  Then the singing call, at its real length (or an assumed one, if it
+//   isn't known), and the break fills the rest of the slot.
+//
+// Everything about a song that comes from the database or the music folder (its kind, length,
+//   BPM, when it was last played at this club, whether it has the planner tag) is put into
+//   PlannedSong by the caller; nothing here reads files or the database.
+
+#ifndef EVENINGPLANNER_H
+#define EVENINGPLANNER_H
+
+#include <QDateTime>
+#include <QList>
+#include <QString>
+
+#include <functional>
+
+#include "playlistcsv.h"
+
+struct PlannedSong {
+    enum Kind { Patter, Singing, Other };
+
+    PlaylistCsvRow row;       // path relative to the music folder, pitch, tempo
+    Kind kind = Other;
+    qint64 durationMS = 0;    // 0 = unknown
+    double bpm = 0.0;         // 0 = unknown
+    QDateTime lastPlayedHere; // last play at this club; invalid = never
+    bool hasPlannerTag = false;
+};
+
+struct PlannedTip {
+    PlaylistCsvRow marker;    // the marker row that starts the tip; an empty path = none (songs
+                              //   before the first marker of a playlist)
+    int patterMinutes = 0;    // this tip's patter; 0 = PlannerParams::patterMinutes
+    QList<PlannedSong> songs;
+};
+
+struct PlannerParams {
+    int recentDays = 28;            // a singing call played at this club fewer days ago is "recent"
+    int tipMinutes = 15;            // one tip slot: patter + singing call + break
+    int patterMinutes = 7;          // planned patter length
+    int assumedSingingMinutes = 4;  // for a singing call whose length is unknown
+    int minBreakMinutes = 2;        // a shorter break gets a note
+    double minBpmChange = 2.0;      // neighbouring tips closer than this are "the same tempo"
+    int sameTempoTips = 3;          // this many tips in a row at the same tempo get a note
+};
+
+struct PlanFinding {
+    enum Severity { Info, Warning };
+
+    Severity severity = Info;
+    int tip = -1;   // index into the plan's tips; -1 = the whole evening
+    int song = -1;  // index into that tip's songs; -1 = the whole tip
+    QString text;
+
+    bool operator==(const PlanFinding &other) const
+    {
+        return severity == other.severity && tip == other.tip && song == other.song && text == other.text;
+    }
+};
+
+struct PlanSummary {
+    qint64 plannedMS = 0;      // the tips' slots, each one longer if what is in it doesn't fit
+    qint64 budgetMS = 0;       // the evening's length; 0 = unknown
+    int tipsThatFit = -1;      // tips of tipMinutes in the budget; -1 = unknown
+    int assumedDurations = 0;  // singing calls counted at assumedSingingMinutes
+    int unknownBpm = 0;        // patter songs without a BPM (left out of the tempo check)
+    QList<PlanFinding> findings;
+};
+
+// evening: when the evening starts.  Plays before it count for "recently played"; plays at or
+//   after it (looking back at an evening that is over) do not.
+PlanSummary checkEveningPlan(const QList<PlannedTip> &tips, qint64 budgetMS, const QDateTime &evening,
+                             const PlannerParams &params = PlannerParams());
+
+// The time a tip takes: its patter, if it has one, plus its singing calls (assumed length when
+//   unknown); *assumed counts the assumed ones.  Not including the break.
+qint64 tipContentMS(const PlannedTip &tip, const PlannerParams &params = PlannerParams(), int *assumed = nullptr);
+
+// Playlist rows <-> plan.  Marker rows start a new tip; rows before the first marker make a tip
+//   without a marker.  songFor fills in what the playlist doesn't know about a song.  Only the
+//   first tip may lack a marker: one further on would join the tip before it on the way back.
+QList<PlannedTip> tipsFromPlaylistRows(const QList<PlaylistCsvRow> &rows,
+                                       const std::function<PlannedSong(const PlaylistCsvRow &)> &songFor);
+QList<PlaylistCsvRow> playlistRowsFromTips(const QList<PlannedTip> &tips);
+
+#endif // EVENINGPLANNER_H

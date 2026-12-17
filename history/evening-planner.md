@@ -1,6 +1,13 @@
 # Evening planner per club (#47) — plan
 
-Status: step 1 (logic + tests) done on `feature/evening-planner`; steps 2-6 open.
+Status: steps 1 (logic + tests) and 2 (per-club "recent" setting) done on
+`feature/evening-planner`; steps 3-6 open.
+
+Step 2 as built: `ClubInfo::recent_days` (default `kDefaultClubRecentDays` = 28), column
+`clubs.recent_days INTEGER DEFAULT 28` (added to existing databases on open), read and written
+by `getClubInfo()`/`setClubInfo()`, and a spin box in weeks in Preferences > Clubs below the
+name. A value that is not whole weeks is shown rounded and only changed when edited. Not
+checked in the running app yet.
 
 Step 1 as built: `eveningplanner.{h,cpp}` with `checkEveningPlan()`, `tipContentMS()`,
 `tipsFromPlaylistRows()`/`playlistRowsFromTips()`; `isPlaylistMarkerPath()` in

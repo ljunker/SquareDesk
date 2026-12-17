@@ -356,6 +356,7 @@ RowDefinition club_rows[] =
     RowDefinition("order_number", "INTEGER DEFAULT 0"),
     RowDefinition("deleted", "INTEGER DEFAULT 0"),
     RowDefinition("session_rowid", "INTEGER"),            // the session this club was seeded from, or NULL
+    RowDefinition("recent_days", "INTEGER DEFAULT 28"),   // see kDefaultClubRecentDays (issue #47)
     RowDefinition(nullptr, nullptr),
 };
 TableDefinition club_table("clubs", club_rows);

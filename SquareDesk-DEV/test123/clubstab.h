@@ -38,6 +38,7 @@ class QDateEdit;
 class QLabel;
 class QLineEdit;
 class QScrollArea;
+class QSpinBox;
 class QTableWidget;
 class QTabWidget;
 class QTimeEdit;
@@ -93,6 +94,7 @@ private:
     QWidget *m_detail;
     QLineEdit *m_nameEdit;
     QToolButton *m_colorButton;
+    QSpinBox *m_recentWeeks;            // ClubInfo::recent_days, shown in weeks
     QTabWidget *m_subTabs;
     QScrollArea *m_rulesScroll;
     QVBoxLayout *m_rulesLayout;

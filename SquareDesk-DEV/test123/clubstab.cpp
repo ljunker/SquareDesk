@@ -41,6 +41,7 @@
 #include <QPainter>
 #include <QRegularExpression>
 #include <QScrollArea>
+#include <QSpinBox>
 #include <QStyle>
 #include <QTabWidget>
 #include <QTableWidget>
@@ -535,6 +536,19 @@ void ClubsTab::buildUi()
     nameRow->addWidget(new QLabel("Color"));
     nameRow->addWidget(m_colorButton);
 
+    // For the evening planner (issue #47): a club that dances once a month wants a longer time
+    //   before a singing call may come again than a weekly one.  Shown in weeks, kept in days.
+    m_recentWeeks = new QSpinBox();
+    m_recentWeeks->setObjectName("clubsRecentWeeks");
+    m_recentWeeks->setRange(1, 52);
+    m_recentWeeks->setSuffix(" weeks");
+    m_recentWeeks->setToolTip("The evening planner warns about a singing call played at this club within this time");
+
+    QHBoxLayout *recentRow = new QHBoxLayout();
+    recentRow->addWidget(new QLabel("Singing calls count as recently played for"));
+    recentRow->addWidget(m_recentWeeks);
+    recentRow->addStretch(1);
+
     // Schedule sub-tab: the rules, then the agenda
     QWidget *rulesContainer = new QWidget();
     m_rulesLayout = new QVBoxLayout(rulesContainer);
@@ -646,6 +660,7 @@ void ClubsTab::buildUi()
     QVBoxLayout *detailLayout = new QVBoxLayout(m_detail);
     detailLayout->setContentsMargins(0, 0, 0, 0);
     detailLayout->addLayout(nameRow);
+    detailLayout->addLayout(recentRow);
     detailLayout->addWidget(m_subTabs, 1);
 
     QHBoxLayout *top = new QHBoxLayout(this);
@@ -665,6 +680,11 @@ void ClubsTab::buildUi()
         }
         refreshClubListRow(m_current);
         refreshAgenda();   // events with no label are named after the club
+    });
+    connect(m_recentWeeks, &QSpinBox::valueChanged, this, [this](int weeks) {
+        m_recentWeeks->setSuffix(weeks == 1 ? " week" : " weeks");
+        if (m_current < 0) return;
+        m_clubs[m_current].recent_days = weeks * 7;
     });
     connect(addButton,    &QToolButton::clicked, this, [this]() { addClub(); });
     connect(removeButton, &QToolButton::clicked, this, [this]() { removeClub(); });
@@ -754,6 +774,14 @@ void ClubsTab::selectClub(int row)
     }
 
     m_nameEdit->setText(m_current >= 0 ? m_clubs[m_current].name : QString());
+    {
+        // only an edit changes recent_days: a value that isn't whole weeks stays as it is
+        const int days = m_current >= 0 ? m_clubs[m_current].recent_days : kDefaultClubRecentDays;
+        const int weeks = qBound(1, (days + 3) / 7, 52);
+        const QSignalBlocker blocker(m_recentWeeks);
+        m_recentWeeks->setValue(weeks);
+        m_recentWeeks->setSuffix(weeks == 1 ? " week" : " weeks");
+    }
     refreshColorButton();
     rebuildRuleCards();
     refreshAgenda();

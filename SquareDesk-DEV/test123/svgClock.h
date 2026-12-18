@@ -67,6 +67,7 @@ class svgClock : public QLabel
     QP_V(QColor, tickColor);
     QP_V(QColor, numberColor);
     QP_V(QColor, digitalTimeColor);
+    QP_V(QColor, faceColor); // the card behind the clock, for the plate under the digital time
 
 public:
     explicit svgClock(QWidget *parent = 0);
@@ -164,6 +165,8 @@ private:
 
     QGraphicsSimpleTextItem *digitalTime;
 
+    QGraphicsRectItem *digitalPlate = nullptr; // keeps the digital time readable when a hand crosses it
+
     QGraphicsLineItem *hourHand;
     QGraphicsLineItem *minuteHand;
     QGraphicsLineItem *secondHand;
@@ -172,7 +175,7 @@ private:
     QGraphicsArcItem *arc[60];  // 60 of these pointers
     QGraphicsArcItem *eventArcDone = nullptr; // the club event ring: the part that is over
     QGraphicsArcItem *eventArcToGo = nullptr; //   and the part still to come
-    QGraphicsLineItem *tick[8]; //  8 of these
+    QGraphicsLineItem *tick[12]; // one per hour; the four quarter-hours longer (they replaced the 12/3/6/9 numbers)
     QTimer secondTimer;
 
     double lengthOfHourHand, lengthOfMinuteHand, lengthOfSecondHand, lengthOfShortSecondHand;

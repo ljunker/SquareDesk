@@ -51,6 +51,7 @@ svgClock::svgClock(QWidget *parent) :
     sethourHandColor(QColor("#000"));
     setminuteHandColor(QColor("#000"));
     setsecondHandColor(QColor("#000"));
+    setfaceColor(QColor(Qt::transparent));
     setnumberColor(QColor("#000"));
     settickColor(QColor("#000"));
 
@@ -60,7 +61,9 @@ svgClock::svgClock(QWidget *parent) :
     QFont  clockFont("Arial", 16);
     QBrush numberBrush(numberColor());
 
-    QFont  digitalTimeFont("Arial", 24);
+    QFont digitalTimeFont; // the system UI font, like the rest of the window
+    digitalTimeFont.setPixelSize(17);
+    digitalTimeFont.setWeight(QFont::DemiBold);
     QBrush digitalTimeBrush(digitalTimeColor());
 
 //    QRect extent = this->geometry();
@@ -101,6 +104,12 @@ svgClock::svgClock(QWidget *parent) :
     t9->setPos(center - QPoint(radius, 0) - r9.center());
     scene.addItem(t9);
 
+    // the numbers stay (other code colors them) but are not shown: the long quarter-hour ticks say the same
+    t12->setVisible(false);
+    t3->setVisible(false);
+    t6->setVisible(false);
+    t9->setVisible(false);
+
     // TICKS -----------
 #ifdef DEBUG_LIGHT_MODE
     QPen tickPen(tickColor(), 1, Qt::SolidLine);
@@ -108,16 +117,15 @@ svgClock::svgClock(QWidget *parent) :
     QPen tickPen(QColor("#a0a0a0"), 1, Qt::SolidLine);
 #endif
 
-    double tickRotationDegrees[8] = {30.0, 60.0, 120.0, 150.0, 210.0, 240.0, 300.0, 330.0};
-
-    for (int i = 0; i < 8; i++) {
-        double tickRotationDegrees2 = tickRotationDegrees[i];
+    // A calm face: a tick per hour, the quarter-hours longer, and no numbers (2026-12 refresh).
+    for (int i = 0; i < 12; i++) {
+        double tickRotationDegrees2 = 30.0 * i;
+        double inner = (i % 3 == 0) ? 0.90 : 0.98;
         tick[i] = new QGraphicsLineItem(
-                                        center.rx() + radius * 1.0 * sin(M_PI * (tickRotationDegrees2/180.0)),
-                                        center.ry() - radius * 1.0 * cos(M_PI * (tickRotationDegrees2/180.0)),
-                                        center.rx() + radius * 1.05 * sin(M_PI * (tickRotationDegrees2/180.0)),
-                                        center.ry() - radius * 1.05 * cos(M_PI * (tickRotationDegrees2/180.0))
-                                        );
+            center.rx() + radius * inner * sin(M_PI * (tickRotationDegrees2 / 180.0)),
+            center.ry() - radius * inner * cos(M_PI * (tickRotationDegrees2 / 180.0)),
+            center.rx() + radius * 1.05 * sin(M_PI * (tickRotationDegrees2 / 180.0)),
+            center.ry() - radius * 1.05 * cos(M_PI * (tickRotationDegrees2 / 180.0)));
         tick[i]->setPen(tickPen);
         scene.addItem(tick[i]);
     }
@@ -160,8 +168,8 @@ svgClock::svgClock(QWidget *parent) :
 //    QPen hourPen(QColor("#606060"), 4, Qt::SolidLine, Qt::RoundCap);
 //    QPen minutePen(QColor("#E0E0E0"), 2, Qt::SolidLine, Qt::RoundCap);
 #ifdef DEBUG_LIGHT_MODE
-    QPen hourPen(hourHandColor(), 4, Qt::SolidLine, Qt::RoundCap);
-    QPen minutePen(minuteHandColor(), 2, Qt::SolidLine, Qt::RoundCap);
+    QPen hourPen(hourHandColor(), 5, Qt::SolidLine, Qt::RoundCap);
+    QPen minutePen(minuteHandColor(), 3, Qt::SolidLine, Qt::RoundCap);
 #else
     QPen hourPen(QColor("#A0A0A0"), 4, Qt::SolidLine, Qt::RoundCap);
     QPen minutePen(QColor("#D0D0D0"), 2, Qt::SolidLine, Qt::RoundCap);
@@ -214,6 +222,13 @@ svgClock::svgClock(QWidget *parent) :
     secondDot->setPen(secondPen);
     secondDot->setBrush(QBrush(Qt::white));
     scene.addItem(secondDot);
+
+    // the digital time sits on a small plate of the card's color, above the hands
+    digitalPlate = new QGraphicsRectItem();
+    digitalPlate->setPen(Qt::NoPen);
+    digitalPlate->setZValue(10);
+    scene.addItem(digitalPlate);
+    digitalTime->setZValue(11);
 
     // ---------------------
     view.setDisabled(true);
@@ -276,8 +291,8 @@ void svgClock::updateClock() {
     QTime theTime = currentTime.time();
 
 #ifdef DEBUG_LIGHT_MODE
-    QPen hourPen(hourHandColor(), 4, Qt::SolidLine, Qt::RoundCap);
-    QPen minutePen(minuteHandColor(), 2, Qt::SolidLine, Qt::RoundCap);
+    QPen hourPen(hourHandColor(), 5, Qt::SolidLine, Qt::RoundCap);
+    QPen minutePen(minuteHandColor(), 3, Qt::SolidLine, Qt::RoundCap);
     QPen secondPen(secondHandColor(), 1.2, Qt::SolidLine, Qt::RoundCap);
     QPen tickPen(tickColor(), 1, Qt::SolidLine);
 
@@ -287,6 +302,8 @@ void svgClock::updateClock() {
     hourHand->setPen(hourPen);
     minuteHand->setPen(minutePen);
     secondHand->setPen(secondPen);
+    secondDot->setPen(Qt::NoPen);
+    secondDot->setBrush(secondHandColor()); // the hub takes the second hand's color
 
     digitalTime->setBrush(digitalTimeBrush);
 
@@ -297,8 +314,11 @@ void svgClock::updateClock() {
 
     // the ticks follow the theme's tickColor, too (they used to be colored once, in finishInit())
     if (tick[0]->pen().color() != tickColor()) {
-        for (int i = 0; i < 8; i++) {
-            tick[i]->setPen(tickPen);
+        for (int i = 0; i < 12; i++) {
+            QPen p(tickPen);
+            p.setWidthF(i % 3 == 0 ? 2.0 : 1.2);
+            p.setCapStyle(Qt::RoundCap);
+            tick[i]->setPen(p);
         }
     }
 #endif
@@ -357,7 +377,12 @@ void svgClock::updateClock() {
 
     // now center it
     QRectF digitalTimeRect = digitalTime->boundingRect();
-    digitalTime->setPos(center + QPoint(0, 25) - digitalTimeRect.center());
+    digitalTime->setPos(center + QPoint(0, 34) - digitalTimeRect.center());
+    if (digitalPlate != nullptr) {
+        QRectF plate = digitalTime->sceneBoundingRect().adjusted(-5, 0, 5, 0);
+        digitalPlate->setRect(plate);
+        digitalPlate->setBrush(faceColor().isValid() ? faceColor() : QColor(Qt::transparent));
+    }
 
     // CLOCK COLORING ----------------
     updateColoring(theTime);
@@ -537,10 +562,12 @@ void svgClock::finishInit() {
     QPen tickPen(QColor("#a0a0a0"), 1, Qt::SolidLine);
 #endif
 
-    for (int i = 0; i < 8; i++) {
-        tick[i]->setPen(tickPen); // set the colors as per QSS
+    for (int i = 0; i < 12; i++) {
+        QPen p(tickPen);
+        p.setWidthF(i % 3 == 0 ? 2.0 : 1.2);
+        p.setCapStyle(Qt::RoundCap);
+        tick[i]->setPen(p); // set the colors as per QSS
     }
-
 }
 
 // TIMER LABEL HANDLING ---------------------------

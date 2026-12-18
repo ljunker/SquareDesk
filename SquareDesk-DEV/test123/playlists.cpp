@@ -377,7 +377,9 @@ void MainWindow::setTitleField(QTableWidget *whichTable, int whichRow, QString r
     QString shortTitle = relativePath.split('/').last().replace(dotMusicSuffix, "");
 
 
-    QColor textCol = paletteTitleColor(relativePath, theRealPath, isAppleMusicFile);
+    // The Type's color goes on the row number; the title itself reads neutral (see loadMusicList()).
+    const QColor typeCol = paletteTitleColor(relativePath, theRealPath, isAppleMusicFile);
+    QColor textCol = neutralListTextColor();
 
     // PaletteSongTitleLabel *title = new PaletteSongTitleLabel(this, (MyTableWidget *)whichTable);
     PaletteSongTitleLabel *title = new PaletteSongTitleLabel(this);
@@ -434,6 +436,10 @@ void MainWindow::setTitleField(QTableWidget *whichTable, int whichRow, QString r
     whichTable->setItem(whichRow, COLUMN_TITLE, blankItem); // null item so I can get the row() later
 
     whichTable->setCellWidget(whichRow, 1, title);
+
+    if (whichTable->item(whichRow, COLUMN_NUMBER) != nullptr) {
+        whichTable->item(whichRow, COLUMN_NUMBER)->setForeground(typeCol);
+    }
 
     // Also make the number column bold for markers (issue #1547)
     if (isMarker && whichTable->item(whichRow, COLUMN_NUMBER) != nullptr) {

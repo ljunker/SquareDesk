@@ -97,6 +97,7 @@
 //   mainwindow_statusbar.cpp       the status bar and warning labels
 //   mainwindow_fonts.cpp           font sizes and zoom
 //   mainwindow_themes.cpp          themes
+//   mainwindow_cuesheetpanel.cpp   the cuesheet panel on the right of the Music tab
 // ============================================================================================
 
 #include "globaldefines.h"
@@ -109,6 +110,7 @@
 #include "songdraginfo.h"
 #include "flashcallpicker.h"
 #include <QtMultimedia/qmediaplayer.h>
+#include <QGraphicsEffect>
 // #include "svgWaveformSlider.h"
 #define NO_TIMING_INFO 1
 
@@ -1174,6 +1176,20 @@ private:
     void adjustCuesheetFontOffset(int delta);           // +2/-2 per font size button press, then persist
     void loadCuesheetSettings(const QString &cuesheetFilename);  // fetch this cuesheet's per-cuesheet settings from the DB, and apply them
 
+    // the cuesheet panel on the right of the Music tab (mainwindow_cuesheetpanel.cpp)
+    void initMusicCuesheetPanel();
+    void placeCuesheetViewForTab(const QString &tabName); // the one cuesheet view: panel on Music, home on Cuesheet
+    void updateMusicCuesheetPanelHeader(const QString &cuesheetFilename);
+    void restoreMusicCuesheetSplitter();
+    void showMusicCuesheetPanel(bool on);
+    void updateCuesheetNightLook(); // dark rendering of the cuesheet in the Dark theme
+    QGraphicsEffect *cuesheetNightEffect = nullptr;
+    void saveMusicCuesheetSplitter();
+    QLabel *musicCuesheetTitle = nullptr;
+    QAction *actionShowCuesheetInMusicTab = nullptr;
+    QBoxLayout *cuesheetHomeLayout = nullptr; // where textBrowserCueSheet lives in the Cuesheet tab
+    int cuesheetHomeIndex = -1;
+
     // per-cuesheet auto-scroll (#1724): tri-state, on top of the global default in Preferences.
     //   The button shows the EFFECTIVE state, so it stays meaningful even when nothing is overridden.
     int cuesheetAutoScrollState;                        // -1 follow the default, 0 never, 1 always
@@ -1788,6 +1804,11 @@ private: // SD Engine Implementation
     QIcon *stopIcon;
     QIcon *playIcon;
     QIcon *pauseIcon;
+    void makePlayPauseIcons(const QString &theme);
+    QColor neutralListTextColor(); // text in the song table and palettes
+    QIcon typeDotIcon(const QColor &typeColor); // the Type's color, as a small dot
+    QIcon listPlayIcon(); // the audition button in each song table row
+    void muteTagColors(QString &background, QString &foreground); // calmer tag chips // Play/Pause icons in a color that reads on that theme's Play button
     float *waveform = nullptr;
     float *waveformLeft = nullptr; // left and right channel, for the stereo waveform (issue #38)
     float *waveformRight = nullptr;

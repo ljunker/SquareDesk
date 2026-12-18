@@ -1,0 +1,5 @@
+<svg width="40" height="34" viewBox="0 0 40 34" version="1.1" xmlns="http://www.w3.org/2000/svg">
+  <!-- flat knob (2026-12 refresh): the 270 degree track, under svgDial's value arc, and a plain face -->
+  <path d="M 9.89 29.36 A 14.3 14.3 0 1 1 30.11 29.36" fill="none" stroke="#262d36" stroke-width="3.5"/>
+  <circle cx="20" cy="19.25" r="10" fill="#232a32" stroke="#3a4450" stroke-width="1"/>
+</svg>

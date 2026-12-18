@@ -609,6 +609,8 @@ void MainWindow::initializeUI() {
 
     inPreferencesDialog = false;
 
+    initMusicCuesheetPanel(); // before the first tab change, which places the cuesheet view
+
     ui->tabWidget->setCurrentIndex(0); // DARK MODE tab is primary, regardless of last setting in Qt Designer
     on_tabWidget_currentChanged(0);    // update the menu item names
 

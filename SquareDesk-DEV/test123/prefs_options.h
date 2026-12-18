@@ -263,6 +263,8 @@ CONFIG_ATTRIBUTE_STRING_NO_PREFS(SDTabVerticalSplitterPosition, "")
 
 CONFIG_ATTRIBUTE_STRING_NO_PREFS(MusicTabHorizontalSplitterPosition, "")
 CONFIG_ATTRIBUTE_STRING_NO_PREFS(MusicTabVerticalSplitterPosition, "")
+CONFIG_ATTRIBUTE_STRING_NO_PREFS(MusicTabCuesheetSplitterPosition, "") // the cuesheet panel next to the Music tab
+CONFIG_ATTRIBUTE_BOOLEAN_NO_PREFS(showCuesheetInMusicTab, true)
 
 CONFIG_ATTRIBUTE_STRING_NO_PREFS(lastPlaylistLoaded, "") // if the user had a playlist loaded, then reload it at next app start time (THIS IS PLAYLIST #1 = SLOT 0)
 CONFIG_ATTRIBUTE_STRING_NO_PREFS(lastPlaylistLoaded2, "") // if the user had a playlist loaded, then reload it at next app start time (THIS IS PLAYLIST #2 = SLOT 1)

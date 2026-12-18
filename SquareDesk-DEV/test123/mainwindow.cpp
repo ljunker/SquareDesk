@@ -432,6 +432,8 @@ void MainWindow::showEvent(QShowEvent *event)
                 sizes.append(3000);
             }
             ui->splitterMusicTabHorizontal->setSizes(sizes);
+
+            restoreMusicCuesheetSplitter();
         });
     }
 }
@@ -533,6 +535,8 @@ void MainWindow::closeEvent(QCloseEvent *event)
             }
             prefsManager.SetMusicTabHorizontalSplitterPosition(sizeStr);
         }
+
+        saveMusicCuesheetSplitter();
         }
 
         // as per http://doc.qt.io/qt-5.7/restoring-geometry.html
@@ -619,6 +623,8 @@ void MainWindow::on_tabWidget_currentChanged(int index)
     ui->actionSave_Sequence_As->setShortcut(QKeySequence());    // SD > SAVE SEQUENCE TO FILE...
 
     QString currentTabName = ui->tabWidget->tabText(index);
+
+    placeCuesheetViewForTab(currentTabName); // the cuesheet shows next to the Music tab, too
 
 
     if (currentTabName == "Music") {

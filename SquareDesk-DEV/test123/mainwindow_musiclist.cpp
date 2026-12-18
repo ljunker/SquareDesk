@@ -504,7 +504,7 @@ void MainWindow::loadMusicList(QList<QString> *aPathStack, QString typeFilter, b
     // int totalNumberOfAppleSongs = 0;
 
     // The audition button icon, decoded from the PNG resource ONCE, rather than once per row (Issue #1669)
-    ctx.auditionIcon = QIcon(":/graphics/icons8-square-play-button-100.png");
+    ctx.auditionIcon = listPlayIcon(); // a plain, muted triangle (was a boxed play button, in every row)
 
     int i = 0;
     for (const auto &s : justMusic) {
@@ -686,7 +686,10 @@ bool MainWindow::fillSongTableRow(int i, const QString &s, SongTableLoadContext 
     applyPlaylistEntryTypeAndTitle(origPath, ctx.showingAppleMusic, type, title, shortTitle, appleMusicType,
                                    pitchOverride, tempoOverride);
 
-    QColor textCol = songTableTextColor(typeFromPath, appleMusicType);
+    // The Type's color (from the user's color preferences) shows as a dot in the Type column; the
+    //   text of the row is neutral, so that a long list doesn't turn into a wall of colors.
+    const QColor typeCol = songTableTextColor(typeFromPath, appleMusicType);
+    QColor textCol = neutralListTextColor();
     QBrush textBrush(textCol); // make a brush for most of the widgets
 
     // PLAYLIST HANDLING -----
@@ -709,6 +712,7 @@ bool MainWindow::fillSongTableRow(int i, const QString &s, SongTableLoadContext 
     // TYPE FIELD -----
     QTableWidgetItem *twi1 = new QTableWidgetItem(type);
     twi1->setForeground(textBrush);
+    twi1->setData(Qt::DecorationRole, typeDotIcon(typeCol));
     twi1->setFlags(twi1->flags() & ~Qt::ItemIsEditable);      // not editable
     QStringList typeTooltipLines;
     if (!appleMusicType.isEmpty()) {

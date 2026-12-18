@@ -54,6 +54,8 @@ svgWaveformSlider::svgWaveformSlider(QWidget *parent) :
     SetDefaultIntroOutroPositions(false, 0.0, false, 0.0, 0.0, 0.0);
     origin = 0;
 
+    setplayedColor(QColor(Qt::transparent)); // no veil unless the theme asks for one
+
     nowDestroying = false; // true when we're in the destructor, shutting everything down (don't want any paint events or updates)
 
     wholeTrackPeak = 1.0; // disable waveform scaling by default
@@ -76,6 +78,8 @@ svgWaveformSlider::~svgWaveformSlider()
     if (bg)             delete bg;
     if (loadingMessage) delete loadingMessage;
     if (currentPos)     delete currentPos;
+    if (playedCover)
+        delete playedCover;
     if (leftLoopMarker) delete leftLoopMarker;
     if (rightLoopMarker) delete rightLoopMarker;
     if (leftLoopCover)  delete leftLoopCover;
@@ -165,6 +169,7 @@ void svgWaveformSlider::setFloatValue(float val) {
     int currentPositionX = round((float)val * ((float)width()/(float)maximum()));
 
     currentPos->setPos(currentPositionX, 0);
+    movePlayedCover(currentPositionX);
 
     colorCurrentPositionMarker();
 }
@@ -179,6 +184,7 @@ void svgWaveformSlider::setValue(int val) {
     int currentPositionX = round((float)val * ((float)width()/(float)maximum()));
 
     currentPos->setPos(currentPositionX, 0);
+    movePlayedCover(currentPositionX);
 
     colorCurrentPositionMarker();
 };
@@ -354,6 +360,12 @@ void svgWaveformSlider::finishInit() {
     scene.addItem(leftLoopMarker);
     scene.addItem(rightLoopCover);
     scene.addItem(rightLoopMarker);
+    playedCover = new QGraphicsRectItem(0, 0, 0, 61);
+    playedCover->setPen(Qt::NoPen);
+    playedCover->setVisible(false);
+    scene.addItem(playedCover); // under the loop markers and the current position
+    playedCover->setZValue(-0.5);
+    bg->setZValue(-1);
     scene.addItem(currentPos);  // on TOP
     currentPos->setZValue(2); // above the song markers too
 
@@ -541,6 +553,8 @@ void svgWaveformSlider::updateBgPixmap(float *f, size_t t) {
 
         // show normal waveform ----
         if (currentPos != nullptr) currentPos->setVisible(true);
+        if (playedCover != nullptr)
+            playedCover->setVisible(true);
 
         setLoop(drawLoopPoints);  // turn drawing of [ and ] etc ON/OFF
 
@@ -701,6 +715,8 @@ void svgWaveformSlider::updateBgPixmap(float *f, size_t t) {
     } else {
         // show just bg, centerline, and loading message ----
         if (currentPos != nullptr) currentPos->setVisible(false);
+        if (playedCover != nullptr)
+            playedCover->setVisible(false);
         if (leftLoopMarker != nullptr) leftLoopMarker->setVisible(false);
         if (rightLoopMarker != nullptr) rightLoopMarker->setVisible(false);
         if (leftLoopCover != nullptr) leftLoopCover->setVisible(false);
@@ -835,4 +851,16 @@ void svgWaveformSlider::setWholeTrackPeak(double p)
 void svgWaveformSlider::setAbsolutePathToSegmentFile(QString s)
 {
     absolutePathToSegmentFile = s;
+}
+
+// The part of the song already played gets a veil in playedColor() (the theme's accent, see
+//   Themes.qss), so where the song is shows at a glance from across the room.  The waveform's own
+//   colors (sections, intro/outro) stay as they are underneath.
+void svgWaveformSlider::movePlayedCover(int currentPositionX)
+{
+    if (playedCover == nullptr) {
+        return;
+    }
+    playedCover->setRect(0, 0, qMax(0, currentPositionX), height() + 1);
+    playedCover->setBrush(QBrush(playedColor()));
 }

@@ -66,6 +66,7 @@ SOURCES += main.cpp\
     mainwindow_music.cpp \
     mainwindow_taminations.cpp \
     mainwindow_themes.cpp \
+    mainwindow_cuesheetpanel.cpp \
     third_party/miniBPM/MiniBpm.cpp \
     mytextedit.cpp \
     newdancedialog.cpp \

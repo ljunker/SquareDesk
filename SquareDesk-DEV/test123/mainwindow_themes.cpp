@@ -133,7 +133,86 @@ void MainWindow::themeTriggered(QAction *action)
 
     refreshStatusBar(); // the status bar icons have Light and Dark versions (issue #1812)
 
+    // the Play button carries the theme's accent color, so its icon has to change color with it
+    updateCuesheetNightLook(); // the cuesheet's own colors are turned dark only in the Dark theme
+
+    bool showingPause = (pauseIcon != nullptr) && (ui->playButton->icon().cacheKey() == pauseIcon->cacheKey());
+    makePlayPauseIcons(action->text());
+    ui->playButton->setIcon(showingPause ? *pauseIcon : *playIcon);
+
     QApplication::restoreOverrideCursor(); // back to normal cursor...
 }
 
 #endif
+
+// ----------------------------------------------------------------------------------------------
+// List colors (2026-12 refresh).  The song table and the palettes used to color every row's text
+//   by its Type, and the tags were bright chips on top of that.  Now the text is neutral, the Type
+//   shows as a dot (song table) or a colored row number (palettes), and the tags are toned down.
+
+QColor MainWindow::neutralListTextColor()
+{
+    return prefsManager.GetactiveTheme() == "Light" ? QColor("#27272a") : QColor("#d5dbe1");
+}
+
+QIcon MainWindow::typeDotIcon(const QColor &typeColor)
+{
+    static QHash<QRgb, QIcon> cache;
+    const QRgb key = typeColor.rgba();
+    if (!cache.contains(key)) {
+        const qreal dpr = 2.0;
+        QPixmap pm(QSize(10, 10) * dpr);
+        pm.setDevicePixelRatio(dpr);
+        pm.fill(Qt::transparent);
+        QPainter p(&pm);
+        p.setRenderHint(QPainter::Antialiasing);
+        p.setPen(Qt::NoPen);
+        p.setBrush(typeColor);
+        p.drawEllipse(QRectF(1.5, 1.5, 7, 7));
+        p.end();
+        cache.insert(key, QIcon(pm));
+    }
+    return cache.value(key);
+}
+
+static QColor mixColors(const QColor &a, const QColor &b, qreal t) // t = how much of b
+{
+    return QColor::fromRgbF(a.redF() + (b.redF() - a.redF()) * t,
+                            a.greenF() + (b.greenF() - a.greenF()) * t,
+                            a.blueF() + (b.blueF() - a.blueF()) * t);
+}
+
+// The tag colors stay the user's own; only how loudly they are drawn changes: a pale wash of the
+//   tag's color behind text in a stronger shade of it.
+void MainWindow::muteTagColors(QString &background, QString &foreground)
+{
+    const QColor tag(background);
+    if (!tag.isValid()) {
+        return;
+    }
+    if (prefsManager.GetactiveTheme() == "Light") {
+        background = mixColors(tag, QColor("#ffffff"), 0.78).name();
+        foreground = mixColors(tag, QColor("#000000"), 0.45).name();
+    } else {
+        background = mixColors(tag, QColor("#0b0d10"), 0.72).name();
+        foreground = mixColors(tag, QColor("#ffffff"), 0.35).name();
+    }
+}
+
+QIcon MainWindow::listPlayIcon()
+{
+    const bool light = prefsManager.GetactiveTheme() == "Light";
+    const qreal dpr = 2.0;
+    QPixmap pm(QSize(20, 20) * dpr);
+    pm.setDevicePixelRatio(dpr);
+    pm.fill(Qt::transparent);
+    QPainter p(&pm);
+    p.setRenderHint(QPainter::Antialiasing);
+    p.setPen(Qt::NoPen);
+    p.setBrush(QColor(light ? "#a1a1aa" : "#6b7682"));
+    QPolygonF triangle;
+    triangle << QPointF(7, 5) << QPointF(15, 10) << QPointF(7, 15);
+    p.drawPolygon(triangle);
+    p.end();
+    return QIcon(pm);
+}

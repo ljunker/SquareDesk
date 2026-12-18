@@ -62,6 +62,7 @@ class svgWaveformSlider : public QSlider
     QP_V(QColor, darkeningColor);
     QP_V(QColor, loopColor);
     QP_V(QColor, currentPositionColor);
+    QP_V(QColor, playedColor); // a veil over the part already played (transparent = none), from Themes.qss
 
 public:
     explicit svgWaveformSlider(QWidget *parent = 0);
@@ -136,6 +137,8 @@ private:
     QGraphicsTextItem *loadingMessage;
 
     QGraphicsItemGroup *currentPos;
+    QGraphicsRectItem *playedCover = nullptr; // the veil over what has been played, up to currentPos
+    void movePlayedCover(int currentPositionX);
 
     QGraphicsItemGroup *leftLoopMarker;
     QGraphicsItemGroup *rightLoopMarker;

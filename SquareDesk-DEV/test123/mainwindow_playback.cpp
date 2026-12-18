@@ -1076,8 +1076,13 @@ void MainWindow::on_playButton_clicked()
             // ...and NEVER for patter, even one with entries of its own: patter has no cuesheets, and
             //   its USLT "lyrics" frame can hold something else entirely, like the Suno AI prompt that
             //   generated the track (issue #1808).  Those entries stay in the dropdown, after the peek.
-            if (switchToLyricsOnPlay && hasLyrics && !cuesheetIsPeekedFromNextSong && !currentSongIsPatter)
-            {
+            //
+            // ...and not while the cuesheet is already showing next to the Music tab: then there is
+            //   nothing to switch to, and the caller wants to stay with the song table.
+            bool cuesheetBesideMusic = actionShowCuesheetInMusicTab && actionShowCuesheetInMusicTab->isChecked() &&
+                ui->tabWidget->tabText(ui->tabWidget->currentIndex()) == "Music";
+            if (switchToLyricsOnPlay && hasLyrics && !cuesheetIsPeekedFromNextSong && !currentSongIsPatter &&
+                !cuesheetBesideMusic) {
                 ui->tabWidget->setCurrentIndex(lyricsTabNumber);
             }
         }
